@@ -835,10 +835,10 @@ def get_factura_pedido(pedido_id: int, db: Session = Depends(get_db)):
 
     return {
         "restaurante": "Donde David - Fresh & Tasty!",
-        "nit_emisor": "10928374-9",
-        "factura_numero": pedido.factura_numero or f"FAC-DD-{pedido.id:06d}",
+
+        "factura_numero": pedido.factura_numero or f"FAC-{pedido.id:06d}",
         "fecha": str(pedido.fecha_creacion),
-        "nit_cliente": pedido.nit_cliente or "CF",
+        "CI/Rif Cliente": pedido.nit_cliente or "CF",
         "nombre_factura": pedido.nombre_factura or "Consumidor Final",
         "tipo_pedido": pedido.tipo,
         "numero_mesa": pedido.numero_mesa,
@@ -862,13 +862,13 @@ def get_factura_pedido(pedido_id: int, db: Session = Depends(get_db)):
 @router.get("/clientes/buscar")
 def buscar_cliente_por_id_o_nombre(q: str, db: Session = Depends(get_db)):
     """
-    Permite a la cajera buscar clientes registrados por su ID (ej: CLI-0004 o 4) o Nombre/Teléfono/Email
+    Permite a la cajera buscar clientes registrados por su ID (ej: cod-0004 o 4) o Nombre/Teléfono/Email
     """
     if not q or len(q.strip()) == 0:
         return []
     
     query_str = q.strip()
-    clean_id = query_str.upper().replace("CLI-", "").replace("#", "").strip()
+    clean_id = query_str.upper().replace("cod-", "").replace("#", "").strip()
     
     query = db.query(Usuario).filter(Usuario.rol == "cliente", Usuario.activo == True)
     
@@ -893,7 +893,7 @@ def buscar_cliente_por_id_o_nombre(q: str, db: Session = Depends(get_db)):
     return [
         {
             "id": u.id,
-            "codigo_cliente": f"CLI-{u.id:04d}",
+            "codigo_cliente": f"cod-{u.id:04d}",
             "nombre_completo": f"{u.nombre} {u.apellido}",
             "nombre_usuario": u.nombre_usuario,
             "email": u.email,
