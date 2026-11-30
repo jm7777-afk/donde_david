@@ -1031,6 +1031,30 @@ def test_media_db_storage_cliente_scope_and_database_format(client):
     assert served.content == png_bytes
     assert served.headers["content-type"].startswith("image/png")
 
+    # 1b. Upload MP4 video -> stored in DB and supports HTTP Range 206 streaming
+    mp4_bytes = b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom" + b"0123456789abcdef" * 4
+    up_mp4 = client.post(
+        "/api/v1/admin/upload",
+        headers=admin_headers,
+        files={"file": ("promo_clip.mp4", mp4_bytes, "video/mp4")},
+    )
+    assert up_mp4.status_code == 200, up_mp4.text
+    mp4_data = up_mp4.json()
+    assert mp4_data["provider"] == "database"
+    assert mp4_data["media_type"] == "video"
+    assert mp4_data["url"].startswith("/api/v1/cliente/media/")
+    assert "tipo=video" in mp4_data["url"]
+
+    full_vid = client.get(mp4_data["url"])
+    assert full_vid.status_code == 200
+    assert full_vid.content == mp4_bytes
+    assert full_vid.headers.get("accept-ranges") == "bytes"
+
+    partial_vid = client.get(mp4_data["url"], headers={"Range": "bytes=0-15"})
+    assert partial_vid.status_code == 206
+    assert partial_vid.content == mp4_bytes[:16]
+    assert partial_vid.headers["content-range"] == f"bytes 0-15/{len(mp4_bytes)}"
+
     prod_res = client.post("/api/v1/admin/productos", headers=admin_headers, json={
         "nombre": f"Foto DB {uuid4().hex[:5]}",
         "precio": 9.5,
@@ -1073,10 +1097,19 @@ def test_media_db_storage_cliente_scope_and_database_format(client):
 
         assert 'id="product-gallery-lightbox"' in cliente_html
         assert 'id="modal-product-thumb-strip"' in cliente_html
+        assert 'id="modal-product-hero-video"' in cliente_html
+        assert 'id="home-guia-section"' in cliente_html
         assert "openProductGalleryFromCard" in cliente_js
         assert "openDishLightbox" in cliente_js
         assert "_getProductGalleryItems" in cliente_js
+        assert "_getProductCardThumb" in cliente_js
+        assert "renderHomeGuiaSection" in cliente_js
         assert "uploadProductGalleryFiles" in admin_html
         assert "uploadProductGalleryFiles" in admin_js
+        assert "_resolveAdminProductMedia" in admin_js
+        landing_html = (root / "backend" / "static" / "index.html").read_text(encoding="utf-8")
+        assert r"\/api\/v1\/cliente\/media\/" in landing_html
+        assert "getLandingProductMedia" in landing_html
+        assert "loadLandingPublicaciones" in landing_html
     finally:
         seed()

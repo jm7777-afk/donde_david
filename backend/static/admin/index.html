@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Donde David - Panel de Administración General</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.0">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.0">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.0">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.1">
   
   <!-- Driver.js CSS para Onboarding Tour Interactivo -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
 
-  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.0">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.0">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.0">
+  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.1">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -834,10 +834,10 @@
       <div class="form-group"><label>Título del Anuncio</label><input type="text" id="pub-titulo" class="form-control" placeholder="Ej. ¡Gran Inauguración de Nueva Sucursal!" required></div>
       <div class="form-group"><label>Contenido / Detalles</label><textarea id="pub-contenido" class="form-control" rows="4" placeholder="Escribe aquí el contenido para los clientes..." required></textarea></div>
       <div class="form-group">
-        <label>Subir Foto Ilustrativa</label>
-        <input type="file" accept="image/*" class="form-control" onchange="uploadLocalFile(event, 'pub-img')">
+        <label>Subir Foto o Video Ilustrativo</label>
+        <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'pub-img')">
       </div>
-      <div class="form-group"><label>URL Imagen</label><input type="text" id="pub-img" class="form-control"></div>
+      <div class="form-group"><label>URL Multimedia</label><input type="text" id="pub-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
       <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreatePublicacion()">PUBLICAR EN LA WEB PÚBLICA</button>
     </div>
   </div>
@@ -862,17 +862,17 @@
         <textarea id="edit-prod-extras" class="form-control" rows="3" placeholder="Queso cheddar | 1.00"></textarea>
       </div>
       <div class="form-group">
-        <label>Galería de fotos y videos (uno por línea: tipo | URL HTTPS o imagen en BD)</label>
-        <input type="file" accept="image/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'edit-prod-media')">
-        <textarea id="edit-prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | https://..."></textarea>
+        <label>Galería de fotos y videos (uno por línea: tipo | URL HTTPS o archivo en BD)</label>
+        <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'edit-prod-media')">
+        <textarea id="edit-prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | /api/v1/cliente/media/...?tipo=video"></textarea>
       </div>
       <div class="form-group"><label>Alérgenos declarados (separados por coma)</label><input type="text" id="edit-prod-alergenos" class="form-control" maxlength="500" placeholder="Ej. leche, gluten, huevo"></div>
       <div class="form-group"><label><input type="checkbox" id="edit-prod-disponible"> Disponible para pedidos</label></div>
       <div class="form-group">
-        <label>Cambiar Foto (Upload Local)</label>
-        <input type="file" accept="image/*" class="form-control" onchange="uploadLocalFile(event, 'edit-prod-img')">
+        <label>Cambiar Foto o Video Principal (Guardado en BD)</label>
+        <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'edit-prod-img')">
       </div>
-      <div class="form-group"><label>URL Imagen</label><input type="text" id="edit-prod-img" class="form-control"></div>
+      <div class="form-group"><label>URL Multimedia Principal</label><input type="text" id="edit-prod-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
       <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitUpdateProduct()">GUARDAR CAMBIOS EN EL PRODUCTO</button>
     </div>
   </div>
@@ -897,10 +897,10 @@
         <div class="form-group u-flex-1"><label>Hora fin (opcional)</label><input type="time" id="promo-hora-fin" class="form-control"></div>
       </div>
       <div class="form-group">
-        <label>Subir Imagen Banner</label>
-        <input type="file" accept="image/*" class="form-control" onchange="uploadLocalFile(event, 'promo-img')">
+        <label>Subir Imagen o Video Banner</label>
+        <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'promo-img')">
       </div>
-      <div class="form-group"><label>Ruta Imagen</label><input type="text" id="promo-img" class="form-control" maxlength="500" placeholder="/static/uploads/banner.jpg"></div>
+      <div class="form-group"><label>Ruta Multimedia</label><input type="text" id="promo-img" class="form-control" maxlength="500" placeholder="/api/v1/cliente/media/..."></div>
       <div class="promo-products-section">
         <div class="promo-products-header">
           <label for="promo-products-search" class="u-font-weight-800 u-color-token-cyan-accent u-margin-0">🍔 Productos del grupo en promoción</label>
@@ -1045,17 +1045,17 @@
         <textarea id="prod-extras" class="form-control" rows="3" placeholder="Queso cheddar | 1.00"></textarea>
       </div>
       <div class="form-group">
-        <label>Galería de fotos y videos (uno por línea: tipo | URL HTTPS o imagen en BD)</label>
-        <input type="file" accept="image/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'prod-media')">
-        <textarea id="prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | https://..."></textarea>
+        <label>Galería de fotos y videos (uno por línea: tipo | URL HTTPS o archivo en BD)</label>
+        <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'prod-media')">
+        <textarea id="prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | /api/v1/cliente/media/...?tipo=video"></textarea>
       </div>
       <div class="form-group"><label>Alérgenos declarados (separados por coma)</label><input type="text" id="prod-alergenos" class="form-control" maxlength="500" placeholder="Ej. leche, gluten, huevo"></div>
       <div class="form-group"><label><input type="checkbox" id="prod-disponible" checked> Disponible para pedidos</label></div>
       <div class="form-group">
-        <label>Subir Foto Local al Servidor</label>
-        <input type="file" accept="image/*" class="form-control" onchange="uploadLocalFile(event, 'prod-img')">
+        <label>Subir Foto o Video Principal al Servidor (BD)</label>
+        <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'prod-img')">
       </div>
-      <div class="form-group"><label>Ruta / URL de la Imagen</label><input type="text" id="prod-img" class="form-control" placeholder="/static/uploads/..." required></div>
+      <div class="form-group"><label>Ruta / URL Multimedia Principal</label><input type="text" id="prod-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
       <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreateProduct()">GUARDAR PRODUCTO EN EL CATÁLOGO</button>
     </div>
   </div>
@@ -1122,10 +1122,10 @@
 
   <!-- Driver.js Library script -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
-  <script src="/static/js/auth.js?v=6.0"></script>
-  <script src="/static/js/appShell.js?v=6.0"></script>
-  <script src="/static/js/websocket.js?v=6.0"></script>
-  <script src="/static/js/admin-toon.js?v=6.0"></script>
+  <script src="/static/js/auth.js?v=6.1"></script>
+  <script src="/static/js/appShell.js?v=6.1"></script>
+  <script src="/static/js/websocket.js?v=6.1"></script>
+  <script src="/static/js/admin-toon.js?v=6.1"></script>
 
   <!-- Script para Autodisparo del Tour Interactivo Driver.js -->
   <script>

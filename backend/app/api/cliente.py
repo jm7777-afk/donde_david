@@ -317,17 +317,57 @@ def get_guia_cliente(tipo: Optional[str] = None, db: Session = Depends(get_db)):
     return query.order_by(GuiaItem.orden.asc()).all()
 
 @router.get("/media/{media_id}")
-def get_media_cliente(media_id: str, db: Session = Depends(get_db)):
+def get_media_cliente(media_id: str, request: Request, db: Session = Depends(get_db)):
     clean_id = (media_id or "").strip()
     if not clean_id or len(clean_id) > 36:
-        raise HTTPException(status_code=404, detail="Imagen no encontrada.")
+        raise HTTPException(status_code=404, detail="Archivo multimedia no encontrado.")
     media = db.query(ArchivoMedia).filter(ArchivoMedia.id == clean_id).first()
     if not media:
-        raise HTTPException(status_code=404, detail="Imagen no encontrada.")
+        raise HTTPException(status_code=404, detail="Archivo multimedia no encontrado.")
+
+    data = bytes(media.contenido or b"")
+    total_size = len(data)
+    base_headers = {
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "Accept-Ranges": "bytes",
+    }
+    range_header = (request.headers.get("range") or "").strip()
+    if range_header.startswith("bytes=") and total_size > 0:
+        spec = range_header[6:].split(",", 1)[0].strip()
+        start_str, _, end_str = spec.partition("-")
+        try:
+            if start_str == "" and end_str:
+                suffix = int(end_str)
+                start = max(0, total_size - suffix)
+                end = total_size - 1
+            else:
+                start = int(start_str) if start_str else 0
+                end = int(end_str) if end_str else total_size - 1
+        except ValueError:
+            raise HTTPException(status_code=416, detail="Rango inválido.")
+        if start < 0 or end < start or start >= total_size:
+            raise HTTPException(
+                status_code=416,
+                detail="Rango fuera de los límites del archivo.",
+                headers={"Content-Range": f"bytes */{total_size}"},
+            )
+        end = min(end, total_size - 1)
+        chunk = data[start : end + 1]
+        return Response(
+            content=chunk,
+            status_code=206,
+            media_type=media.content_type,
+            headers={
+                **base_headers,
+                "Content-Range": f"bytes {start}-{end}/{total_size}",
+                "Content-Length": str(len(chunk)),
+            },
+        )
+
     return Response(
-        content=media.contenido,
+        content=data,
         media_type=media.content_type,
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        headers={**base_headers, "Content-Length": str(total_size)},
     )
 
 

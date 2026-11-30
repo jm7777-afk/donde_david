@@ -262,6 +262,16 @@ function getSafePromoMediaUrl(value) {
     : "/static/img/logo.png";
 }
 
+function _isClientVideoUrl(url, explicitType = "") {
+  if (String(explicitType || "").toLowerCase() === "video") return true;
+  return /(\.(mp4|webm|mov|m4v)|[?&]tipo=video)(?:$|[?&#])/i.test(String(url || "").trim());
+}
+
+function _getProductCardThumb(product) {
+  const gallery = _getProductGalleryItems(product);
+  return gallery.find(item => item.tipo === "imagen") || gallery[0] || { tipo: "imagen", url: "/static/img/logo.png" };
+}
+
 function getDeclaredAllergens(product) {
   if (!product?.alergenos) return [];
   return String(product.alergenos).split(",").map(item => item.trim()).filter(Boolean);
@@ -675,7 +685,7 @@ function renderPromoBanner() {
   if (promoCurrentIndex >= list.length) promoCurrentIndex = 0;
   const p = list[promoCurrentIndex];
   const mediaUrl = getSafePromoMediaUrl(p.banner_url);
-  const isVideo = /\.(mp4|webm)(?:$|[?#])/i.test(mediaUrl);
+  const isVideo = _isClientVideoUrl(mediaUrl);
   const safeTitle = escapeClientHtml(p.titulo);
   const safeDescription = escapeClientHtml(p.descripcion || "");
   const safeCoupon = escapeClientHtml(p.codigo_cupon || "DAVID");
@@ -881,7 +891,10 @@ function openPromoGroupModal(promoId) {
   const addAllBtn = document.getElementById("promo-add-all-btn");
 
   const hasGlobal = _promoHasGlobalPrice(promo);
-  if (banner) banner.src = getSafePromoMediaUrl(promo.banner_url);
+  if (banner) {
+    const bannerUrl = getSafePromoMediaUrl(promo.banner_url);
+    banner.src = _isClientVideoUrl(bannerUrl) ? "/static/img/logo.png" : bannerUrl;
+  }
   if (discount) {
     discount.textContent = hasGlobal
       ? `🔥 COMBO $${Number(promo.precio_global).toFixed(2)}`
@@ -920,7 +933,7 @@ function renderPromoGroupProductsList(groupProducts) {
     const pid = Number(p.id);
     const qty = promoGroupQuantities[pid] || 1;
     const price = Number(p.precio_promocion || p.precio || 0);
-    const imgUrl = getSafePromoMediaUrl(p.imagen_url);
+    const imgUrl = _getProductCardThumb(p).url;
     const available = p.disponible !== false && Number(p.stock || 0) >= (hasGlobal ? promoBundleQty : 1);
     const custom = promoBundleCustomizations[pid];
     const customLabel = custom && custom.opciones?.length
@@ -980,7 +993,7 @@ function _pushPromoProductToCart(product, quantity, overrideCustom = null) {
     precio_unitario: unitPrice,
     cantidad: quantity,
     subtotal: Math.round(unitPrice * quantity * 100) / 100,
-    imagen_url: product.imagen_url,
+    imagen_url: _getProductCardThumb(product).url,
     puntos_fidelidad: Math.max(0, Number(product.puntos_fidelidad) || 0),
     tiempo_preparacion: Math.max(0, Number(product.tiempo_preparacion) || 15),
     opciones: overrideCustom?.opciones ? [...overrideCustom.opciones] : [],
@@ -1028,7 +1041,7 @@ function addAllPromoGroupToCart() {
         precio_unitario: alloc.unitPrice,
         cantidad: promoBundleQty,
         subtotal: alloc.lineSubtotal,
-        imagen_url: p.imagen_url || "",
+        imagen_url: _getProductCardThumb(p).url,
         puntos_fidelidad: Math.max(0, Number(p.puntos_fidelidad) || 0),
         tiempo_preparacion: Math.max(0, Number(p.tiempo_preparacion) || 15),
         opciones: alloc.custom.opciones ? [...alloc.custom.opciones] : [],
@@ -1210,26 +1223,26 @@ function filterMenuProducts() {
 
 function _getProductGalleryItems(product) {
   if (!product) return [{ tipo: "imagen", url: "/static/img/logo.png" }];
+  const items = [];
   const rawMain = String(product.imagen_url || "").trim();
-  const mainUrl = /^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(rawMain)
-    ? rawMain
-    : "/static/img/logo.png";
-  const items = [{ tipo: "imagen", url: mainUrl }];
+  if (/^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(rawMain) && !rawMain.startsWith("//")) {
+    items.push({ tipo: _isClientVideoUrl(rawMain) ? "video" : "imagen", url: rawMain });
+  }
   try {
     const parsed = JSON.parse(product.media_json || "[]");
     if (Array.isArray(parsed)) {
       parsed.forEach(entry => {
         if (!entry || typeof entry.url !== "string") return;
         const cleanUrl = entry.url.trim();
-        if (!/^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(cleanUrl)) return;
-        const tipo = entry.tipo === "video" ? "video" : "imagen";
+        if (!/^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(cleanUrl) || cleanUrl.startsWith("//")) return;
+        const tipo = _isClientVideoUrl(cleanUrl, entry.tipo) ? "video" : "imagen";
         if (!items.some(existing => existing.url === cleanUrl && existing.tipo === tipo)) {
           items.push({ tipo, url: cleanUrl });
         }
       });
     }
   } catch (err) {}
-  return items;
+  return items.length ? items : [{ tipo: "imagen", url: "/static/img/logo.png" }];
 }
 
 let dishLightboxItems = [];
@@ -1241,20 +1254,26 @@ function renderProductCards(products) {
   return products.map(product => {
     const pid = Number(product.id);
     const galleryItems = _getProductGalleryItems(product);
-    const image = escapeClientHtml(galleryItems[0].url);
+    const cardMedia = _getProductCardThumb(product);
+    const mediaSrc = escapeClientHtml(cardMedia.url);
     const extraCount = Math.max(0, galleryItems.length - 1);
     const allergens = getDeclaredAllergens(product);
     const regularPrice = Number(product.precio) || 0;
     const promoPrice = Number(product.precio_promocion) > 0 ? Number(product.precio_promocion) : null;
     const displayedPrice = promoPrice || regularPrice;
     const isFav = clientFavorites.has(pid);
+    const pillLabel = cardMedia.tipo === "video"
+      ? (extraCount > 0 ? `🎥 ${galleryItems.length} archivos` : "🎥 Ver video")
+      : (extraCount > 0 ? `📸 ${galleryItems.length} fotos` : "🔍 Ver plato");
     return `
       <div class="product-toon-card" onclick="openProductModal(${pid})">
         <div class="product-img-container" onclick="event.stopPropagation(); openProductGalleryFromCard(${pid})" title="Toca la imagen para ver las fotos y detalles del plato">
           <button type="button" class="product-fav-btn ${isFav ? "is-fav" : ""}" aria-label="Favorito" onclick="toggleFavoriteProduct(${pid}, event)">${isFav ? "❤️" : "🤍"}</button>
-          <img src="${image}" alt="${escapeClientHtml(product.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';">
+          ${cardMedia.tipo === "video"
+            ? `<video src="${mediaSrc}" muted loop autoplay playsinline preload="metadata"></video>`
+            : `<img src="${mediaSrc}" alt="${escapeClientHtml(product.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';">`}
           <span class="product-badge">${promoPrice ? "🔥 PROMO" : "🔥 TOON"}</span>
-          <span class="product-gallery-pill">${extraCount > 0 ? `📸 ${galleryItems.length} fotos` : "🔍 Ver plato"}</span>
+          <span class="product-gallery-pill">${pillLabel}</span>
         </div>
         <div class="product-info">
           <div class="product-title">${escapeClientHtml(product.nombre)}</div>
@@ -1294,14 +1313,30 @@ function openProductModal(prodId) {
   if (addButton) addButton.textContent = "🛒 AGREGAR AL CARRITO";
   document.getElementById("modal-qty-val").innerText = "1";
   const galleryItems = _getProductGalleryItems(currentSelectedModalProduct);
+  const firstHero = galleryItems[0] || { tipo: "imagen", url: "/static/img/logo.png" };
   const modalImgEl = document.getElementById("modal-product-img");
-  modalImgEl.onerror = () => { modalImgEl.onerror = null; modalImgEl.src = "/static/img/logo.png"; };
-  modalImgEl.src = galleryItems[0].url;
+  const modalVideoEl = document.getElementById("modal-product-hero-video");
+  if (firstHero.tipo === "video" && modalVideoEl) {
+    if (modalImgEl) modalImgEl.hidden = true;
+    modalVideoEl.hidden = false;
+    modalVideoEl.src = firstHero.url;
+  } else {
+    if (modalVideoEl) {
+      modalVideoEl.pause();
+      modalVideoEl.removeAttribute("src");
+      modalVideoEl.hidden = true;
+    }
+    if (modalImgEl) {
+      modalImgEl.hidden = false;
+      modalImgEl.onerror = () => { modalImgEl.onerror = null; modalImgEl.src = "/static/img/logo.png"; };
+      modalImgEl.src = firstHero.url;
+    }
+  }
   const zoomBadge = document.getElementById("modal-hero-zoom-badge");
   if (zoomBadge) {
     zoomBadge.textContent = galleryItems.length > 1
       ? `📸 Ver galería (${galleryItems.length})`
-      : "🔍 Toca para ampliar";
+      : (firstHero.tipo === "video" ? "🎥 Ampliar video" : "🔍 Toca para ampliar");
   }
   const thumbStrip = document.getElementById("modal-product-thumb-strip");
   if (thumbStrip) {
@@ -1339,12 +1374,14 @@ function openProductModal(prodId) {
     }
     mediaContainer.innerHTML = media.map((item, idx) => {
       if (!item || typeof item.url !== "string") return "";
-      const url = escapeClientHtml(item.url);
-      return item.tipo === "video"
+      const cleanUrl = item.url.trim();
+      if (!/^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(cleanUrl) || cleanUrl.startsWith("//")) return "";
+      const url = escapeClientHtml(cleanUrl);
+      const isVid = _isClientVideoUrl(cleanUrl, item.tipo);
+      const lbIdx = galleryItems.findIndex(g => g.url === cleanUrl);
+      return isVid
         ? `<video src="${url}" controls playsinline preload="metadata" style="width:100%;max-height:260px;border-radius:12px;margin:.4rem 0"></video>`
-        : item.tipo === "imagen"
-          ? `<img src="${url}" alt="${escapeClientHtml(currentSelectedModalProduct.nombre)}" loading="lazy" onclick="openDishLightbox(${idx + 1})" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin:.4rem 0;cursor:zoom-in;">`
-          : "";
+        : `<img src="${url}" alt="${escapeClientHtml(currentSelectedModalProduct.nombre)}" loading="lazy" onclick="openDishLightbox(${lbIdx >= 0 ? lbIdx : idx})" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin:.4rem 0;cursor:zoom-in;">`;
     }).join("");
   }
   const allergenInfo = document.getElementById("modal-product-allergens");
@@ -1441,13 +1478,27 @@ function selectModalHeroSlide(index) {
   const gallery = _getProductGalleryItems(currentSelectedModalProduct);
   const item = gallery[index];
   if (!item) return;
-  if (item.tipo === "video") {
-    openDishLightbox(index);
-    return;
-  }
   modalActiveHeroIndex = index;
   const modalImgEl = document.getElementById("modal-product-img");
-  if (modalImgEl) modalImgEl.src = item.url;
+  const modalVideoEl = document.getElementById("modal-product-hero-video");
+  if (item.tipo === "video") {
+    if (modalImgEl) modalImgEl.hidden = true;
+    if (modalVideoEl) {
+      modalVideoEl.hidden = false;
+      modalVideoEl.src = item.url;
+      modalVideoEl.play?.().catch(() => {});
+    }
+  } else {
+    if (modalVideoEl) {
+      modalVideoEl.pause();
+      modalVideoEl.removeAttribute("src");
+      modalVideoEl.hidden = true;
+    }
+    if (modalImgEl) {
+      modalImgEl.hidden = false;
+      modalImgEl.src = item.url;
+    }
+  }
   document.querySelectorAll("#modal-product-thumb-strip .dish-thumb-btn").forEach((btn, idx) => {
     btn.classList.toggle("is-active", idx === index);
   });
@@ -1541,6 +1592,7 @@ function selectDishLightboxSlide(index) {
 
 function closeDishLightbox() {
   const modal = document.getElementById("product-gallery-lightbox");
+  document.querySelectorAll("#dish-lightbox-canvas video").forEach(v => { try { v.pause(); } catch (e) {} });
   if (modal) modal.classList.remove("open");
 }
 
@@ -1556,6 +1608,10 @@ function orderFromDishLightbox() {
 
 function closeProductModal() {
   document.getElementById("product-detail-modal").classList.remove("open");
+  const modalVideoEl = document.getElementById("modal-product-hero-video");
+  if (modalVideoEl) {
+    try { modalVideoEl.pause(); } catch (e) {}
+  }
   editingCartIndex = null;
   const reopenPromo = editingPromoProductId !== null && Boolean(activePromoGroup);
   editingPromoProductId = null;
@@ -1658,7 +1714,7 @@ function addModalProductToCart() {
     const cartItem = {
       producto_id: currentSelectedModalProduct.id,
       nombre: currentSelectedModalProduct.nombre,
-      imagen_url: currentSelectedModalProduct.imagen_url || "",
+      imagen_url: _getProductCardThumb(currentSelectedModalProduct).url,
       precio_unitario: unitPrice,
       cantidad: currentModalQty,
       subtotal: unitPrice * currentModalQty,
@@ -1882,7 +1938,7 @@ function renderCartUpsell() {
   section.hidden = false;
   grid.innerHTML = picks.map(p => {
     const price = Number(p.precio_promocion || p.precio || 0);
-    const img = getSafePromoMediaUrl(p.imagen_url);
+    const img = _getProductCardThumb(p).url;
     return `
       <div class="cart-upsell-card">
         <img src="${escapeClientHtml(img)}" alt="${escapeClientHtml(p.nombre)}" onerror="this.onerror=null;this.src='/static/img/logo.png';">
@@ -1901,7 +1957,7 @@ function addUpsellProduct(prodId) {
   toonCart.push({
     producto_id: Number(prod.id),
     nombre: prod.nombre,
-    imagen_url: prod.imagen_url || "",
+    imagen_url: _getProductCardThumb(prod).url,
     precio_unitario: price,
     cantidad: 1,
     subtotal: price,
@@ -2534,7 +2590,7 @@ function reorderHistoryOrder(orderId) {
     toonCart.push({
       producto_id: product.id,
       nombre: product.nombre,
-      imagen_url: product.imagen_url || "",
+      imagen_url: _getProductCardThumb(product).url,
       precio_unitario: price,
       cantidad: Number(d.cantidad || 1),
       subtotal: Math.round(price * Number(d.cantidad || 1) * 100) / 100,
@@ -2818,11 +2874,41 @@ async function loadGuiaItems() {
     const res = await fetch("/api/v1/cliente/guia?tipo=cliente");
     if (res.ok) {
       guiaItems = await res.json();
+      renderHomeGuiaSection();
     }
   } catch (err) {
     console.error("Error al cargar guía:", err);
     markClientNetworkFailure(err);
   }
+}
+
+function renderHomeGuiaSection() {
+  const section = document.getElementById("home-guia-section");
+  const grid = document.getElementById("home-guia-grid");
+  if (!section || !grid) return;
+  const list = Array.isArray(guiaItems) ? guiaItems.filter(g => g && g.media_url) : [];
+  if (!list.length) {
+    section.hidden = true;
+    grid.innerHTML = "";
+    return;
+  }
+  section.hidden = false;
+  grid.innerHTML = list.map(g => {
+    const url = getSafePromoMediaUrl(g.media_url);
+    const safeUrl = escapeClientHtml(url);
+    const isVid = _isClientVideoUrl(url, g.tipo_media);
+    return `
+      <article class="home-guia-card">
+        ${isVid
+          ? `<video src="${safeUrl}" controls playsinline preload="metadata"></video>`
+          : `<img src="${safeUrl}" alt="${escapeClientHtml(g.titulo)}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';">`}
+        <div class="home-guia-card-body">
+          <strong style="color:#fff;font-size:0.9rem;display:block;margin-bottom:0.25rem;">${escapeClientHtml(g.titulo)}</strong>
+          ${g.descripcion ? `<small style="color:var(--text-muted);display:block;line-height:1.35;">${escapeClientHtml(g.descripcion)}</small>` : ""}
+        </div>
+      </article>
+    `;
+  }).join("");
 }
 
 /* ==================== FLUJO DE MODALIDAD, MAPA Y PASARELA DE PAGO CLIENTE (ESTILO CASHEA) ==================== */
@@ -3566,13 +3652,14 @@ function renderSmartRecommendations(products = personalizedProducts) {
 
   let html = "";
   suggested.forEach(p => {
-    const imageUrl = /^(https?:\/\/|\/static\/)/i.test(String(p.imagen_url || ""))
-      ? escapeClientHtml(p.imagen_url)
-      : "/static/img/logo.png";
+    const thumb = _getProductCardThumb(p);
+    const imageUrl = escapeClientHtml(thumb.url);
     const price = Number(p.precio);
     html += `
       <div style="min-width: 200px; max-width: 220px; background: var(--toon-card); border: 1px solid var(--toon-border); border-radius: 14px; padding: 0.85rem; flex-shrink: 0; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
-        <img src="${imageUrl}" style="width: 100%; height: 95px; object-fit: cover; border-radius: 10px; margin-bottom: 0.5rem;" alt="${escapeClientHtml(p.nombre)}">
+        ${thumb.tipo === "video"
+          ? `<video src="${imageUrl}" muted loop autoplay playsinline preload="metadata" style="width: 100%; height: 95px; object-fit: cover; border-radius: 10px; margin-bottom: 0.5rem; background:#000;"></video>`
+          : `<img src="${imageUrl}" style="width: 100%; height: 95px; object-fit: cover; border-radius: 10px; margin-bottom: 0.5rem;" alt="${escapeClientHtml(p.nombre)}" onerror="this.onerror=null;this.src='/static/img/logo.png';">`}
         <div style="font-weight: 800; font-size: 0.85rem; color: #fff; line-height: 1.2; height: 2.2rem; overflow: hidden;">${escapeClientHtml(p.nombre)}</div>
         <small style="color:var(--text-muted)">${escapeClientHtml(p.motivo || "")}</small>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem;">
@@ -3606,6 +3693,7 @@ function addQuickProductToCart(prodId) {
   toonCart.push({
     producto_id: p.id,
     nombre: p.nombre,
+    imagen_url: _getProductCardThumb(p).url,
     precio_unitario: price,
     cantidad: 1,
     subtotal: price,
@@ -3653,7 +3741,7 @@ async function repeatLastOrderOneClick() {
     items.push({
       producto_id: product.id,
       nombre: product.nombre,
-      imagen_url: product.imagen_url || "",
+      imagen_url: _getProductCardThumb(product).url,
       precio_unitario: price,
       cantidad: previousItem.cantidad,
       subtotal: price * previousItem.cantidad,

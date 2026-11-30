@@ -14,12 +14,12 @@
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#071A3D">
 
-  <link rel="stylesheet" href="/static/css/global.css?v=6.0">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.0">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.1">
 
-  <link rel="stylesheet" href="/static/css/pages/index.css?v=6.0">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.0">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.0">
+  <link rel="stylesheet" href="/static/css/pages/index.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.1">
 </head>
 <body class="toon-theme">
 
@@ -152,6 +152,16 @@
       </div>
     </section>
 
+    <!-- 4B. PUBLICACIONES Y GALERÍA MULTIMEDIA DINÁMICA -->
+    <section id="landing-publicaciones-section" class="u-padding-2-5rem-1-25rem" hidden>
+      <div class="landing-container">
+        <div class="u-text-align-center u-margin-bottom-1-5rem">
+          <h2 class="u-font-size-clamp-1-8rem-3-5vw-2-5rem u-font-family-token-font-display u-font-weight-900 u-color-token-gold-accent">📰 NOVEDADES Y MULTIMEDIA</h2>
+        </div>
+        <div id="landing-publicaciones-grid" class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-280px-1fr u-gap-1-25rem"></div>
+      </div>
+    </section>
+
     <!-- 5. RESEÑAS REALES DE CLIENTES -->
     <section class="u-padding-3-5rem-1-25rem u-background-rgba-16-23-38-0-6 u-border-t-1px-solid-token-toon-border">
       <div class="landing-container">
@@ -199,9 +209,9 @@
     </div>
   </footer>
 
-  <script src="/static/js/auth.js?v=6.0"></script>
-  <script src="/static/js/websocket.js?v=6.0"></script>
-  <script src="/static/js/appShell.js?v=6.0"></script>
+  <script src="/static/js/auth.js?v=6.1"></script>
+  <script src="/static/js/websocket.js?v=6.1"></script>
+  <script src="/static/js/appShell.js?v=6.1"></script>
 
   <script>
     let landingPromoIndex = 0;
@@ -212,6 +222,7 @@
       loadLandingPublicSettings();
       loadLandingPromoCarousel();
       loadLandingFeaturedProducts();
+      loadLandingPublicaciones();
       loadLandingReviews();
     });
 
@@ -281,9 +292,32 @@
 
     function safeLandingMediaUrl(value) {
       const url = String(value || "").trim();
-      return /^(https:\/\/|\/static\/)/i.test(url) && !url.startsWith("//")
+      return /^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(url) && !url.startsWith("//")
         ? url
         : "/static/img/logo.png";
+    }
+
+    function isLandingVideoUrl(value) {
+      return /(\.(mp4|webm|mov|m4v)|[?&]tipo=video)(?:$|[?&#])/i.test(String(value || "").trim());
+    }
+
+    function getLandingProductMedia(product) {
+      const main = String(product?.imagen_url || "").trim();
+      if (/^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(main) && !main.startsWith("//")) {
+        return { url: main, isVideo: isLandingVideoUrl(main) };
+      }
+      try {
+        const parsed = JSON.parse(product?.media_json || "[]");
+        if (Array.isArray(parsed)) {
+          const picked = parsed.find(m => m && typeof m.url === "string" && /^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(m.url.trim()) && m.tipo !== "video")
+            || parsed.find(m => m && typeof m.url === "string" && /^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(m.url.trim()));
+          if (picked) {
+            const url = picked.url.trim();
+            return { url, isVideo: picked.tipo === "video" || isLandingVideoUrl(url) };
+          }
+        }
+      } catch (e) {}
+      return { url: "/static/img/logo.png", isVideo: false };
     }
 
     function renderLandingSlide() {
@@ -307,7 +341,7 @@
       const discount = Number(promo.descuento_pct);
       const globalPrice = Number(promo.precio_global);
       const hasGlobalPrice = Number.isFinite(globalPrice) && globalPrice > 0;
-      const isVideo = /\.(mp4|webm)(?:$|[?#])/i.test(mediaUrl);
+      const isVideo = isLandingVideoUrl(mediaUrl);
       const dotsHtml = landingPromos.map((_, index) => `
         <button type="button" aria-label="Ver promoción ${index + 1}" onclick="event.stopPropagation(); setLandingSlide(${index})" style="width:${index === landingPromoIndex ? "22px" : "8px"};height:8px;padding:0;border:0;border-radius:10px;background:${index === landingPromoIndex ? "var(--gold-accent)" : "rgba(255,255,255,0.4)"};cursor:pointer;transition:all .3s ease"></button>
       `).join("");
@@ -382,25 +416,67 @@
           return;
         }
 
-        grid.innerHTML = featured.map(p => `
+        grid.innerHTML = featured.map(p => {
+          const media = getLandingProductMedia(p);
+          const safeMedia = escapeLandingHtml(media.url);
+          return `
           <div class="product-toon-card">
             <div onclick="window.location.href='/static/cliente/app.html?producto=${p.id}'" style="position: relative; overflow: hidden; height: 160px; cursor: pointer;">
-              <img src="${p.imagen_url || 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500'}" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width: 100%; height: 100%; object-fit: cover;" alt="${p.nombre}">
+              ${media.isVideo
+                ? `<video src="${safeMedia}" muted loop autoplay playsinline preload="metadata" style="width: 100%; height: 100%; object-fit: cover; background:#000;"></video>`
+                : `<img src="${safeMedia}" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width: 100%; height: 100%; object-fit: cover;" alt="${escapeLandingHtml(p.nombre)}">`}
               <span style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.75); border: 1px solid var(--gold-accent); color: var(--gold-accent); padding: 0.2rem 0.6rem; border-radius: 20px; font-weight: 900; font-size: 0.85rem;">
                 $${parseFloat(p.precio).toFixed(2)}
               </span>
             </div>
             <div style="padding: 1rem; display: flex; flex-direction: column; flex: 1;">
-              <h3 style="font-size: 1.1rem; font-weight: 900; color: #fff; margin: 0 0 0.3rem 0;">${p.nombre}</h3>
-              <p style="font-size: 0.82rem; color: var(--text-dim); margin-bottom: 1rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${p.descripcion || ''}</p>
+              <h3 style="font-size: 1.1rem; font-weight: 900; color: #fff; margin: 0 0 0.3rem 0;">${escapeLandingHtml(p.nombre)}</h3>
+              <p style="font-size: 0.82rem; color: var(--text-dim); margin-bottom: 1rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${escapeLandingHtml(p.descripcion || '')}</p>
               <a href="/static/cliente/app.html?producto=${p.id}" class="btn-gold" style="width: 100%; margin-top: auto; font-size: 0.85rem; text-decoration: none;">
                 🛒 PEDIR PLATILLO
               </a>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       } catch (e) {
         console.error("Error al cargar favoritos en landing:", e);
+      }
+    }
+
+    async function loadLandingPublicaciones() {
+      const section = document.getElementById("landing-publicaciones-section");
+      const grid = document.getElementById("landing-publicaciones-grid");
+      if (!section || !grid) return;
+      try {
+        const res = await fetch("/api/v1/cliente/publicaciones");
+        if (!res.ok) return;
+        const pubs = await res.json();
+        if (!Array.isArray(pubs) || !pubs.length) {
+          section.hidden = true;
+          return;
+        }
+        section.hidden = false;
+        grid.innerHTML = pubs.slice(0, 6).map(pub => {
+          const mediaUrl = safeLandingMediaUrl(pub.imagen_url);
+          const safeMedia = escapeLandingHtml(mediaUrl);
+          const isVid = isLandingVideoUrl(mediaUrl);
+          return `
+            <article style="background: var(--toon-card); border: 1px solid var(--toon-border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;">
+              <div style="height: 190px; background: #060911; overflow: hidden;">
+                ${isVid
+                  ? `<video src="${safeMedia}" controls playsinline preload="metadata" style="width: 100%; height: 100%; object-fit: cover;"></video>`
+                  : `<img src="${safeMedia}" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width: 100%; height: 100%; object-fit: cover;" alt="${escapeLandingHtml(pub.titulo)}">`}
+              </div>
+              <div style="padding: 1rem;">
+                <h3 style="margin: 0 0 0.4rem; color: #fff; font-size: 1.02rem; font-weight: 900;">${escapeLandingHtml(pub.titulo)}</h3>
+                <p style="margin: 0; color: var(--text-dim); font-size: 0.86rem; line-height: 1.45;">${escapeLandingHtml(pub.contenido || "")}</p>
+              </div>
+            </article>
+          `;
+        }).join("");
+      } catch (e) {
+        console.error("Error al cargar publicaciones en landing:", e);
       }
     }
 

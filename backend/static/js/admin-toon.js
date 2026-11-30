@@ -114,6 +114,44 @@ function formatPriceDual(usdAmount) {
   return `$${usd.toFixed(2)} <br><small style="color:var(--gold-accent)">(Bs. ${bsAmount})</small>`;
 }
 
+function _isAdminAllowedMediaUrl(value) {
+  const url = String(value || "").trim();
+  return /^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(url) && !url.startsWith("//");
+}
+
+function _isAdminVideoMedia(url, explicitType = "") {
+  if (String(explicitType || "").toLowerCase() === "video") return true;
+  return /(\.(mp4|webm|mov|m4v)|[?&]tipo=video)(?:$|[?&#])/i.test(String(url || "").trim());
+}
+
+function _resolveAdminProductMedia(product) {
+  const main = String(product?.imagen_url || "").trim();
+  if (_isAdminAllowedMediaUrl(main)) {
+    return { url: main, isVideo: _isAdminVideoMedia(main) };
+  }
+  try {
+    const parsed = JSON.parse(product?.media_json || "[]");
+    if (Array.isArray(parsed)) {
+      const preferred = parsed.find(m => m && _isAdminAllowedMediaUrl(m.url) && m.tipo !== "video")
+        || parsed.find(m => m && _isAdminAllowedMediaUrl(m.url));
+      if (preferred) {
+        const cleanUrl = String(preferred.url).trim();
+        return { url: cleanUrl, isVideo: _isAdminVideoMedia(cleanUrl, preferred.tipo) };
+      }
+    }
+  } catch (e) {}
+  return { url: "/static/img/logo.png", isVideo: false };
+}
+
+function _renderAdminThumbHtml(rawUrl, altText, widthPx = 44, heightPx = 44, radiusPx = 8, explicitType = "") {
+  const url = _isAdminAllowedMediaUrl(rawUrl) ? String(rawUrl).trim() : "/static/img/logo.png";
+  const safeUrl = escapeAdminHtml(url);
+  if (_isAdminVideoMedia(url, explicitType)) {
+    return `<video src="${safeUrl}" muted loop autoplay playsinline preload="metadata" style="width:${widthPx}px;height:${heightPx}px;border-radius:${radiusPx}px;object-fit:cover;background:#000;"></video>`;
+  }
+  return `<img src="${safeUrl}" alt="${escapeAdminHtml(altText || "")}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width:${widthPx}px;height:${heightPx}px;border-radius:${radiusPx}px;object-fit:cover;">`;
+}
+
 async function uploadLocalFile(event, targetInputId) {
   const file = event.target.files[0];
   if (!file) return;
@@ -121,7 +159,8 @@ async function uploadLocalFile(event, targetInputId) {
   const formData = new FormData();
   formData.append("file", file);
 
-  showToast("Subiendo archivo a la base de datos...", "info");
+  const isVideoFile = String(file.type || "").startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(file.name || "");
+  showToast(`Subiendo ${isVideoFile ? "video" : "imagen"} a la base de datos...`, "info");
 
   try {
     const res = await fetch("/api/v1/admin/upload", {
@@ -131,15 +170,22 @@ async function uploadLocalFile(event, targetInputId) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || "Error al subir archivo");
-    document.getElementById(targetInputId).value = data.url;
+    const targetInput = document.getElementById(targetInputId);
+    if (targetInput) targetInput.value = data.url;
+    if (targetInputId === "guia-media-url") {
+      const mediaTypeSel = document.getElementById("guia-tipo-media");
+      if (mediaTypeSel) mediaTypeSel.value = (data.media_type === "video" || isVideoFile) ? "video" : "imagen";
+    }
     showToast(
       data.provider === "database"
-        ? "¡Imagen guardada en la base de datos con éxito!"
+        ? `¡${(data.media_type === "video" || isVideoFile) ? "Video" : "Imagen"} guardado en la base de datos con éxito!`
         : "¡Archivo guardado en el servidor con éxito!",
       "success"
     );
   } catch (err) {
     showToast(err.message || "Error al subir archivo", "danger");
+  } finally {
+    event.target.value = "";
   }
 }
 
@@ -148,11 +194,14 @@ async function uploadProductGalleryFiles(event, textareaId) {
   const textarea = document.getElementById(textareaId);
   if (!files.length || !textarea) return;
 
-  showToast(`Subiendo ${files.length} imagen(es) a la galería en BD...`, "info");
+  showToast(`Subiendo ${files.length} archivo(s) multimedia a la galería en BD...`, "info");
   let uploadedCount = 0;
+  const mainInputId = textareaId === "edit-prod-media" ? "edit-prod-img" : "prod-img";
+  const mainInput = document.getElementById(mainInputId);
   for (const file of files) {
     const formData = new FormData();
     formData.append("file", file);
+    const isVideoFile = String(file.type || "").startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(file.name || "");
     try {
       const res = await fetch("/api/v1/admin/upload", {
         method: "POST",
@@ -160,18 +209,22 @@ async function uploadProductGalleryFiles(event, textareaId) {
         body: formData
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "No se pudo subir una imagen.");
-      const line = `imagen | ${data.url}`;
+      if (!res.ok) throw new Error(data.detail || "No se pudo subir un archivo.");
+      const kind = (data.media_type === "video" || isVideoFile) ? "video" : "imagen";
+      const line = `${kind} | ${data.url}`;
       const existing = textarea.value.trim();
       textarea.value = existing ? `${existing}\n${line}` : line;
+      if (mainInput && !mainInput.value.trim() && kind === "imagen") {
+        mainInput.value = data.url;
+      }
       uploadedCount += 1;
     } catch (err) {
-      showToast(err.message || "Error subiendo imagen de galería.", "danger");
+      showToast(err.message || "Error subiendo archivo de galería.", "danger");
     }
   }
   event.target.value = "";
   if (uploadedCount > 0) {
-    showToast(`✅ ${uploadedCount} foto(s) agregada(s) a la galería del plato.`, "success");
+    showToast(`✅ ${uploadedCount} archivo(s) guardado(s) en la BD y añadidos a la galería.`, "success");
   }
 }
 
@@ -425,10 +478,10 @@ function renderPublicacionesAdmin() {
   }
 
   adminPublicaciones.forEach(p => {
-    const img = escapeAdminHtml(p.imagen_url || "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500");
+    const mediaHtml = _renderAdminThumbHtml(p.imagen_url, p.titulo, 50, 50, 8);
     html += `
       <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem;"><img src="${img}" alt="${escapeAdminHtml(p.titulo)}" style="width: 50px; height: 50px; border-radius: 8px; object-fit: cover;"></td>
+        <td style="padding: 0.75rem;">${mediaHtml}</td>
         <td style="padding: 0.75rem; font-weight: 700; color: #fff;">${escapeAdminHtml(p.titulo)}</td>
         <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">${escapeAdminHtml(p.contenido)}</td>
         <td style="padding: 0.75rem;"><span class="badge" style="background: var(--gold-accent); color: #000; font-weight: 800;">${escapeAdminHtml(p.autor)}</span></td>
@@ -516,7 +569,8 @@ function renderProducts() {
   }
 
   tbody.innerHTML = products.map(p => {
-    const img = escapeAdminHtml(p.imagen_url || "/static/img/logo.png");
+    const thumb = _resolveAdminProductMedia(p);
+    const thumbHtml = _renderAdminThumbHtml(thumb.url, p.nombre, 44, 44, 8, thumb.isVideo ? "video" : "imagen");
     let ingsStr = "";
     if (p.ingredientes_json) {
       try {
@@ -533,7 +587,7 @@ function renderProducts() {
 
     return `
       <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem;"><img src="${img}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover;"></td>
+        <td style="padding: 0.75rem;">${thumbHtml}</td>
         <td style="padding: 0.75rem;">${escapeAdminHtml(category)}</td>
         <td style="padding: 0.75rem; font-weight: 700; color: #fff;">${escapeAdminHtml(p.nombre)}</td>
         <td style="padding: 0.75rem; font-weight: 900;">${formatPriceDual(p.precio)}</td>
@@ -603,6 +657,8 @@ async function submitUpdateProduct() {
     showToast(error.message, "warning");
     return;
   }
+  const rawMainImg = document.getElementById("edit-prod-img").value.trim();
+  const fallbackMainImg = media.find(m => m.tipo === "imagen")?.url || media[0]?.url || "";
   const payload = {
     nombre: document.getElementById("edit-prod-name").value,
     descripcion: document.getElementById("edit-prod-desc").value,
@@ -612,7 +668,7 @@ async function submitUpdateProduct() {
     puntos_fidelidad: parseInt(document.getElementById("edit-prod-points").value, 10) || 0,
     tiempo_preparacion: parseInt(document.getElementById("edit-prod-tiempo-preparacion").value, 10),
     categoria_id: parseInt(document.getElementById("edit-prod-cat-select").value),
-    imagen_url: document.getElementById("edit-prod-img").value,
+    imagen_url: rawMainImg || fallbackMainImg,
     ingredientes_json: JSON.stringify(ingsArr),
     extras_json: JSON.stringify(extras),
     media_json: JSON.stringify(media),
@@ -712,8 +768,8 @@ function renderPromosAdmin() {
 
   let html = "";
   adminPromos.forEach(p => {
-    const rawImage = String(p.banner_url || "");
-    const img = /^(https:\/\/|\/static\/)/i.test(rawImage) ? rawImage : "/static/img/logo.png";
+    const rawImage = String(p.banner_url || "").trim();
+    const bannerThumbHtml = _renderAdminThumbHtml(rawImage, p.titulo, 60, 40, 6);
     const linkedProducts = Array.isArray(p.productos) ? p.productos : [];
     const linkedLabel = linkedProducts.length
       ? `${linkedProducts.length} prod.: ${linkedProducts.slice(0, 2).map(prod => escapeAdminHtml(prod.nombre)).join(", ")}${linkedProducts.length > 2 ? "…" : ""}`
@@ -724,7 +780,7 @@ function renderPromosAdmin() {
       : `${Number(p.descuento_pct) || 0}% OFF`;
     html += `
       <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem;"><img src="${escapeAdminHtml(img)}" alt="${escapeAdminHtml(p.titulo)}" style="width: 60px; height: 40px; border-radius: 6px; object-fit: cover;"></td>
+        <td style="padding: 0.75rem;">${bannerThumbHtml}</td>
         <td style="padding: 0.75rem; font-weight: 800; color: #fff; cursor:pointer;" onclick="openEditPromo(${Number(p.id)})">${escapeAdminHtml(p.titulo)}</td>
         <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">${escapeAdminHtml(p.descripcion || "")}</td>
         <td style="padding: 0.75rem;">
@@ -1132,8 +1188,8 @@ function renderGuiaAdmin() {
   let html = "";
   adminGuiaItems.forEach(g => {
     const safeMediaUrl = escapeAdminHtml(g.media_url);
-    const isVideo = g.tipo_media === "video" || String(g.media_url || "").endsWith(".mp4");
-    const mediaPreview = isVideo ? `<video src="${safeMediaUrl}" style="width: 60px; height: 44px; border-radius: 6px; object-fit: cover;" autoplay muted loop></video>` : `<img src="${safeMediaUrl}" alt="${escapeAdminHtml(g.titulo)}" style="width: 60px; height: 44px; border-radius: 6px; object-fit: cover;">`;
+    const isVideo = _isAdminVideoMedia(g.media_url, g.tipo_media);
+    const mediaPreview = isVideo ? `<video src="${safeMediaUrl}" style="width: 60px; height: 44px; border-radius: 6px; object-fit: cover;" autoplay muted loop playsinline preload="metadata"></video>` : `<img src="${safeMediaUrl}" alt="${escapeAdminHtml(g.titulo)}" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width: 60px; height: 44px; border-radius: 6px; object-fit: cover;">`;
 
     html += `
       <tr style="border-bottom: 1px solid var(--toon-border);">
@@ -1384,6 +1440,8 @@ async function submitCreateProduct() {
     return;
   }
 
+  const rawMainCreateImg = document.getElementById("prod-img").value.trim();
+  const fallbackMainCreateImg = media.find(m => m.tipo === "imagen")?.url || media[0]?.url || "/static/img/logo.png";
   const payload = {
     nombre: document.getElementById("prod-name").value,
     categoria_id: parseInt(document.getElementById("prod-cat-select").value),
@@ -1392,7 +1450,7 @@ async function submitCreateProduct() {
     costo_unitario: parseFloat(document.getElementById("prod-costo")?.value || "0") || 0,
     puntos_fidelidad: parseInt(document.getElementById("prod-points").value, 10) || 0,
     tiempo_preparacion: parseInt(document.getElementById("prod-tiempo-preparacion").value, 10),
-    imagen_url: document.getElementById("prod-img").value || "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500",
+    imagen_url: rawMainCreateImg || fallbackMainCreateImg,
     ingredientes_json: JSON.stringify(ingsArr),
     extras_json: JSON.stringify(extras),
     media_json: JSON.stringify(media),

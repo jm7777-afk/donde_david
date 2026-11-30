@@ -295,27 +295,48 @@ def actualizar_tasa_bcv(db: Session = Depends(get_db)):
 UPLOAD_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../static/uploads"))
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+MAX_VIDEO_UPLOAD_BYTES = 25 * 1024 * 1024
 logger = logging.getLogger(__name__)
+
+
+def _is_valid_mp4_mov(content: bytes) -> bool:
+    return len(content) >= 12 and content[4:8] in {b"ftyp", b"moov", b"mdat", b"wide", b"free"}
+
+
+def _is_valid_webm(content: bytes) -> bool:
+    return len(content) >= 4 and content.startswith(b"\x1a\x45\xdf\xa3")
+
 
 @router.post("/upload")
 async def upload_file(file: UploadFile = File(...), db: Session = Depends(get_db)):
     extension = os.path.splitext(file.filename or "")[1].lower()
     supported_types = {
-        ".jpg": ("image/jpeg", {"image/jpeg", "image/jpg", "image/pjpeg", "application/octet-stream", ""}, lambda content: content.startswith(b"\xff\xd8\xff")),
-        ".jpeg": ("image/jpeg", {"image/jpeg", "image/jpg", "image/pjpeg", "application/octet-stream", ""}, lambda content: content.startswith(b"\xff\xd8\xff")),
-        ".png": ("image/png", {"image/png", "image/x-png", "application/octet-stream", ""}, lambda content: content.startswith(b"\x89PNG\r\n\x1a\n")),
-        ".webp": ("image/webp", {"image/webp", "application/octet-stream", ""}, lambda content: content.startswith(b"RIFF") and content[8:12] == b"WEBP"),
+        ".jpg": ("image/jpeg", "image", {"image/jpeg", "image/jpg", "image/pjpeg", "application/octet-stream", ""}, lambda content: content.startswith(b"\xff\xd8\xff")),
+        ".jpeg": ("image/jpeg", "image", {"image/jpeg", "image/jpg", "image/pjpeg", "application/octet-stream", ""}, lambda content: content.startswith(b"\xff\xd8\xff")),
+        ".png": ("image/png", "image", {"image/png", "image/x-png", "application/octet-stream", ""}, lambda content: content.startswith(b"\x89PNG\r\n\x1a\n")),
+        ".webp": ("image/webp", "image", {"image/webp", "application/octet-stream", ""}, lambda content: content.startswith(b"RIFF") and content[8:12] == b"WEBP"),
+        ".gif": ("image/gif", "image", {"image/gif", "application/octet-stream", ""}, lambda content: content.startswith((b"GIF87a", b"GIF89a"))),
+        ".mp4": ("video/mp4", "video", {"video/mp4", "video/m4v", "application/mp4", "application/octet-stream", ""}, _is_valid_mp4_mov),
+        ".m4v": ("video/mp4", "video", {"video/mp4", "video/m4v", "video/x-m4v", "application/octet-stream", ""}, _is_valid_mp4_mov),
+        ".mov": ("video/quicktime", "video", {"video/quicktime", "video/mp4", "application/octet-stream", ""}, _is_valid_mp4_mov),
+        ".webm": ("video/webm", "video", {"video/webm", "application/octet-stream", ""}, _is_valid_webm),
     }
     file_type = supported_types.get(extension)
     raw_mime = (file.content_type or "").split(";")[0].strip().lower()
-    if not file_type or raw_mime not in file_type[1]:
-        raise HTTPException(status_code=415, detail="Solo se permiten imágenes JPEG, PNG o WEBP válidas.")
+    if not file_type or raw_mime not in file_type[2]:
+        raise HTTPException(
+            status_code=415,
+            detail="Solo se permiten imágenes (JPG, PNG, WEBP, GIF) o videos (MP4, WEBM, MOV) válidos.",
+        )
 
-    content = await file.read(MAX_UPLOAD_BYTES + 1)
-    if len(content) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="El archivo supera el límite de 5 MB.")
-    if not file_type[2](content):
-        raise HTTPException(status_code=415, detail="El contenido del archivo no coincide con una imagen válida.")
+    media_kind = file_type[1]
+    size_limit = MAX_VIDEO_UPLOAD_BYTES if media_kind == "video" else MAX_UPLOAD_BYTES
+    content = await file.read(size_limit + 1)
+    if len(content) > size_limit:
+        limit_mb = size_limit // (1024 * 1024)
+        raise HTTPException(status_code=413, detail=f"El archivo supera el límite de {limit_mb} MB.")
+    if not content or not file_type[3](content):
+        raise HTTPException(status_code=415, detail="El contenido del archivo no coincide con una imagen o video válido.")
 
     cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
     cloud_key = os.getenv("CLOUDINARY_API_KEY", "").strip()
@@ -325,9 +346,10 @@ async def upload_file(file: UploadFile = File(...), db: Session = Depends(get_db
         folder = os.getenv("CLOUDINARY_FOLDER", "donde_david").strip()
         sig_payload = f"folder={folder}&timestamp={ts}{cloud_secret}"
         signature = hashlib.sha1(sig_payload.encode("utf-8")).hexdigest()
-        upload_endpoint = f"https://api.cloudinary.com/v1_1/{cloud_name}/image/upload"
+        resource_type = "video" if media_kind == "video" else "image"
+        upload_endpoint = f"https://api.cloudinary.com/v1_1/{cloud_name}/{resource_type}/upload"
         try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
+            async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.post(
                     upload_endpoint,
                     data={"api_key": cloud_key, "timestamp": ts, "folder": folder, "signature": signature},
@@ -337,7 +359,13 @@ async def upload_file(file: UploadFile = File(...), db: Session = Depends(get_db
                 cloud_data = resp.json()
                 secure_url = cloud_data.get("secure_url")
                 if secure_url:
-                    return {"url": secure_url, "filename": cloud_data.get("public_id", ""), "provider": "cloudinary"}
+                    return {
+                        "url": secure_url,
+                        "filename": cloud_data.get("public_id", ""),
+                        "provider": "cloudinary",
+                        "media_type": media_kind,
+                        "content_type": file_type[0],
+                    }
         except Exception as exc:
             logger.warning("Cloudinary upload fallback to database storage: %s", exc)
 
@@ -352,11 +380,14 @@ async def upload_file(file: UploadFile = File(...), db: Session = Depends(get_db
     )
     db.add(media_record)
     db.commit()
+    media_url = f"/api/v1/cliente/media/{media_id}" + ("?tipo=video" if media_kind == "video" else "")
     return {
-        "url": f"/api/v1/cliente/media/{media_id}",
+        "url": media_url,
         "filename": clean_filename,
         "media_id": media_id,
         "provider": "database",
+        "media_type": media_kind,
+        "content_type": file_type[0],
     }
 
 # ==================== DASHBOARD & METRICS ====================
