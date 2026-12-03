@@ -272,6 +272,9 @@ function switchTab(tabId) {
 
   const btns = Array.from(document.querySelectorAll(".tab-btn, .admin-sidebar-btn")).filter(b => b.getAttribute("onclick") && b.getAttribute("onclick").includes(tabId));
   btns.forEach(b => b.classList.add("active"));
+  if (["auditoria", "logs", "backups"].includes(tabId)) {
+    document.getElementById("btn-system-maintenance")?.classList.add("active");
+  }
   const content = document.getElementById(`tab-${tabId}`);
   if (content) content.classList.add("active");
 

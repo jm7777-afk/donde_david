@@ -896,3 +896,33 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Botones visuales táctiles para elegir modalidad de entrega */
+.checkout-mode-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+.checkout-mode-pill {
+  border: 1px solid var(--toon-border);
+  border-radius: 12px;
+  padding: 0.65rem 0.5rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.checkout-mode-pill.is-active {
+  background: var(--gold-gradient);
+  border-color: var(--gold-accent);
+  color: #000000;
+}
+@media (max-width: 520px) {
+  .checkout-mode-pills {
+    grid-template-columns: 1fr;
+  }
+}

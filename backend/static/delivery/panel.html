@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071A3D">
   <title>Delivery | Donde David</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/pages/delivery-panel.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/pages/delivery-panel.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.5">
 </head>
 <body class="toon-theme">
   <header id="app-header"></header>
@@ -18,7 +18,10 @@
     <section class="delivery-hero">
       <h1 class="u-margin-0p2rem-0">🛵 Panel del repartidor</h1>
       <p class="u-color-token-text-muted u-margin-0p5rem-0">Tus entregas asignadas, rutas y confirmación de entrega en un solo lugar.</p>
-      <button class="btn btn-outline" type="button" onclick="loadCourierOrders()">↻ Actualizar pedidos</button>
+      <div class="u-display-flex u-gap-0-5rem u-flex-wrap-wrap">
+        <button class="btn btn-outline" type="button" onclick="loadCourierOrders()">↻ Actualizar pedidos</button>
+        <button class="btn btn-outline" type="button" onclick="Auth.logout()">🚪 Salir</button>
+      </div>
       <p id="courier-location-status" role="status" class="u-color-token-text-muted u-margin-0p65rem-0-0">La ubicación en vivo se activa al iniciar una entrega.</p>
       <div class="delivery-summary" aria-label="Resumen de entregas">
         <div class="delivery-summary-card"><small>Asignadas</small><div id="courier-count-assigned" class="u-font-size-1-35rem u-font-weight-900">0</div></div>
@@ -31,9 +34,9 @@
       <div id="courier-orders" aria-live="polite"></div>
     </section>
   </main>
-  <script src="/static/js/auth.js?v=6.4"></script>
-  <script src="/static/js/appShell.js?v=6.4"></script>
-  <script src="/static/js/websocket.js?v=6.4"></script>
-  <script src="/static/js/delivery.js?v=6.4"></script>
+  <script src="/static/js/auth.js?v=6.5"></script>
+  <script src="/static/js/appShell.js?v=6.5"></script>
+  <script src="/static/js/websocket.js?v=6.5"></script>
+  <script src="/static/js/delivery.js?v=6.5"></script>
 </body>
 </html>

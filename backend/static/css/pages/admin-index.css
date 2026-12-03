@@ -500,3 +500,27 @@
 .admin-modal-panel.is-active {
   display: block;
 }
+
+.admin-system-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--toon-border);
+}
+.admin-system-subtab {
+  padding: 0.45rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--toon-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.admin-system-subtab.is-active {
+  background: var(--gold-gradient);
+  border-color: var(--gold-accent);
+  color: #000000;
+}

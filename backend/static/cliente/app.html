@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DONDE DAVID - Fresh & Tasty!</title>
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#FFBC0D">
-  <link rel="stylesheet" href="/static/css/global.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.5">
   
   <!-- Leaflet Maps CSS & JS para Ubicación Exacta de Delivery -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -18,9 +18,9 @@
   <!-- HTML5 QR Code Scanner para Cámara Real -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.5">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -66,34 +66,8 @@
         <button class="btn btn-outline" type="button" onclick="sendTableServiceRequest('SOLICITAR_CUENTA')">🧾 Solicitar la cuenta</button>
       </div>
 
-      <!-- ALGORITMO: ⚡ REPETIR PEDIDO ANTERIOR CON 1-CLIC (USUARIOS AUTENTICADOS) -->
-      <div id="reorder-algorithm-container" class="u-display-none u-background-linear-gradient-135deg-rgba-0-245-212-0-12-rgba-255-183-3-0-15 u-border-1-5px-solid-token-cyan-accent u-border-radius-16px u-padding-1-1rem u-margin-bottom-1-25rem u-box-shadow-0-8px-25px-rgba-0-245-212-0-2">
-        <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-0-5rem">
-          <span class="u-font-size-0-78rem u-color-token-cyan-accent u-font-weight-900 u-letter-spacing-0-5px">⚡ REPETIR TU PEDIDO FAVORITO ANTERIOR</span>
-          <span class="u-font-size-0-75rem u-background-token-cyan-accent u-color-hex-000 u-padding-0-15rem-0-55rem u-border-radius-20px u-font-weight-900">1-CLIC</span>
-        </div>
-        <div id="reorder-items-summary" class="u-font-size-0-95rem u-font-weight-900 u-color-hex-fff u-margin-bottom-0-2rem"></div>
-        <small class="u-color-token-text-muted u-display-block u-margin-bottom-0-75rem">Verificaremos existencias y precios actuales antes de agregarlo al carrito.</small>
-        <button class="btn-gold u-width-100 u-padding-0-75rem u-font-weight-900 u-font-size-0-95rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" onclick="repeatLastOrderOneClick()">
-          ⚡ REPETIR PEDIDO #<span id="reorder-price-val"></span>
-        </button>
-      </div>
-
-      <!-- ALGORITMO: 💡 SUGERENCIAS PERSONALIZADAS SEGÚN HISTORIAL -->
-      <div id="smart-recommendations-container" class="u-display-none u-margin-bottom-1-25rem">
-        <h3 class="u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent u-margin-0-0-0-75rem-0">💡 SUGERIDOS PARA TI SEGÚN TUS GUSTOS</h3>
-        <div id="smart-recommendations-grid" class="u-display-flex u-gap-0-85rem u-overflow-x-auto u-padding-bottom-0-5rem">
-          <!-- Creados dinámicamente -->
-        </div>
-      </div>
-
       <!-- Notificaciones de Promociones y Combos Activos -->
       <div id="client-promo-notifications" class="promo-notifications-bar u-display-none" aria-live="polite"></div>
-
-      <!-- CARRUSEL INTERACTIVO DE PROMOS Y DESTACADOS -->
-      <div id="home-promo-banner-container" class="u-margin-bottom-1-25rem">
-        <!-- Generado dinámicamente -->
-      </div>
 
       <!-- 📌 BUSCADOR, FILTROS Y CATEGORÍAS DESLIZABLES EN UN SOLO LUGAR -->
       <div class="u-position-sticky u-top-60px u-z-index-99 u-background-rgba-11-14-23-0-95 u-backdrop-filter-blur-14px u-margin-0-neg-1-25rem-1-25rem-neg-1-25rem u-padding-0-75rem-1-25rem-0-5rem-1-25rem u-border-bottom-1px-solid-token-toon-border">
@@ -112,11 +86,37 @@
         </div>
       </div>
 
-      <!-- Catálogo principal -->
+      <!-- Catálogo principal visible de inmediato -->
       <h3 class="u-font-size-1-1rem u-font-weight-800 u-margin-1-75rem-0-1rem-0 u-color-hex-fff">🍔 NUESTRO MENÚ</h3>
       <div class="product-toon-grid" id="home-featured-grid">
         <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
         <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
+      </div>
+
+      <!-- ALGORITMO: ⚡ REPETIR PEDIDO ANTERIOR CON 1-CLIC (USUARIOS AUTENTICADOS) -->
+      <div id="reorder-algorithm-container" class="u-display-none u-background-linear-gradient-135deg-rgba-0-245-212-0-12-rgba-255-183-3-0-15 u-border-1-5px-solid-token-cyan-accent u-border-radius-16px u-padding-1-1rem u-margin-bottom-1-25rem u-margin-top-1-25rem u-box-shadow-0-8px-25px-rgba-0-245-212-0-2">
+        <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-0-5rem">
+          <span class="u-font-size-0-78rem u-color-token-cyan-accent u-font-weight-900 u-letter-spacing-0-5px">⚡ REPETIR TU PEDIDO FAVORITO ANTERIOR</span>
+          <span class="u-font-size-0-75rem u-background-token-cyan-accent u-color-hex-000 u-padding-0-15rem-0-55rem u-border-radius-20px u-font-weight-900">1-CLIC</span>
+        </div>
+        <div id="reorder-items-summary" class="u-font-size-0-95rem u-font-weight-900 u-color-hex-fff u-margin-bottom-0-2rem"></div>
+        <small class="u-color-token-text-muted u-display-block u-margin-bottom-0-75rem">Verificaremos existencias y precios actuales antes de agregarlo al carrito.</small>
+        <button class="btn-gold u-width-100 u-padding-0-75rem u-font-weight-900 u-font-size-0-95rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" onclick="repeatLastOrderOneClick()">
+          ⚡ REPETIR PEDIDO #<span id="reorder-price-val"></span>
+        </button>
+      </div>
+
+      <!-- ALGORITMO: 💡 SUGERENCIAS PERSONALIZADAS SEGÚN HISTORIAL -->
+      <div id="smart-recommendations-container" class="u-display-none u-margin-bottom-1-25rem u-margin-top-1-25rem">
+        <h3 class="u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent u-margin-0-0-0-75rem-0">💡 SUGERIDOS PARA TI SEGÚN TUS GUSTOS</h3>
+        <div id="smart-recommendations-grid" class="u-display-flex u-gap-0-85rem u-overflow-x-auto u-padding-bottom-0-5rem">
+          <!-- Creados dinámicamente -->
+        </div>
+      </div>
+
+      <!-- CARRUSEL INTERACTIVO DE PROMOS Y DESTACADOS -->
+      <div id="home-promo-banner-container" class="u-margin-bottom-1-25rem u-margin-top-1-25rem">
+        <!-- Generado dinámicamente -->
       </div>
 
       <section id="home-guia-section" class="home-guia-section" hidden>
@@ -226,6 +226,11 @@
       <section class="checkout-step-card">
         <div class="form-group">
           <label for="checkout-type">MODALIDAD DEL PEDIDO</label>
+          <div class="checkout-mode-pills" id="checkout-mode-pills" role="group" aria-label="Elegir modalidad de entrega">
+            <button type="button" class="checkout-mode-pill is-active" data-mode="mesa" onclick="setCheckoutModalityQuick('mesa')">🍽️ En Mesa (QR)</button>
+            <button type="button" class="checkout-mode-pill" data-mode="delivery" onclick="setCheckoutModalityQuick('delivery')">🛵 Delivery</button>
+            <button type="button" class="checkout-mode-pill" data-mode="llevar" onclick="setCheckoutModalityQuick('llevar')">🛍️ Para Llevar</button>
+          </div>
           <select id="checkout-type" class="form-control" onchange="toggleCheckoutFields()">
             <option value="mesa">🍽️ Pedido en Local / Mesa (Vía QR)</option>
             <option value="delivery">🛵 Delivery (Entrega a Domicilio)</option>
@@ -851,13 +856,13 @@
   <!-- Driver.js Library script para Tour Interactivo de Clientes -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
 
-  <script src="/static/js/auth.js?v=6.4"></script>
-  <script src="/static/js/websocket.js?v=6.4"></script>
-  <script src="/static/js/cliente-toon.js?v=6.4"></script>
-  <script src="/static/js/appShell.js?v=6.4"></script>
+  <script src="/static/js/auth.js?v=6.5"></script>
+  <script src="/static/js/websocket.js?v=6.5"></script>
+  <script src="/static/js/cliente-toon.js?v=6.5"></script>
+  <script src="/static/js/appShell.js?v=6.5"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("/static/sw.js?v=6.4", { scope: "/static/" })
+      navigator.serviceWorker.register("/static/sw.js?v=6.5", { scope: "/static/" })
         .then(reg => {
           reg.update();
         })

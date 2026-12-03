@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DONDE DAVID - Touch POS Registradora</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.5">
 </head>
 <body class="pos-body">
 <nav id="app-sidebar"></nav>
@@ -80,7 +80,7 @@
     </div>
 
     <!-- Derecha: Ticket Activo y Cobro POS -->
-    <div class="mc-ticket-panel">
+    <div id="pos-ticket-panel" class="mc-ticket-panel">
       <div>
         <h3 class="u-font-size-1-1rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0 u-margin-bottom-0-75rem">🛒 PEDIDO PRESENCIAL CAJA</h3>
         
@@ -171,6 +171,7 @@
 
     </div>
 
+    <button type="button" id="pos-mobile-ticket-jump" class="btn-gold pos-mobile-ticket-jump" onclick="jumpToPosTicket()">🧾 Ver Ticket (<span id="pos-mobile-ticket-count">0</span>)</button>
   </div>
 
   <!-- CONTENIDO 2: MAESTRO UNIFICADO DE CUENTAS, MESAS Y PAGOS DIGITALES POR COBRAR -->
@@ -476,9 +477,9 @@
     </div>
   </div>
 
-  <script src="/static/js/auth.js?v=6.4"></script>
-  <script src="/static/js/appShell.js?v=6.4"></script>
-  <script src="/static/js/websocket.js?v=6.4"></script>
-  <script src="/static/js/caja.js?v=6.4"></script>
+  <script src="/static/js/auth.js?v=6.5"></script>
+  <script src="/static/js/appShell.js?v=6.5"></script>
+  <script src="/static/js/websocket.js?v=6.5"></script>
+  <script src="/static/js/caja.js?v=6.5"></script>
 </body>
 </html>

@@ -894,7 +894,7 @@ def buscar_cliente_por_id_o_nombre(q: str, db: Session = Depends(get_db)):
     return [
         {
             "id": u.id,
-            "codigo_cliente": f"cod-{u.id:04d}",
+            "codigo_cliente": f"CLI-{u.id:04d}",
             "nombre_completo": f"{u.nombre} {u.apellido}",
             "nombre_usuario": u.nombre_usuario,
             "email": u.email,

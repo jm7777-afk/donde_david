@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Donde David - Monitor KDS de Cocina</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/app-modules.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/app-modules.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.5">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -31,8 +31,9 @@
         </select>
       </div>
       <div class="kds-toolbar-controls">
-        <span class="badge badge-PENDIENTE u-font-size-0-88rem u-padding-0-4rem-0-9rem" id="kds-order-count">Comandas activas: 0</span>
+        <span class="badge badge-PENDIENTE u-font-size-0-88rem u-padding-0-4rem-0-9rem" id="kds-order-count">Pendientes: 0 · Cocina: 0 · Listos: 0</span>
         <button type="button" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" aria-expanded="false" aria-controls="kds-options-panel" onclick="toggleKDSOptionsPanel(this)">⚙️ Vista</button>
+        <button type="button" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" onclick="Auth.logout()">🚪 Salir</button>
       </div>
     </div>
     <div id="kds-options-panel" class="kds-options-panel" hidden>
@@ -70,9 +71,9 @@
     </div>
   </div>
 
-  <script src="/static/js/auth.js?v=6.4"></script>
-  <script src="/static/js/appShell.js?v=6.4"></script>
-  <script src="/static/js/websocket.js?v=6.4"></script>
-  <script src="/static/js/cocina.js?v=6.4"></script>
+  <script src="/static/js/auth.js?v=6.5"></script>
+  <script src="/static/js/appShell.js?v=6.5"></script>
+  <script src="/static/js/websocket.js?v=6.5"></script>
+  <script src="/static/js/cocina.js?v=6.5"></script>
 </body>
 </html>

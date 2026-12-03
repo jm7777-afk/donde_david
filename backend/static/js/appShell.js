@@ -93,16 +93,19 @@ function renderUniversalHeader() {
     delivery: `<span class="universal-role-badge delivery">🛵 DELIVERY</span>`
   };
 
-  // Botón Menú Móvil / Tablet
+  // Botón Menú solo para paneles operativos (Portada y App Cliente usan su propia navegación directa)
+  const isPublicRole = ["landing", "cliente"].includes(role);
+  const isAdminUser = typeof Auth !== "undefined" && typeof Auth.isAdmin === "function" && Auth.isAdmin();
+  const showMenuBtn = !isPublicRole || isAdminUser;
   const menuToggle = role === "admin" ? "toggleAdminDrawer()" : "toggleUniversalMobileDrawer()";
   const menuButtonClass = role === "admin"
     ? "universal-mobile-hamburger-trigger admin-menu-toggle"
     : "universal-mobile-hamburger-trigger";
-  const leftAction = `
+  const leftAction = showMenuBtn ? `
     <button class="${menuButtonClass}" type="button" aria-label="Abrir menú" aria-controls="${role === "admin" ? "admin-sidebar-drawer" : "universal-mobile-drawer"}" aria-expanded="false" onclick="${menuToggle}">
       <span>☰</span> <strong>MENÚ</strong>
     </button>
-  `;
+  ` : "";
 
   if (typeof document !== "undefined" && document.body) {
     document.body.classList.remove("light-theme");
@@ -114,7 +117,7 @@ function renderUniversalHeader() {
   const homeAction = getRoleHomeAction(role);
 
   headerEl.innerHTML = `
-    <header class="universal-header">
+    <header class="universal-header${isPublicRole && !isAdminUser ? " is-public-header" : ""}">
       <div class="universal-header-inner">
         <div class="universal-header-brand-section">
           ${leftAction}
@@ -152,7 +155,7 @@ if (typeof document !== "undefined") {
 if (typeof window !== "undefined" && "caches" in window) {
   caches.keys().then(names => {
     names.forEach(name => {
-      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v46") {
+      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v47") {
         caches.delete(name);
       }
     });
@@ -365,9 +368,10 @@ function createUniversalMobileDrawerDOM() {
       ` : ''}
     </div>
 
+    ${(typeof Auth !== "undefined" && Auth.getToken && Auth.getToken()) ? `
     <div style="border-top: 1px solid var(--toon-border); padding-top: 1rem; margin-top: 1rem;">
       <div class="drawer-nav-item" style="color: var(--neon-red); border-color: rgba(255,71,87,0.3);" onclick="closeUniversalMobileDrawer(); if (typeof Auth!=='undefined') Auth.logout(); else window.location.href='/login';">🚪 Cerrar Sesión / Salir</div>
-    </div>
+    </div>` : ""}
   `;
 
   document.body.appendChild(backdrop);

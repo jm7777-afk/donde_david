@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gerencia | Donde David</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/app-modules.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/pages/gerencia-panel.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/app-modules.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/pages/gerencia-panel.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.5">
 </head>
 <body class="toon-theme">
   <nav id="app-sidebar"></nav>
@@ -20,7 +20,10 @@
         <h1 class="u-margin-0">Panel de gerencia</h1>
         <p class="u-color-token-text-muted u-margin-0p35rem-0-0">Indicadores operativos de solo lectura. Actualización automática cada minuto.</p>
       </div>
-      <button class="btn-gold" onclick="loadManagerDashboard()">Actualizar</button>
+      <div class="u-display-flex u-gap-0-5rem u-flex-wrap-wrap">
+        <button class="btn-gold" onclick="loadManagerDashboard()">Actualizar</button>
+        <button type="button" class="btn btn-outline" onclick="Auth.logout()">🚪 Salir</button>
+      </div>
     </div>
     <p id="manager-error" role="alert" hidden class="u-color-token-neon-red"></p>
     <p id="manager-updated" class="u-color-token-text-muted"></p>
@@ -45,8 +48,8 @@
       <div id="manager-overdue-list" aria-live="polite"></div>
     </section>
   </main>
-  <script src="/static/js/auth.js?v=6.4"></script>
-  <script src="/static/js/appShell.js?v=6.4"></script>
-  <script src="/static/js/gerencia.js?v=6.4"></script>
+  <script src="/static/js/auth.js?v=6.5"></script>
+  <script src="/static/js/appShell.js?v=6.5"></script>
+  <script src="/static/js/gerencia.js?v=6.5"></script>
 </body>
 </html>

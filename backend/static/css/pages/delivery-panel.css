@@ -12,6 +12,8 @@
 .delivery-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .delivery-actions .btn { min-height: 44px; }
 .delivery-empty { padding: 2rem 1rem; text-align: center; color: var(--text-muted); }
+.delivery-completed-group { margin-top: 1.25rem; border: 1px solid var(--toon-border); border-radius: 14px; padding: 0.75rem 1rem; background: rgba(255, 255, 255, 0.02); }
+.delivery-completed-group summary { cursor: pointer; font-weight: 800; color: var(--text-muted); }
 @media (max-width: 520px) {
   .delivery-summary { grid-template-columns: 1fr; gap: .5rem; }
   .delivery-actions > * { width: 100%; }

@@ -2096,8 +2096,18 @@ function editToonCartItem(index) {
   openProductModal(item.producto_id);
 }
 
+function setCheckoutModalityQuick(mode) {
+  const select = document.getElementById("checkout-type");
+  if (!select) return;
+  select.value = mode;
+  toggleCheckoutFields();
+}
+
 function toggleCheckoutFields() {
   const type = document.getElementById("checkout-type").value;
+  document.querySelectorAll("#checkout-mode-pills .checkout-mode-pill").forEach(btn => {
+    btn.classList.toggle("is-active", btn.getAttribute("data-mode") === type);
+  });
   const sectionMesa = document.getElementById("section-checkout-mesa");
   const sectionDelivery = document.getElementById("section-checkout-delivery");
   const deliveryRow = document.getElementById("cart-delivery-row");

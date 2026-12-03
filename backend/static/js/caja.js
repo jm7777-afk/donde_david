@@ -1164,8 +1164,16 @@ function clearPosCart() {
   renderPosTicket();
 }
 
+function jumpToPosTicket() {
+  document.getElementById("pos-ticket-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function renderPosTicket() {
   const container = document.getElementById("pos-ticket-items-list");
+  const mobileBadge = document.getElementById("pos-mobile-ticket-count");
+  if (mobileBadge) {
+    mobileBadge.textContent = String(posCart.reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0));
+  }
   if (posCart.length === 0) {
     if (container) container.innerHTML = `<p style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 2rem 0;">Toca productos a la izquierda para armar el pedido presencial.</p>`;
     if (document.getElementById("pos-subtotal")) document.getElementById("pos-subtotal").innerHTML = "$0.00";
@@ -1402,6 +1410,11 @@ function renderShiftBar(isOpen) {
   const labelNumber = document.getElementById("shift-number-label");
   const labelSales = document.getElementById("shift-sales-label");
   const actionsContainer = document.getElementById("shift-actions");
+  const isAdminUser = typeof Auth !== "undefined" && typeof Auth.isAdmin === "function" && Auth.isAdmin();
+  const extraControls = `
+    ${isAdminUser ? `<button type="button" class="btn btn-outline" style="font-size:0.75rem" onclick="openAdminScreensModal()">🖥️ Pantallas</button>` : ""}
+    <button type="button" class="btn btn-outline" style="font-size:0.75rem" onclick="Auth.logout()">🚪 Salir</button>
+  `;
 
   if (isOpen && activeShift) {
     labelNumber.innerText = `Turno #${activeShift.numero_turno} Activo`;
@@ -1410,12 +1423,14 @@ function renderShiftBar(isOpen) {
       <button class="btn-gold" style="background: var(--mc-red); color: #fff; border-color: var(--mc-red); font-size: 0.75rem;" onclick="submitCerrarTurno()">🔴 CERRAR TURNO</button>
       <button class="btn-gold" style="font-size:0.75rem" onclick="openCashExpenseModal()">➖ REGISTRAR EGRESO</button>
       <button class="btn btn-outline" style="font-size:0.75rem" onclick="printCorteX()">📊 CORTE X</button>
+      ${extraControls}
     `;
   } else {
     labelNumber.innerText = "Caja: CERRADA";
     labelSales.innerText = "Debe abrir turno";
     actionsContainer.innerHTML = `
       <button class="btn-gold" style="font-size: 0.75rem;" onclick="openModal('open-shift-modal')">🟢 ABRIR TURNO DE CAJA</button>
+      ${extraControls}
     `;
   }
 }

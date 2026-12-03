@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Donde David - Panel de Administración General</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.5">
   
   <!-- Driver.js CSS para Onboarding Tour Interactivo -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
 
-  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.5">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -49,9 +49,7 @@
 
       <p class="admin-sidebar-group">Sistema y Accesos</p>
       <button class="admin-sidebar-btn" onclick="switchTab('usuarios')">👥 Usuarios</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('auditoria')">📜 Auditoría</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('logs')">📋 Registros</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('backups')">💾 Respaldos</button>
+      <button class="admin-sidebar-btn" id="btn-system-maintenance" onclick="switchTab('auditoria')">🛠️ Sistema y Seguridad</button>
       <button class="admin-sidebar-btn" type="button" onclick="closeAdminDrawer(); openAdminScreensModal()">🖥️ Pantallas del Local</button>
       <button class="admin-sidebar-btn" type="button" onclick="Auth.logout()">🚪 Cerrar Sesión</button>
     </aside>
@@ -566,6 +564,11 @@
 
     <!-- TAB 13: AUDITORÍA Y TRAZABILIDAD DEL SISTEMA -->
     <div id="tab-auditoria" class="tab-content">
+      <div class="admin-system-subtabs" role="tablist" aria-label="Sistema y Seguridad">
+        <button type="button" class="admin-system-subtab is-active" onclick="switchTab('auditoria')">📜 Auditoría</button>
+        <button type="button" class="admin-system-subtab" onclick="switchTab('logs')">📋 Logs del Servidor</button>
+        <button type="button" class="admin-system-subtab" onclick="switchTab('backups')">💾 Respaldos y BD</button>
+      </div>
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem u-flex-wrap-wrap u-gap-1rem">
         <div>
           <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent">📜 AUDITORÍA Y TRAZABILIDAD</h2>
@@ -620,6 +623,11 @@
 
     <!-- TAB 14: OBSERVABILIDAD Y LOGS DEL SISTEMA -->
     <div id="tab-logs" class="tab-content">
+      <div class="admin-system-subtabs" role="tablist" aria-label="Sistema y Seguridad">
+        <button type="button" class="admin-system-subtab" onclick="switchTab('auditoria')">📜 Auditoría</button>
+        <button type="button" class="admin-system-subtab is-active" onclick="switchTab('logs')">📋 Logs del Servidor</button>
+        <button type="button" class="admin-system-subtab" onclick="switchTab('backups')">💾 Respaldos y BD</button>
+      </div>
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem u-flex-wrap-wrap u-gap-1rem">
         <div>
           <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent">📋 OBSERVABILIDAD Y LOGS DEL SISTEMA</h2>
@@ -692,6 +700,11 @@
 
     <!-- TAB 15: COPIAS DE SEGURIDAD Y RECUPERACIÓN (BACKUPS) -->
     <div id="tab-backups" class="tab-content">
+      <div class="admin-system-subtabs" role="tablist" aria-label="Sistema y Seguridad">
+        <button type="button" class="admin-system-subtab" onclick="switchTab('auditoria')">📜 Auditoría</button>
+        <button type="button" class="admin-system-subtab" onclick="switchTab('logs')">📋 Logs del Servidor</button>
+        <button type="button" class="admin-system-subtab is-active" onclick="switchTab('backups')">💾 Respaldos y BD</button>
+      </div>
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem u-flex-wrap-wrap u-gap-1rem">
         <div>
           <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent">💾 COPIAS DE SEGURIDAD (BACKUPS)</h2>
@@ -781,7 +794,7 @@
         <div class="form-group"><label>Descripción pública corta</label><textarea id="wiz-historia" class="form-control" rows="2">Las mejores hamburguesas artesanales de res 100% preparadas al instante.</textarea></div>
         <div class="u-display-flex u-gap-1rem">
           <div class="form-group u-flex-1"><label>Tasa manual opcional (Bs. por USD)</label><input type="number" step="0.0001" id="wiz-tasa" class="form-control" placeholder="Opcional"></div>
-          <div class="form-group u-flex-1"><label>WhatsApp Oficial</label><input type="text" id="wiz-whatsapp" class="form-control" value="+502 4112 5554"></div>
+          <div class="form-group u-flex-1"><label>WhatsApp Oficial</label><input type="text" id="wiz-whatsapp" class="form-control" value="+58 412 000 0000"></div>
         </div>
       </div>
 
@@ -1142,10 +1155,10 @@
 
   <!-- Driver.js Library script -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
-  <script src="/static/js/auth.js?v=6.4"></script>
-  <script src="/static/js/appShell.js?v=6.4"></script>
-  <script src="/static/js/websocket.js?v=6.4"></script>
-  <script src="/static/js/admin-toon.js?v=6.4"></script>
+  <script src="/static/js/auth.js?v=6.5"></script>
+  <script src="/static/js/appShell.js?v=6.5"></script>
+  <script src="/static/js/websocket.js?v=6.5"></script>
+  <script src="/static/js/admin-toon.js?v=6.5"></script>
 
   <!-- Script para Autodisparo del Tour Interactivo Driver.js -->
   <script>

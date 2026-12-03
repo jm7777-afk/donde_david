@@ -316,6 +316,16 @@ async function loadPedidosActivos() {
 
 function renderPedidosActivos() {
   const container = document.getElementById("mesero-pedidos-list");
+  const readyJump = document.getElementById("mesero-ready-jump");
+  const readyOrdersCount = meseroPedidos.filter(p => p.estado === "LISTO").length;
+  if (readyJump) {
+    if (readyOrdersCount > 0) {
+      readyJump.classList.remove("u-display-none");
+      readyJump.textContent = `📋 ${readyOrdersCount} listo(s) para servir ↓`;
+    } else {
+      readyJump.classList.add("u-display-none");
+    }
+  }
   if (meseroPedidos.length === 0) {
     container.innerHTML = `<div style="color: var(--text-muted); text-align: center; padding: 2rem; background: var(--toon-card); border-radius: var(--radius-md); grid-column: 1 / -1;">No hay pedidos pendientes de entrega en mesa.</div>`;
     return;

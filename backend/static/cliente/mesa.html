@@ -3,140 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Donde David - Menú Autoservicio QR</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/app-modules.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.4">
+  <meta http-equiv="refresh" content="0; url=/static/cliente/app.html">
+  <title>Donde David - Redirigiendo al Menú</title>
+  <link rel="stylesheet" href="/static/css/global.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.5">
+  <script>
+    (function () {
+      const search = window.location.search || "";
+      window.location.replace("/static/cliente/app.html" + search);
+    })();
+  </script>
 </head>
 <body class="toon-theme">
-
-  <!-- Navbar Header -->
-  <header class="navbar">
-    <a href="#" class="nav-brand">
-      <span class="logo-icon">🍔</span>
-      <span>Donde David</span>
-    </a>
-    <div id="table-badge-header" class="table-badge">📍 Mesa #5</div>
-  </header>
-
-  <div class="client-container">
-
-    <!-- Categories Navigation Tabs -->
-    <div class="category-tabs" id="category-tabs">
-      <button class="cat-btn active" onclick="filterCategory(null)">✨ TODOS</button>
-      <!-- Dynamic categories populated via JS -->
-    </div>
-
-    <!-- Product Grid -->
-    <div class="product-grid" id="product-grid">
-      <!-- Dynamic products populated via JS -->
-    </div>
-
-  </div>
-
-  <!-- Bottom Floating Cart Bar -->
-  <div class="cart-bar" id="cart-bar">
-    <div>
-      <div class="u-font-size-0-85rem u-color-token-text-muted">Carrito de Compras</div>
-      <div id="cart-total-display" class="u-font-size-1-25rem u-font-weight-700 u-color-token-accent">0 Items | $0.00</div>
-    </div>
-    <button class="btn btn-accent" onclick="openCartModal()">🛒 Ver Pedido (<span id="cart-count">0</span>)</button>
-  </div>
-
-  <!-- Customization Modal -->
-  <div class="modal-backdrop" id="custom-modal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h3 class="modal-title" id="custom-product-name">Personalizar Producto</h3>
-        <button class="modal-close" onclick="closeCustomModal()">&times;</button>
-      </div>
-      <div id="custom-modal-body">
-        <p class="u-color-token-text-muted u-font-size-0-9rem u-margin-bottom-1rem">Personaliza tus ingredientes adicionales:</p>
-        
-        <div class="u-display-flex u-flex-direction-column u-gap-0-75rem u-margin-bottom-1-25rem">
-          <label class="u-display-flex u-align-items-center u-justify-content-space-between u-background-rgba-255-255-255-0-05 u-padding-0-75rem-1rem u-border-radius-token-radius-sm u-cursor-pointer">
-            <span>🧀 Queso Extra (+$1.00)</span>
-            <input type="checkbox" id="opt-queso" value="Queso Extra" data-price="1.00">
-          </label>
-          <label class="u-display-flex u-align-items-center u-justify-content-space-between u-background-rgba-255-255-255-0-05 u-padding-0-75rem-1rem u-border-radius-token-radius-sm u-cursor-pointer">
-            <span>🥓 Tocino Crujiente (+$1.50)</span>
-            <input type="checkbox" id="opt-tocino" value="Tocino Crujiente" data-price="1.50">
-          </label>
-          <label class="u-display-flex u-align-items-center u-justify-content-space-between u-background-rgba-255-255-255-0-05 u-padding-0-75rem-1rem u-border-radius-token-radius-sm u-cursor-pointer">
-            <span>🍳 Huevo Frito (+$0.80)</span>
-            <input type="checkbox" id="opt-huevo" value="Huevo Frito" data-price="0.80">
-          </label>
-        </div>
-
-        <div class="form-group">
-          <label>📝 Observaciones / Notas especial:</label>
-          <input type="text" id="custom-notes" class="form-control" placeholder="Ej. Sin cebolla, extra salsa de ajo">
-        </div>
-
-        <button class="btn btn-accent u-width-100 u-margin-top-0-5rem" onclick="confirmAddToCart()">✅ Agregar al Carrito</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Cart Modal -->
-  <div class="modal-backdrop" id="cart-modal">
-    <div class="modal-card u-max-width-550px">
-      <div class="modal-header">
-        <h3 class="modal-title">🛒 Resumen de tu Pedido</h3>
-        <button class="modal-close" onclick="closeCartModal()">&times;</button>
-      </div>
-      <div id="cart-items-container" class="u-max-height-280px u-overflow-y-auto u-margin-bottom-1rem">
-        <!-- Cart items populated via JS -->
-      </div>
-      
-      <div class="u-background-rgba-15-23-42-0-8 u-padding-1rem u-border-radius-token-radius-sm u-border-1px-solid-token-border-color u-margin-bottom-1-25rem">
-        <div class="u-display-flex u-justify-content-space-between u-font-size-0-9rem u-color-token-text-muted u-margin-bottom-0-4rem">
-          <span>Subtotal:</span>
-          <span id="summary-subtotal">$0.00</span>
-        </div>
-        <div class="u-display-flex u-justify-content-space-between u-font-size-0-9rem u-color-token-text-muted u-margin-bottom-0-4rem">
-          <span>IVA / Impuesto (12%):</span>
-          <span id="summary-tax">$0.00</span>
-        </div>
-        <div class="u-display-flex u-justify-content-space-between u-font-size-1-2rem u-font-weight-700 u-color-hex-fff u-border-top-1px-solid-token-border-color u-padding-top-0-5rem u-margin-top-0-5rem">
-          <span>TOTAL:</span>
-          <span id="summary-total" class="u-color-token-accent">$0.00</span>
-        </div>
-      </div>
-
-      <button class="btn btn-success u-width-100 u-font-size-1-1rem" onclick="submitOrder()">🚀 Realizar Pedido</button>
-    </div>
-  </div>
-
-  <!-- Real-time Order Tracking Modal -->
-  <div class="modal-backdrop" id="tracking-modal">
-    <div class="modal-card u-text-align-center">
-      <div class="modal-header">
-        <h3 class="modal-title">⏱️ Estado de tu Pedido</h3>
-      </div>
-      
-      <div class="u-padding-1-5rem-0">
-        <div id="order-status-badge" class="badge badge-PENDIENTE u-font-size-1-1rem u-padding-0-6rem-1-25rem">
-          ⏳ PENDIENTE
-        </div>
-        
-        <h2 id="tracking-order-id" class="u-font-size-2-2rem u-font-weight-700 u-margin-1rem-0-0-5rem-0 u-color-token-accent">
-          #123
-        </h2>
-        <p id="tracking-mesa" class="u-color-token-text-muted u-font-size-0-95rem">Mesa 5</p>
-
-        <div id="tracking-msg" class="u-margin-top-2rem u-background-rgba-255-255-255-0-03 u-padding-1rem u-border-radius-token-radius-sm u-font-size-0-9rem u-color-token-text-muted">
-          Tu pedido ha sido recibido en cocina y será preparado pronto.
-        </div>
-      </div>
-
-      <button class="btn btn-outline u-width-100" onclick="closeTrackingModal()">Cerrar / Pedir Más</button>
-    </div>
-  </div>
-
-  <script src="/static/js/websocket.js"></script>
-  <script src="/static/js/cliente.js"></script>
+  <main class="u-padding-1-25rem u-text-align-center">
+    <p>Redirigiendo al menú interactivo de Donde David...</p>
+    <a href="/static/cliente/app.html" class="btn-gold u-text-decoration-none">Ir al menú</a>
+  </main>
 </body>
 </html>

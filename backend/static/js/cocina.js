@@ -86,7 +86,10 @@ function renderKDSOrders() {
   });
   const countEl = document.getElementById("kds-order-count");
   if (countEl) {
-    countEl.innerText = `Comandas visibles: ${visibleOrders.length} / ${kdsOrders.length}`;
+    const pendCount = visibleOrders.filter(o => o.estado === "PENDIENTE" || o.estado === "COBRADO").length;
+    const prepCount = visibleOrders.filter(o => o.estado === "EN_PREPARACION").length;
+    const readyCount = visibleOrders.filter(o => o.estado === "LISTO").length;
+    countEl.innerText = `Pendientes: ${pendCount} · Cocina: ${prepCount} · Listos: ${readyCount}`;
   }
 
   const alldayEl = document.getElementById("kds-allday-summary");

@@ -66,6 +66,20 @@ body.login-portal-body {
   display: none;
 }
 
+.login-forgot-help {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  background: rgba(0, 245, 212, 0.08);
+  border: 1px solid rgba(0, 245, 212, 0.35);
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.login-forgot-help[hidden] {
+  display: none;
+}
+
 .login-submit-button {
   width: 100%;
   margin-top: 1.25rem;

@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DONDE DAVID - Portal de Personal & Empleados</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/login.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.4">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/login.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.5">
 </head>
 <body class="login-portal-body">
 
@@ -49,6 +49,10 @@
         <a href="javascript:void(0)" class="login-forgot-link" onclick="forgotPasswordAlert()">¿Olvidaste tu contraseña?</a>
       </div>
 
+      <div id="portal-forgot-help" class="login-forgot-help" hidden role="status">
+        Para recuperar o reasignar tu contraseña, comunícate con la Administración o Gerencia del restaurante para restablecer tus credenciales.
+      </div>
+
       <button type="submit" class="btn btn-cta login-submit-button">
         🔐 INICIAR SESIÓN DE TRABAJO
       </button>
@@ -60,9 +64,9 @@
 
   </div>
 
-  <script src="/static/js/websocket.js?v=6.4"></script>
-  <script src="/static/js/auth.js?v=6.4"></script>
-  <script src="/static/js/appShell.js?v=6.4"></script>
+  <script src="/static/js/websocket.js?v=6.5"></script>
+  <script src="/static/js/auth.js?v=6.5"></script>
+  <script src="/static/js/appShell.js?v=6.5"></script>
   <script>
     const rememberCheckbox = document.getElementById("portal-remember");
     const userInput = document.getElementById("portal-user");
@@ -146,7 +150,8 @@
     });
 
     function forgotPasswordAlert() {
-      alert("Para recuperar o reasignar tu contraseña, comunícate con la Administración o Gerencia del restaurante para restablecer tus credenciales.");
+      const helpBox = document.getElementById("portal-forgot-help");
+      if (helpBox) helpBox.hidden = !helpBox.hidden;
     }
 
     function redirectByRole(rol) {

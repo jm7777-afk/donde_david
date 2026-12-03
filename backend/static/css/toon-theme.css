@@ -1634,6 +1634,13 @@ select {
   }
 }
 
+@media (max-width: 520px) {
+  .universal-header.is-public-header .bcv-rate-badge,
+  .universal-header.is-public-header .ws-pulse-indicator {
+    display: none;
+  }
+}
+
 /* Balanced shared header: keep brand and live status aligned cleanly. */
 .universal-header {
   padding: 0.55rem clamp(0.75rem, 2vw, 1.5rem);
