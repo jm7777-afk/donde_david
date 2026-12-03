@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Donde David - Panel de Administración General</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.3">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.3">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.3">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.4">
   
   <!-- Driver.js CSS para Onboarding Tour Interactivo -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
 
-  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.3">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.3">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.3">
+  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.4">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.4">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -53,6 +53,7 @@
       <button class="admin-sidebar-btn" onclick="switchTab('logs')">📋 Registros</button>
       <button class="admin-sidebar-btn" onclick="switchTab('backups')">💾 Respaldos</button>
       <button class="admin-sidebar-btn" type="button" onclick="closeAdminDrawer(); openAdminScreensModal()">🖥️ Pantallas del Local</button>
+      <button class="admin-sidebar-btn" type="button" onclick="Auth.logout()">🚪 Cerrar Sesión</button>
     </aside>
 
     <!-- Contenido Principal Administrador con Soporte Touch Swipe -->
@@ -1141,10 +1142,10 @@
 
   <!-- Driver.js Library script -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
-  <script src="/static/js/auth.js?v=6.3"></script>
-  <script src="/static/js/appShell.js?v=6.3"></script>
-  <script src="/static/js/websocket.js?v=6.3"></script>
-  <script src="/static/js/admin-toon.js?v=6.3"></script>
+  <script src="/static/js/auth.js?v=6.4"></script>
+  <script src="/static/js/appShell.js?v=6.4"></script>
+  <script src="/static/js/websocket.js?v=6.4"></script>
+  <script src="/static/js/admin-toon.js?v=6.4"></script>
 
   <!-- Script para Autodisparo del Tour Interactivo Driver.js -->
   <script>

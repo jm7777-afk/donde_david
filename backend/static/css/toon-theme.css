@@ -1616,42 +1616,34 @@ select {
 
 @media (min-width: 521px) and (max-width: 768px) {
   .universal-header-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand actions" "status status";
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: center;
     width: 100%;
   }
 
   .universal-header-brand-section {
-    grid-area: brand;
     min-width: 0;
   }
 
   .universal-header-status-section {
-    grid-area: status;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-
-  .universal-header-action-section {
-    grid-area: actions;
     flex-wrap: wrap;
     justify-content: flex-end;
     min-width: 0;
-    max-width: 100%;
   }
 }
 
-/* Balanced shared header: keep brand, live status and actions visually distinct. */
+/* Balanced shared header: keep brand and live status aligned cleanly. */
 .universal-header {
   padding: 0.55rem clamp(0.75rem, 2vw, 1.5rem);
 }
 
 .universal-header-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: clamp(0.5rem, 1.5vw, 1.25rem);
 }
 

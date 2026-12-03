@@ -104,67 +104,12 @@ function renderUniversalHeader() {
     </button>
   `;
 
-  // Acciones Rápidas Específicas por Rol
-  let rightActions = "";
-  if (role === "cocina") {
-    rightActions = `
-      <div class="universal-kds-scale-hdr" title="Tamaño de tarjetas en Cocina">
-        <button class="btn btn-outline universal-hdr-chip-btn" onclick="typeof setKDSGridScale === 'function' && setKDSGridScale('scale-sm')">80%</button>
-        <button class="btn btn-outline universal-hdr-chip-btn" onclick="typeof setKDSGridScale === 'function' && setKDSGridScale('scale-md')">100%</button>
-        <button class="btn btn-outline universal-hdr-chip-btn" onclick="typeof setKDSGridScale === 'function' && setKDSGridScale('scale-lg')">120%</button>
-      </div>
-    `;
-  } else if (role === "caja") {
-    rightActions = ``;
-  } else if (role === "cliente") {
-    rightActions = `
-      <nav class="universal-desktop-nav" aria-label="Navegación rápida cliente">
-        <button type="button" class="universal-nav-pill" onclick="typeof showScreen === 'function' && showScreen('screen-home')">🏠 Menú</button>
-        <button type="button" class="universal-nav-pill" onclick="typeof showScreen === 'function' && showScreen('screen-historial')">📋 Pedidos</button>
-        <button type="button" class="universal-nav-pill" onclick="typeof showScreen === 'function' && showScreen('screen-perfil')">👤 Cuenta</button>
-      </nav>
-      <a onclick="typeof showScreen === 'function' && showScreen('screen-carrito')" class="universal-cart-trigger" aria-label="Ver carrito">
-        🛒 <span id="nav-cart-badge-hdr" class="badge">0</span>
-      </a>
-    `;
-  } else if (role === "landing") {
-    rightActions = `
-      <a href="/static/cliente/app.html" class="btn btn-cta universal-hdr-cta">🍔 PEDIR AHORA</a>
-      <a href="/static/cliente/app.html?login=1" class="btn btn-outline universal-hdr-cta-secondary">👤 MI CUENTA</a>
-    `;
-  } else if (role === "admin" || role === "gerente") {
-    rightActions = `
-      <button class="btn btn-outline universal-admin-screens-btn" onclick="openAdminScreensModal()" title="Cambiar entre módulos del restaurante">
-        🖥️ Pantallas
-      </button>
-    `;
-  }
-
-  // Si el usuario autenticado es Administrador, tiene acceso directo a Pantallas en cualquier vista
-  const isAdminUser = typeof Auth !== "undefined" && typeof Auth.isAdmin === "function" && Auth.isAdmin();
-  if (isAdminUser && role !== "admin" && role !== "gerente") {
-    rightActions = `
-      <button class="btn btn-outline universal-admin-screens-btn" onclick="openAdminScreensModal()" title="Acceso directo del Administrador a todas las pantallas">
-        🖥️ Pantallas
-      </button>
-    ` + rightActions;
-  }
-
   if (typeof document !== "undefined" && document.body) {
     document.body.classList.remove("light-theme");
   }
   try {
     if (typeof localStorage !== "undefined") localStorage.removeItem("app_theme");
   } catch {}
-
-  let logoutBtn = "";
-  if (isAdminUser || (role !== "landing" && role !== "cliente" && role !== "caja")) {
-    logoutBtn = `
-      <button class="btn btn-cta universal-header-logout" type="button" aria-label="Cerrar sesión" title="Cerrar sesión" onclick="typeof Auth !== 'undefined' ? Auth.logout() : (window.location.href='/login')">
-        🚪 <span>Salir</span>
-      </button>
-    `;
-  }
 
   const homeAction = getRoleHomeAction(role);
 
@@ -173,11 +118,8 @@ function renderUniversalHeader() {
       <div class="universal-header-inner">
         <div class="universal-header-brand-section">
           ${leftAction}
-          <a href="#" class="universal-brand" aria-label="Ir al inicio" onclick="${homeAction}">
+          <a href="#" class="universal-brand" aria-label="Donde David - Ir al inicio" onclick="${homeAction}">
             <img src="/static/img/logo.png" alt="Donde David">
-            <span class="universal-brand-copy">
-              <strong id="header-restaurant-name">DONDE DAVID | FAST FOOD</strong>
-            </span>
           </a>
         </div>
 
@@ -190,11 +132,6 @@ function renderUniversalHeader() {
             <span class="ws-pulse-dot"></span>
             <span class="universal-ws-label">EN VIVO</span>
           </div>
-        </div>
-
-        <div class="universal-header-action-section">
-          ${rightActions}
-          ${logoutBtn}
         </div>
       </div>
     </header>
@@ -215,7 +152,7 @@ if (typeof document !== "undefined") {
 if (typeof window !== "undefined" && "caches" in window) {
   caches.keys().then(names => {
     names.forEach(name => {
-      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v45") {
+      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v46") {
         caches.delete(name);
       }
     });
