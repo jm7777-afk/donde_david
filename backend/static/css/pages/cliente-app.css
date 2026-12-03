@@ -658,6 +658,10 @@
   overflow: hidden;
   border-radius: 16px 16px 0 0;
 }
+.product-hero-media-wrap [hidden],
+.product-hero-img[hidden] {
+  display: none !important;
+}
 .product-hero-zoom-badge {
   position: absolute;
   right: 12px;

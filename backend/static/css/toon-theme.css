@@ -2433,6 +2433,10 @@ select {
   background: #101726;
 }
 
+#product-detail-modal .product-hero-img[hidden] {
+  display: none !important;
+}
+
 #product-detail-modal .modal-content-body {
   padding: clamp(1rem, 4vw, 1.5rem);
 }

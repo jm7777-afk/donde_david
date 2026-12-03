@@ -838,7 +838,8 @@ def get_factura_pedido(pedido_id: int, db: Session = Depends(get_db)):
 
         "factura_numero": pedido.factura_numero or f"FAC-{pedido.id:06d}",
         "fecha": str(pedido.fecha_creacion),
-        "CI/Rif Cliente": pedido.nit_cliente or "CF",
+        "nit_cliente": pedido.nit_cliente or "CF",
+        "ci_rif_cliente": pedido.nit_cliente or "CF",
         "nombre_factura": pedido.nombre_factura or "Consumidor Final",
         "tipo_pedido": pedido.tipo,
         "numero_mesa": pedido.numero_mesa,
@@ -868,7 +869,7 @@ def buscar_cliente_por_id_o_nombre(q: str, db: Session = Depends(get_db)):
         return []
     
     query_str = q.strip()
-    clean_id = query_str.upper().replace("cod-", "").replace("#", "").strip()
+    clean_id = query_str.upper().replace("COD-", "").replace("CLI-", "").replace("#", "").strip()
     
     query = db.query(Usuario).filter(Usuario.rol == "cliente", Usuario.activo == True)
     

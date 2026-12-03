@@ -6,6 +6,7 @@ cálculo de integridad criptográfica (SHA-256), rotación automática de retenc
 y restauración con punto de control previo (Pre-Restore Safety Checkpoint).
 """
 from datetime import date, datetime, timezone
+import base64
 import hashlib
 import json
 import logging
@@ -15,7 +16,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import Boolean, Date, DateTime, Integer, text
+from sqlalchemy import Boolean, Date, DateTime, Integer, LargeBinary, text
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -110,7 +111,19 @@ def create_database_backup(
         for table in Base.metadata.sorted_tables:
             result = db.execute(text(f'SELECT * FROM "{table.name}"'))
             columns = result.keys()
-            rows = [dict(zip(columns, [str(v) if isinstance(v, (datetime, bytes)) else v for v in row])) for row in result.fetchall()]
+            rows = []
+            for row in result.fetchall():
+                serialized = []
+                for v in row:
+                    if isinstance(v, memoryview):
+                        v = v.tobytes()
+                    if isinstance(v, (bytes, bytearray)):
+                        serialized.append("b64:" + base64.b64encode(bytes(v)).decode("ascii"))
+                    elif isinstance(v, datetime):
+                        serialized.append(v.isoformat())
+                    else:
+                        serialized.append(v)
+                rows.append(dict(zip(columns, serialized)))
             export_data["tables"][table.name] = rows
 
         with open(dest_path, "w", encoding="utf-8") as f:
@@ -276,6 +289,10 @@ def restore_database_backup(
                 if isinstance(value, str):
                     return value.strip().lower() in ("true", "1", "yes", "si", "sí")
                 return bool(value)
+            if isinstance(col_type, LargeBinary) and isinstance(value, str):
+                if value.startswith("b64:"):
+                    return base64.b64decode(value[4:].encode("ascii"))
+                return value.encode("utf-8")
             if isinstance(col_type, Integer) and isinstance(value, str):
                 return int(value)
             return value
