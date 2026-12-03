@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DONDE DAVID - Panel de Meseros & Atención al Salón</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/pages/mesero-panel.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/pages/mesero-panel.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.2">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -18,10 +18,16 @@
 
   <div class="mesero-layout">
 
+    <!-- Avisos y Solicitudes Prioritarias Primero -->
+    <section aria-labelledby="table-requests-title" class="u-margin-bottom-1-75rem u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-14px u-padding-1rem">
+      <h2 id="table-requests-title" class="u-font-size-1-2rem u-color-token-color-yellow u-margin-0p1rem-0-1rem">🔔 Llamados y Cuentas de Mesas</h2>
+      <div id="mesero-solicitudes-list" aria-live="polite" class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-280px-1fr u-gap-0p75rem"></div>
+    </section>
+
     <!-- Distribución de Mesas en Vivo -->
     <div class="mesero-section-heading">
-      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-hex-ffffff u-margin-0">🍽️ ESTADO Y REASIGNACIÓN DE MESAS</h2>
-      <button class="btn btn-primary" onclick="loadMeseroData()">🔄 ACTUALIZAR MESAS</button>
+      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-hex-ffffff u-margin-0">🍽️ MESAS DEL SALÓN</h2>
+      <button class="btn btn-primary" onclick="loadMeseroData()">🔄 ACTUALIZAR</button>
     </div>
 
     <div id="mesero-salon-summary" class="mesero-salon-summary" aria-live="polite"></div>
@@ -40,11 +46,6 @@
     </div>
 
     <div class="mesas-grid-mesero" id="mesero-mesas-grid"></div>
-
-    <section aria-labelledby="table-requests-title" class="u-margin-bottom-1-75rem u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-14px u-padding-1rem">
-      <h2 id="table-requests-title" class="u-font-size-1-2rem u-color-token-color-yellow u-margin-0p1rem-0-1rem">🔔 Solicitudes de las mesas</h2>
-      <div id="mesero-solicitudes-list" aria-live="polite" class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-280px-1fr u-gap-0p75rem"></div>
-    </section>
 
     <!-- Pedidos Activos de Meseros -->
     <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-hex-ffffff u-margin-bottom-1-25rem">📋 PEDIDOS ACTIVOS PARA SERVIR EN MESA</h2>
@@ -101,9 +102,9 @@
     </div>
   </div>
 
-  <script src="/static/js/auth.js?v=6.1"></script>
-  <script src="/static/js/appShell.js?v=6.1"></script>
-  <script src="/static/js/websocket.js?v=6.1"></script>
-  <script src="/static/js/mesero.js?v=6.1"></script>
+  <script src="/static/js/auth.js?v=6.2"></script>
+  <script src="/static/js/appShell.js?v=6.2"></script>
+  <script src="/static/js/websocket.js?v=6.2"></script>
+  <script src="/static/js/mesero.js?v=6.2"></script>
 </body>
 </html>

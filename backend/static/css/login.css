@@ -51,6 +51,21 @@ body.login-portal-body {
   margin: 0;
 }
 
+.login-auth-error {
+  margin-bottom: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 71, 87, 0.5);
+  background: rgba(255, 71, 87, 0.14);
+  color: #fecaca;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.login-auth-error[hidden] {
+  display: none;
+}
+
 .login-submit-button {
   width: 100%;
   margin-top: 1.25rem;

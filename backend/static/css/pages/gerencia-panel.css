@@ -1,6 +1,8 @@
 .manager-page { max-width: 1280px; margin: auto; padding: 1.25rem; }
-.manager-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
-.manager-card { background: var(--toon-card); border: 1px solid var(--toon-border); border-radius: var(--radius-md); padding: 1.1rem; }
-.manager-value { color: var(--gold-accent); font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 900; margin-top: .5rem; }
+.manager-grid-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.manager-card-hero { border-color: rgba(255, 196, 0, 0.45); background: linear-gradient(135deg, rgba(255, 196, 0, 0.08), rgba(18, 24, 41, 0.96)); }
+.manager-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 0.85rem; }
+.manager-card { background: var(--toon-card); border: 1px solid var(--toon-border); border-radius: var(--radius-md); padding: 1rem; }
+.manager-value { color: var(--gold-accent); font-size: clamp(1.35rem, 3.5vw, 1.85rem); font-weight: 900; margin-top: .4rem; }
 .manager-alert { padding: .75rem; border-bottom: 1px solid var(--toon-border); }
 @media (max-width: 600px) { .manager-page { padding: .75rem; } }

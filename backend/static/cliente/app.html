@@ -6,9 +6,9 @@
   <title>DONDE DAVID - Fresh & Tasty!</title>
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#FFBC0D">
-  <link rel="stylesheet" href="/static/css/global.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.2">
   
   <!-- Leaflet Maps CSS & JS para Ubicación Exacta de Delivery -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -18,9 +18,9 @@
   <!-- HTML5 QR Code Scanner para Cámara Real -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.2">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -87,19 +87,36 @@
         </div>
       </div>
 
-      <!-- Trust Badges Bar en Mesa -->
-      <div class="u-display-flex u-gap-0-5rem u-overflow-x-auto u-margin-bottom-1rem u-padding-bottom-0-2rem">
-        <span class="u-background-rgba-255-255-255-0-05 u-border-1px-solid-token-toon-border u-padding-0-3rem-0-7rem u-border-radius-20px u-font-size-0-75rem u-font-weight-800 u-white-space-nowrap u-color-hex-fff">🥩 Carne 100% Res</span>
-        <span class="u-background-rgba-255-255-255-0-05 u-border-1px-solid-token-toon-border u-padding-0-3rem-0-7rem u-border-radius-20px u-font-size-0-75rem u-font-weight-800 u-white-space-nowrap u-color-hex-fff">⚡ Preparación &lt;12 min</span>
-        <span class="u-background-rgba-255-255-255-0-05 u-border-1px-solid-token-toon-border u-padding-0-3rem-0-7rem u-border-radius-20px u-font-size-0-75rem u-font-weight-800 u-white-space-nowrap u-color-hex-fff">📱 Pedido Directo Cocina</span>
-      </div>
-
       <!-- Notificaciones de Promociones y Combos Activos -->
       <div id="client-promo-notifications" class="promo-notifications-bar u-display-none" aria-live="polite"></div>
 
-      <!-- CARRUSEL INTERACTIVO DE FOTOS DE PRODUCTOS QUE ABRE EL MODAL AL HACER CLIC -->
+      <!-- CARRUSEL INTERACTIVO DE PROMOS Y DESTACADOS -->
       <div id="home-promo-banner-container" class="u-margin-bottom-1-25rem">
-        <!-- Generado dinámicamente con fotos de productos -->
+        <!-- Generado dinámicamente -->
+      </div>
+
+      <!-- 📌 BUSCADOR, FILTROS Y CATEGORÍAS DESLIZABLES EN UN SOLO LUGAR -->
+      <div class="u-position-sticky u-top-60px u-z-index-99 u-background-rgba-11-14-23-0-95 u-backdrop-filter-blur-14px u-margin-0-neg-1-25rem-1-25rem-neg-1-25rem u-padding-0-75rem-1-25rem-0-5rem-1-25rem u-border-bottom-1px-solid-token-toon-border">
+        <div class="client-home-filter-bar">
+          <div class="client-home-search-row">
+            <input type="search" id="home-search-input" class="form-control client-home-search-input" placeholder="🔍 ¿Qué te provoca hoy? Buscar plato..." oninput="filterHomeProducts(this.value)">
+            <div id="home-filter-pills" class="client-home-filter-pills">
+              <button type="button" class="menu-filter-pill is-active" data-menu-filter="todos" onclick="setMenuModeFilter('todos')">Todos</button>
+              <button type="button" class="menu-filter-pill" data-menu-filter="promo" onclick="setMenuModeFilter('promo')">🔥 Promos</button>
+              <button type="button" class="menu-filter-pill" data-menu-filter="favoritos" onclick="setMenuModeFilter('favoritos')">❤️ Favoritos</button>
+            </div>
+          </div>
+          <div id="home-categories-grid">
+            <!-- Creadas dinámicamente -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Catálogo principal -->
+      <h3 class="u-font-size-1-1rem u-font-weight-800 u-margin-1-75rem-0-1rem-0 u-color-hex-fff">🍔 NUESTRO MENÚ</h3>
+      <div class="product-toon-grid" id="home-featured-grid">
+        <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
+        <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
       </div>
 
       <section id="home-guia-section" class="home-guia-section" hidden>
@@ -108,24 +125,6 @@
         </div>
         <div id="home-guia-grid" class="home-guia-grid"></div>
       </section>
-
-      <!-- 📌 CATEGORÍAS DESLIZABLES EN LA PARTE SUPERIOR -->
-      <div class="u-position-sticky u-top-60px u-z-index-99 u-background-rgba-11-14-23-0-95 u-backdrop-filter-blur-14px u-margin-0-neg-1-25rem-1-25rem-neg-1-25rem u-padding-0-75rem-1-25rem-0-5rem-1-25rem u-border-bottom-1px-solid-token-toon-border">
-        <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-0-5rem">
-          <span class="u-font-size-0-8rem u-font-weight-900 u-color-token-gold-accent u-letter-spacing-0-6px u-text-transform-uppercase">🍔 CATEGORÍAS DEL MENÚ</span>
-          <small onclick="showScreen('screen-categorias')" class="u-color-token-cyan-accent u-font-weight-800 u-cursor-pointer u-font-size-0-75rem">Ver todas →</small>
-        </div>
-        <div id="home-categories-grid">
-          <!-- Creadas dinámicamente -->
-        </div>
-      </div>
-
-      <!-- Productos con Fotos apetitosas -->
-      <h3 class="u-font-size-1-1rem u-font-weight-800 u-margin-1-75rem-0-1rem-0 u-color-hex-fff">🍔 LO MÁS PEDIDO Y DELICIOSO</h3>
-      <div class="product-toon-grid" id="home-featured-grid">
-        <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
-        <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
-      </div>
     </div>
 
     <!-- 3. CATEGORÍAS COMPLETA -->
@@ -852,13 +851,13 @@
   <!-- Driver.js Library script para Tour Interactivo de Clientes -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
 
-  <script src="/static/js/auth.js?v=6.1"></script>
-  <script src="/static/js/websocket.js?v=6.1"></script>
-  <script src="/static/js/cliente-toon.js?v=6.1"></script>
-  <script src="/static/js/appShell.js?v=6.1"></script>
+  <script src="/static/js/auth.js?v=6.2"></script>
+  <script src="/static/js/websocket.js?v=6.2"></script>
+  <script src="/static/js/cliente-toon.js?v=6.2"></script>
+  <script src="/static/js/appShell.js?v=6.2"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("/static/sw.js?v=6.1", { scope: "/static/" })
+      navigator.serviceWorker.register("/static/sw.js?v=6.2", { scope: "/static/" })
         .then(reg => {
           reg.update();
         })

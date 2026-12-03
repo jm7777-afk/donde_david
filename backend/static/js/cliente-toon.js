@@ -400,6 +400,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   const requestedScreen = window.location.hash === "#screen-perfil" ? "screen-perfil" : savedScreen;
   const mesaParam = urlParams.get("mesa");
+  const modoParam = urlParams.get("modo");
+  const qrParam = urlParams.get("qr");
+  const catParam = Number(urlParams.get("cat"));
   const promoParam = Number(urlParams.get("promo"));
   const productParam = Number(urlParams.get("producto"));
   if (mesaParam && /^[1-9]\d*$/.test(mesaParam)) {
@@ -415,6 +418,19 @@ document.addEventListener("DOMContentLoaded", () => {
     if (document.getElementById("checkout-mesa-name")) {
       document.getElementById("checkout-mesa-name").innerText = "Escanea el QR de tu mesa";
     }
+    if (modoParam === "delivery" || modoParam === "llevar") {
+      const checkoutTypeEl = document.getElementById("checkout-type");
+      if (checkoutTypeEl) checkoutTypeEl.value = modoParam;
+      if (typeof toggleCheckoutFields === "function") toggleCheckoutFields();
+    }
+    if (qrParam === "1") {
+      setTimeout(() => {
+        if (typeof openQrScannerModal === "function") openQrScannerModal();
+      }, 250);
+    }
+  }
+  if (Number.isInteger(catParam) && catParam > 0) {
+    activeCategoryFilter = catParam;
   }
   renderToonCart();
   updateCartNavBadge();
@@ -489,6 +505,23 @@ document.addEventListener("DOMContentLoaded", () => {
   updateProfileUI();
 });
 
+function isCheckoutOrCartScreen(screenId) {
+  return [
+    "screen-carrito",
+    "screen-checkout-delivery",
+    "screen-checkout-summary",
+    "screen-checkout"
+  ].includes(screenId);
+}
+
+function syncFloatingCartVisibility(activeScreenId) {
+  const floatWidget = document.getElementById("floating-cart-btn");
+  if (!floatWidget) return;
+  const currentId = activeScreenId || document.querySelector(".screen.active")?.id || "";
+  const totalCount = toonCart.reduce((sum, item) => sum + item.cantidad, 0);
+  floatWidget.style.display = (totalCount > 0 && !isCheckoutOrCartScreen(currentId)) ? "flex" : "none";
+}
+
 function showScreen(screenId) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   const target = document.getElementById(screenId);
@@ -517,6 +550,7 @@ function showScreen(screenId) {
   if (screenId === "screen-historial") loadHistorialPedidos();
   if (screenId === "screen-tracking") startTrackingRefresh();
   if (screenId === "screen-perfil") loadLoyaltyPanel();
+  syncFloatingCartVisibility(screenId);
   updateCheckoutProgress(screenId);
   persistClientProgress();
   if (typeof scheduleClientTour === "function") scheduleClientTour(screenId);
@@ -1169,11 +1203,24 @@ async function toggleFavoriteProduct(prodId, evt) {
   }
 }
 
+let clientHomeSearchQuery = "";
+
+function filterHomeProducts(query) {
+  clientHomeSearchQuery = String(query || "").trim().toLocaleLowerCase();
+  const menuInput = document.getElementById("menu-search-input");
+  if (menuInput && menuInput.value.trim().toLocaleLowerCase() !== clientHomeSearchQuery) {
+    menuInput.value = String(query || "");
+  }
+  renderToonProducts();
+  filterMenuProducts();
+}
+
 function setMenuModeFilter(mode) {
   clientMenuModeFilter = mode || "todos";
-  document.querySelectorAll("#menu-filter-pills .menu-filter-pill").forEach(btn => {
+  document.querySelectorAll("#menu-filter-pills .menu-filter-pill, #home-filter-pills .menu-filter-pill").forEach(btn => {
     btn.classList.toggle("is-active", btn.getAttribute("data-menu-filter") === clientMenuModeFilter);
   });
+  renderToonProducts();
   filterMenuProducts();
 }
 
@@ -1198,10 +1245,20 @@ function renderToonProducts() {
   if (activeCategoryFilter) {
     list = toonProducts.filter(p => p.categoria_id === activeCategoryFilter);
   }
+  const homeFiltered = _applyModeFilter(list).filter(product => {
+    if (!clientHomeSearchQuery) return true;
+    const category = toonCategories.find(item => item.id === product.categoria_id)?.nombre || "";
+    return `${product.nombre} ${product.descripcion || ""} ${category}`
+      .toLocaleLowerCase().includes(clientHomeSearchQuery);
+  });
 
   const featured = document.getElementById("home-featured-grid");
   const menu = document.getElementById("menu-products-grid");
-  if (featured) featured.innerHTML = renderProductCards(list);
+  if (featured) {
+    featured.innerHTML = homeFiltered.length
+      ? renderProductCards(homeFiltered)
+      : `<div class="dd-empty-state"><span class="dd-empty-icon">🔍</span><h3 class="dd-empty-title">Sin resultados</h3><p class="dd-empty-sub">No encontramos platos con ese filtro. Prueba otra categoría o borra la búsqueda.</p></div>`;
+  }
   if (menu) menu.innerHTML = renderProductCards(_applyModeFilter(list));
 }
 
@@ -1257,33 +1314,29 @@ function renderProductCards(products) {
     const cardMedia = _getProductCardThumb(product);
     const mediaSrc = escapeClientHtml(cardMedia.url);
     const extraCount = Math.max(0, galleryItems.length - 1);
-    const allergens = getDeclaredAllergens(product);
     const regularPrice = Number(product.precio) || 0;
     const promoPrice = Number(product.precio_promocion) > 0 ? Number(product.precio_promocion) : null;
     const displayedPrice = promoPrice || regularPrice;
     const isFav = clientFavorites.has(pid);
     const pillLabel = cardMedia.tipo === "video"
-      ? (extraCount > 0 ? `🎥 ${galleryItems.length} archivos` : "🎥 Ver video")
+      ? (extraCount > 0 ? `🎥 ${galleryItems.length} archivos` : "🎥 Video")
       : (extraCount > 0 ? `📸 ${galleryItems.length} fotos` : "🔍 Ver plato");
     return `
       <div class="product-toon-card" onclick="openProductModal(${pid})">
-        <div class="product-img-container" onclick="event.stopPropagation(); openProductGalleryFromCard(${pid})" title="Toca la imagen para ver las fotos y detalles del plato">
+        <div class="product-img-container" onclick="event.stopPropagation(); openProductGalleryFromCard(${pid})" title="Toca la imagen para ver fotos y detalles del plato">
           <button type="button" class="product-fav-btn ${isFav ? "is-fav" : ""}" aria-label="Favorito" onclick="toggleFavoriteProduct(${pid}, event)">${isFav ? "❤️" : "🤍"}</button>
           ${cardMedia.tipo === "video"
             ? `<video src="${mediaSrc}" muted loop autoplay playsinline preload="metadata"></video>`
             : `<img src="${mediaSrc}" alt="${escapeClientHtml(product.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';">`}
-          <span class="product-badge">${promoPrice ? "🔥 PROMO" : "🔥 TOON"}</span>
+          ${promoPrice ? `<span class="product-badge">🔥 PROMO</span>` : ""}
           <span class="product-gallery-pill">${pillLabel}</span>
         </div>
         <div class="product-info">
           <div class="product-title">${escapeClientHtml(product.nombre)}</div>
           <div class="product-desc">${escapeClientHtml(product.descripcion || '')}</div>
-          ${allergens.length ? `<small class="product-allergens">Alérgenos declarados: ${allergens.map(escapeClientHtml).join(", ")}</small>` : ''}
-          ${Number(product.tiempo_preparacion) > 0 ? `<small class="product-preparation-time">Preparación estimada: ${Number(product.tiempo_preparacion)} min</small>` : ''}
-          ${Number(product.puntos_fidelidad) > 0 ? `<small style="display:block;color:var(--cyan-accent);margin:.35rem 0">🎁 ${Number(product.puntos_fidelidad)} puntos por unidad al pagar</small>` : ''}
           <div class="product-price-bar">
             <span class="product-price">${promoPrice ? `<del>${formatPriceDual(regularPrice)}</del> ` : ""}${formatPriceDual(displayedPrice)}</span>
-            <button class="btn-gold" style="padding: 0.4rem 0.75rem; font-size: 0.75rem;">➕ DETALLES</button>
+            <button type="button" class="btn-gold client-product-choose-btn">+ Elegir</button>
           </div>
         </div>
       </div>
@@ -1748,22 +1801,20 @@ function updateCartNavBadge() {
   const badgeEl = document.getElementById("nav-cart-badge");
   if (badgeEl) badgeEl.innerText = totalCount;
 
-  // Carrito Flotante de Alta Visibilidad
+  // Carrito Flotante de Alta Visibilidad (oculto en carrito/checkout para no tapar acciones)
   const floatWidget = document.getElementById("floating-cart-btn");
   if (floatWidget) {
     if (totalCount > 0) {
-      floatWidget.style.display = "flex";
       floatWidget.innerHTML = `
         <div style="display:flex; align-items:center; gap:0.6rem;">
-          <span style="font-size:1.25rem;">🛒</span>
-          <span>VER MI PEDIDO</span>
+          <span style="font-size:1.15rem;">🛒</span>
+          <span>VER PEDIDO</span>
           <span class="floating-cart-badge">${totalCount} ${totalCount === 1 ? 'ítem' : 'ítems'}</span>
         </div>
-        <div style="font-size:1.15rem; font-weight:900; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.6);">$${totalSum.toFixed(2)}</div>
+        <div style="font-size:1.1rem; font-weight:900; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.6);">$${totalSum.toFixed(2)}</div>
       `;
-    } else {
-      floatWidget.style.display = "none";
     }
+    syncFloatingCartVisibility();
   }
   persistClientProgress();
 }

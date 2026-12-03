@@ -752,6 +752,60 @@ body {
 .timer-badge.timer-urgent {
   animation: ddKdsPulse 1.4s ease-in-out infinite;
 }
+
+/* Navegación inline de escritorio y utilidades limpias de cabecera */
+.universal-desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.universal-nav-pill {
+  padding: 0.36rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.universal-nav-pill:hover {
+  background: rgba(255, 196, 0, 0.15);
+  border-color: var(--gold-accent, #ffc400);
+  color: var(--gold-accent, #ffc400);
+}
+.universal-hdr-chip-btn {
+  padding: 0.22rem 0.52rem;
+  font-size: 0.75rem;
+}
+.universal-hdr-cta,
+.universal-hdr-cta-secondary {
+  padding: 0.4rem 0.85rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .universal-desktop-nav {
+    display: none;
+  }
+}
+.kds-options-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(18, 24, 41, 0.92);
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.14));
+}
+.kds-options-panel[hidden] {
+  display: none !important;
+}
 @keyframes ddKdsPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(242, 29, 29, 0.35); }
   50% { box-shadow: 0 0 0 6px rgba(242, 29, 29, 0); }

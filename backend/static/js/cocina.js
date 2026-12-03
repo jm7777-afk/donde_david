@@ -14,6 +14,13 @@ function escapeKdsHtml(value) {
   })[ch]);
 }
 
+function toggleKDSOptionsPanel(triggerBtn) {
+  const panel = document.getElementById("kds-options-panel");
+  if (!panel) return;
+  panel.hidden = !panel.hidden;
+  if (triggerBtn) triggerBtn.setAttribute("aria-expanded", String(!panel.hidden));
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   // Check auth
   if (!Auth.requireRole("cocina")) return;

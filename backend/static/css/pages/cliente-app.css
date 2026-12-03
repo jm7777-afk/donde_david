@@ -857,3 +857,38 @@
   font-size: 0.74rem;
   font-weight: 700;
 }
+
+/* Barra unificada de búsqueda y filtros rápidos en Inicio */
+.client-home-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 0.55rem;
+}
+.client-home-search-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.client-home-search-input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.client-home-filter-pills {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.client-product-choose-btn {
+  padding: 0.42rem 0.85rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.product-toon-card .product-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

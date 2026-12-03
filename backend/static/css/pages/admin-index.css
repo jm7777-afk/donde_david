@@ -436,3 +436,67 @@
   height: 18px;
   accent-color: var(--gold-accent);
 }
+
+/* Sidebar persistente en Escritorio/Laptop y tabs internos en modales de producto */
+@media (min-width: 1024px) {
+  .admin-menu-toggle,
+  .admin-sidebar-close {
+    display: none !important;
+  }
+  .admin-sidebar-layout {
+    display: grid !important;
+    grid-template-columns: 260px minmax(0, 1fr) !important;
+    align-items: start !important;
+  }
+  .admin-sidebar {
+    position: sticky !important;
+    top: 68px !important;
+    inset: auto !important;
+    width: 260px !important;
+    max-width: 260px !important;
+    height: calc(100vh - 68px) !important;
+    max-height: calc(100vh - 68px) !important;
+    transform: none !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    z-index: 20 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 1rem 0.85rem 2rem !important;
+  }
+  .admin-drawer-overlay {
+    display: none !important;
+  }
+}
+
+.admin-modal-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--toon-border);
+}
+.admin-modal-tab-btn {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.45rem 0.5rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.admin-modal-tab-btn.is-active {
+  background: var(--gold-gradient);
+  color: #000000;
+}
+.admin-modal-panel {
+  display: none;
+}
+.admin-modal-panel.is-active {
+  display: block;
+}

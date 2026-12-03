@@ -142,35 +142,6 @@ def get_mesas_publicas(db: Session = Depends(get_db)):
     ]
 
 
-@router.get("/turnos")
-def get_turnos_publicos(db: Session = Depends(get_db)):
-    """Tablero público para pantalla TV de mostrador (solo pedidos Para Llevar activos)."""
-    orders = (
-        db.query(Pedido)
-        .filter(
-            Pedido.tipo == "llevar",
-            Pedido.estado.in_(["PENDIENTE", "COBRADO", "EN_PREPARACION", "LISTO"]),
-        )
-        .order_by(Pedido.fecha_creacion.asc())
-        .all()
-    )
-    preparando = []
-    listos = []
-    for o in orders:
-        item = {
-            "id": o.id,
-            "codigo_visual": f"#{o.id:03d}",
-            "cliente": (o.nombre_cliente_delivery or o.nombre_factura or "Mostrador")[:24],
-            "estado": o.estado,
-            "estado_retiro": o.estado_retiro or "PENDIENTE",
-        }
-        if o.estado == "LISTO" or o.estado_retiro == "LISTO_PARA_RETIRAR":
-            listos.append(item)
-        else:
-            preparando.append(item)
-    return {"preparando": preparando, "listos": listos}
-
-
 @router.get("/promociones")
 def get_promociones(db: Session = Depends(get_db)):
     promos = (

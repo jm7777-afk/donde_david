@@ -594,12 +594,14 @@ def test_new_client_ui_qr_iva_promos_no_chatbot_and_high_priority_alerts():
     assert "_computePromoBundleAllocations" in cliente_js
     assert "promociones: promocionesPayload" in cliente_js
 
-    # 10. Enhanced UI contracts across Turnos, POS, KDS, Mesero, Admin, and Gerencia
-    turnos_html = (root / "backend/static/turnos/pantalla.html").read_text(encoding="utf-8")
+    # 10. Enhanced UI contracts across POS, KDS, Mesero, Admin, and Gerencia (TV board removed)
     mesero_html = (root / "backend/static/mesero/panel.html").read_text(encoding="utf-8")
     cocina_html = (root / "backend/static/cocina/monitor.html").read_text(encoding="utf-8")
     gerencia_html = (root / "backend/static/gerencia/panel.html").read_text(encoding="utf-8")
-    assert 'id="turnos-prep-list"' in turnos_html and 'id="turnos-ready-list"' in turnos_html
+    assert not (root / "backend/static/turnos/pantalla.html").exists()
+    assert not (root / "backend/static/js/turnos.js").exists()
+    assert not (root / "backend/static/css/pages/turnos.css").exists()
+    assert "/static/turnos/pantalla.html" not in admin_html
     assert 'id="checkout-coupon-code"' in app_html and 'id="cart-upsell-section"' in app_html
     assert 'id="split-bill-modal"' in caja_html and 'id="pay-mixed-toggle"' in caja_html
     assert 'id="kds-allday-summary"' in cocina_html and 'id="kds-layout-btn"' in cocina_html
@@ -789,18 +791,13 @@ def test_coupons_schedule_tips_mixed_payments_split_bill_favorites_reviews_turno
     expected_tax = round(16.00 * tax_rate / 100.0, 2)
     assert ord_data["total"] == pytest.approx(round(16.00 + expected_tax + pkg_fee + 2.00, 2))
 
-    # Public turnos board before and after LISTO + Post-delivery order review
-    turnos_before = client.get("/api/v1/cliente/turnos").json()
-    assert any(item["id"] == ord_data["id"] for item in turnos_before["preparando"])
-
+    # Mark paid & ready before post-delivery order review
     assert client.post(f"/api/v1/caja/pedidos/{ord_data['id']}/cobrar", headers=cashier_headers, json={
         "metodo_pago": "Efectivo",
         "monto_recibido": ord_data["total"],
         "moneda_pago": "USD",
     }).status_code == 200
     assert client.put(f"/api/v1/cocina/pedidos/{ord_data['id']}/estado?estado=LISTO", headers=kitchen_headers).status_code == 200
-    turnos_after = client.get("/api/v1/cliente/turnos").json()
-    assert any(item["id"] == ord_data["id"] for item in turnos_after["listos"])
 
     rev_res = client.post(
         f"/api/v1/cliente/pedidos/{ord_data['id']}/resena",

@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gerencia | Donde David</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/app-modules.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/pages/gerencia-panel.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/app-modules.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/pages/gerencia-panel.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.2">
 </head>
 <body class="toon-theme">
   <nav id="app-sidebar"></nav>
@@ -24,27 +24,29 @@
     </div>
     <p id="manager-error" role="alert" hidden class="u-color-token-neon-red"></p>
     <p id="manager-updated" class="u-color-token-text-muted"></p>
-    <section class="manager-grid" aria-label="Indicadores del negocio">
-      <article class="manager-card"><strong>Ventas de hoy</strong><div id="manager-sales-today" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Ventas de ayer</strong><div id="manager-sales-yesterday" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Pedidos en cocina</strong><div id="manager-kitchen-orders" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Pedidos con más de 15 min</strong><div id="manager-overdue-orders" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Delivery activos</strong><div id="manager-deliveries" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Mesas ocupadas</strong><div id="manager-tables" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Insumos críticos</strong><div id="manager-critical-inputs" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Productos agotados/no disponibles</strong><div id="manager-unavailable-products" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Turno activo</strong><div id="manager-shift" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Propinas de hoy</strong><div id="manager-tips-today" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Tiempo prom. cocina</strong><div id="manager-avg-prep" class="manager-value">—</div></article>
-      <article class="manager-card"><strong>Calificación promedio</strong><div id="manager-avg-rating" class="manager-value">—</div></article>
+    <section class="manager-grid-hero" aria-label="Resumen principal del día">
+      <article class="manager-card manager-card-hero"><strong>💰 Ventas de hoy</strong><div id="manager-sales-today" class="manager-value">—</div></article>
+      <article class="manager-card manager-card-hero"><strong>📅 Ventas de ayer</strong><div id="manager-sales-yesterday" class="manager-value">—</div></article>
+      <article class="manager-card manager-card-hero"><strong>🍳 Pedidos en cocina</strong><div id="manager-kitchen-orders" class="manager-value">—</div></article>
+      <article class="manager-card manager-card-hero"><strong>⏱️ Con más de 15 min</strong><div id="manager-overdue-orders" class="manager-value">—</div></article>
+    </section>
+    <section class="manager-grid" aria-label="Estado operativo del local">
+      <article class="manager-card"><strong>🛵 Delivery activos</strong><div id="manager-deliveries" class="manager-value">—</div></article>
+      <article class="manager-card"><strong>🍽️ Mesas ocupadas</strong><div id="manager-tables" class="manager-value">—</div></article>
+      <article class="manager-card"><strong>⚠️ Insumos críticos</strong><div id="manager-critical-inputs" class="manager-value">—</div></article>
+      <article class="manager-card"><strong>🚫 Productos agotados</strong><div id="manager-unavailable-products" class="manager-value">—</div></article>
+      <article class="manager-card"><strong>💵 Turno activo</strong><div id="manager-shift" class="manager-value">—</div></article>
+      <article class="manager-card"><strong>💛 Propinas de hoy</strong><div id="manager-tips-today" class="manager-value">—</div></article>
+      <article class="manager-card"><strong>⏲️ Tiempo prom. cocina</strong><div id="manager-avg-prep" class="manager-value">—</div></article>
+      <article class="manager-card"><strong>⭐ Calificación promedio</strong><div id="manager-avg-rating" class="manager-value">—</div></article>
     </section>
     <section class="manager-card u-margin-top-1rem">
       <h2 class="u-margin-top-0">Pedidos que requieren atención</h2>
       <div id="manager-overdue-list" aria-live="polite"></div>
     </section>
   </main>
-  <script src="/static/js/auth.js?v=6.1"></script>
-  <script src="/static/js/appShell.js?v=6.1"></script>
-  <script src="/static/js/gerencia.js?v=6.1"></script>
+  <script src="/static/js/auth.js?v=6.2"></script>
+  <script src="/static/js/appShell.js?v=6.2"></script>
+  <script src="/static/js/gerencia.js?v=6.2"></script>
 </body>
 </html>

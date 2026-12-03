@@ -1136,6 +1136,8 @@ function setPosPaymentMethod(method) {
   document.getElementById("pay-btn-Efectivo").classList.toggle("active", method === 'Efectivo');
   document.getElementById("pay-btn-Tarjeta").classList.toggle("active", method === 'Tarjeta' || method === "Punto de Venta");
   document.getElementById("pay-btn-Pago Móvil").classList.toggle("active", method === 'Pago Móvil');
+  const cashGroup = document.getElementById("pos-cash-received-group");
+  if (cashGroup) cashGroup.hidden = (method !== 'Efectivo');
   if (method === "Pago Móvil" && tasaCambioBs !== null) {
     document.getElementById("pos-currency-select").value = "VES";
   }

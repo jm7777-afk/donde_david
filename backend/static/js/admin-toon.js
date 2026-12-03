@@ -640,7 +640,19 @@ function openEditProductModal(prodId) {
   });
   select.innerHTML = opts;
 
+  switchAdminModalSection("edit-product-modal", "basic");
   openModal("edit-product-modal");
+}
+
+function switchAdminModalSection(modalId, sectionKey) {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+  modal.querySelectorAll(".admin-modal-tab-btn").forEach(btn => {
+    btn.classList.toggle("is-active", btn.getAttribute("data-section") === sectionKey);
+  });
+  modal.querySelectorAll(".admin-modal-panel").forEach(panel => {
+    panel.classList.toggle("is-active", panel.getAttribute("data-section") === sectionKey);
+  });
 }
 
 async function submitUpdateProduct() {

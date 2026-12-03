@@ -14,12 +14,12 @@
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#071A3D">
 
-  <link rel="stylesheet" href="/static/css/global.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.2">
 
-  <link rel="stylesheet" href="/static/css/pages/index.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/pages/index.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.2">
 </head>
 <body class="toon-theme">
 
@@ -57,12 +57,12 @@
             </p>
 
             <div class="landing-cta-group">
-              <a href="/static/cliente/app.html?mesa=5" class="btn-gold landing-cta-primary">
-                🚀 ORDENAR AHORA (APP QR)
+              <a href="/static/cliente/app.html?modo=delivery" class="btn-gold landing-cta-primary">
+                🛵 PEDIR DELIVERY / RETIRO
               </a>
               <div class="landing-secondary-links">
-                <a href="#menu" class="btn btn-outline landing-cta-secondary">
-                  📋 VER MENÚ
+                <a href="/static/cliente/app.html?qr=1" class="btn btn-outline landing-cta-secondary">
+                  📷 PEDIR EN MESA (QR)
                 </a>
                 <a href="/static/cliente/app.html?login=1" class="btn btn-outline landing-cta-secondary">
                   👤 MI CUENTA
@@ -115,24 +115,9 @@
           <a href="/static/cliente/app.html" class="u-color-token-cyan-accent u-font-weight-800 u-text-decoration-none u-font-size-0-85rem">Ir a la App →</a>
         </div>
         
-        <div class="u-display-flex u-gap-0-65rem u-overflow-x-auto u-padding-bottom-0-5rem u-webkit-overflow-scrolling-touch u-scrollbar-width-none">
+        <div id="landing-categories-strip" class="u-display-flex u-gap-0-65rem u-overflow-x-auto u-padding-bottom-0-5rem u-webkit-overflow-scrolling-touch u-scrollbar-width-none">
           <a href="/static/cliente/app.html" class="u-background-token-gold-gradient u-color-hex-000 u-padding-0-55rem-1-15rem u-border-radius-25px u-font-weight-900 u-font-size-0-85rem u-text-decoration-none u-white-space-nowrap u-display-flex u-align-items-center u-gap-0-4rem u-box-shadow-0-4px-15px-rgba-255-188-13-0-4">
             <span>🔥</span> <span>TODOS LOS PLATILLOS</span>
-          </a>
-          <a href="/static/cliente/app.html?cat=1" class="u-background-rgba-255-255-255-0-05 u-color-hex-fff u-border-1px-solid-token-toon-border u-padding-0-55rem-1-15rem u-border-radius-25px u-font-weight-800 u-font-size-0-85rem u-text-decoration-none u-white-space-nowrap u-display-flex u-align-items-center u-gap-0-4rem">
-            <span>🍔</span> <span>HAMBURGUESAS</span>
-          </a>
-          <a href="/static/cliente/app.html?cat=2" class="u-background-rgba-255-255-255-0-05 u-color-hex-fff u-border-1px-solid-token-toon-border u-padding-0-55rem-1-15rem u-border-radius-25px u-font-weight-800 u-font-size-0-85rem u-text-decoration-none u-white-space-nowrap u-display-flex u-align-items-center u-gap-0-4rem">
-            <span>🌭</span> <span>HOT DOGS</span>
-          </a>
-          <a href="/static/cliente/app.html?cat=3" class="u-background-rgba-255-255-255-0-05 u-color-hex-fff u-border-1px-solid-token-toon-border u-padding-0-55rem-1-15rem u-border-radius-25px u-font-weight-800 u-font-size-0-85rem u-text-decoration-none u-white-space-nowrap u-display-flex u-align-items-center u-gap-0-4rem">
-            <span>🍟</span> <span>PAPAS</span>
-          </a>
-          <a href="/static/cliente/app.html?cat=4" class="u-background-rgba-255-255-255-0-05 u-color-hex-fff u-border-1px-solid-token-toon-border u-padding-0-55rem-1-15rem u-border-radius-25px u-font-weight-800 u-font-size-0-85rem u-text-decoration-none u-white-space-nowrap u-display-flex u-align-items-center u-gap-0-4rem">
-            <span>🥤</span> <span>BEBIDAS</span>
-          </a>
-          <a href="/static/cliente/app.html?cat=5" class="u-background-rgba-255-255-255-0-05 u-color-hex-fff u-border-1px-solid-token-toon-border u-padding-0-55rem-1-15rem u-border-radius-25px u-font-weight-800 u-font-size-0-85rem u-text-decoration-none u-white-space-nowrap u-display-flex u-align-items-center u-gap-0-4rem">
-            <span>🍰</span> <span>POSTRES</span>
           </a>
         </div>
       </div>
@@ -209,9 +194,9 @@
     </div>
   </footer>
 
-  <script src="/static/js/auth.js?v=6.1"></script>
-  <script src="/static/js/websocket.js?v=6.1"></script>
-  <script src="/static/js/appShell.js?v=6.1"></script>
+  <script src="/static/js/auth.js?v=6.2"></script>
+  <script src="/static/js/websocket.js?v=6.2"></script>
+  <script src="/static/js/appShell.js?v=6.2"></script>
 
   <script>
     let landingPromoIndex = 0;
@@ -220,11 +205,33 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       loadLandingPublicSettings();
+      loadLandingCategories();
       loadLandingPromoCarousel();
       loadLandingFeaturedProducts();
       loadLandingPublicaciones();
       loadLandingReviews();
     });
+
+    async function loadLandingCategories() {
+      const strip = document.getElementById("landing-categories-strip");
+      if (!strip) return;
+      try {
+        const res = await fetch("/api/v1/cliente/categorias");
+        if (!res.ok) return;
+        const cats = await res.json();
+        if (!Array.isArray(cats) || !cats.length) return;
+        const activeCats = cats.filter(c => c && c.activo !== false);
+        const allBtn = `<a href="/static/cliente/app.html" class="u-background-token-gold-gradient u-color-hex-000 u-padding-0-55rem-1-15rem u-border-radius-25px u-font-weight-900 u-font-size-0-85rem u-text-decoration-none u-white-space-nowrap u-display-flex u-align-items-center u-gap-0-4rem u-box-shadow-0-4px-15px-rgba-255-188-13-0-4"><span>🔥</span> <span>VER TODO</span></a>`;
+        const catBtns = activeCats.map(c => `
+          <a href="/static/cliente/app.html?cat=${Number(c.id)}" class="u-background-rgba-255-255-255-0-05 u-color-hex-fff u-border-1px-solid-token-toon-border u-padding-0-55rem-1-15rem u-border-radius-25px u-font-weight-800 u-font-size-0-85rem u-text-decoration-none u-white-space-nowrap u-display-flex u-align-items-center u-gap-0-4rem">
+            <span>${escapeLandingHtml(c.icono || "🍽️")}</span> <span>${escapeLandingHtml(String(c.nombre || "").toUpperCase())}</span>
+          </a>
+        `).join("");
+        strip.innerHTML = allBtn + catBtns;
+      } catch (e) {
+        console.warn("No se pudieron cargar categorías dinámicas:", e);
+      }
+    }
 
     async function loadLandingPublicSettings() {
       try {

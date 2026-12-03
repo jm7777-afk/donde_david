@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Donde David - Panel de Administración General</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.2">
   
   <!-- Driver.js CSS para Onboarding Tour Interactivo -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
 
-  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.2">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -27,35 +27,32 @@
     <!-- El menú se abre sobre el contenido para conservar el ancho útil del panel. -->
     <aside class="admin-sidebar" id="admin-sidebar-drawer" aria-label="Navegación de administración" aria-hidden="true">
       <div class="admin-sidebar-title">
-        <span>⚙️ MENÚ PRINCIPAL ADMIN</span>
+        <span>⚙️ PANEL DE CONTROL</span>
         <button class="admin-sidebar-close" type="button" aria-label="Cerrar menú" onclick="closeAdminDrawer()">×</button>
       </div>
-      <p class="admin-sidebar-group">Operación</p>
-      <button class="admin-sidebar-btn active" id="btn-orders-panel" onclick="switchTab('dashboard')">📊 Dashboard & Métricas</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('mesas')">🍽️ Mesas & QR</button>
-      <p class="admin-sidebar-group">Pantallas del Sistema</p>
-      <button class="admin-sidebar-btn" onclick="window.location.href='/static/caja/panel.html'">💰 Caja POS / Cobro</button>
-      <button class="admin-sidebar-btn" onclick="window.location.href='/static/cocina/monitor.html'">👨‍🍳 Monitor KDS Cocina</button>
-      <button class="admin-sidebar-btn" onclick="window.location.href='/static/mesero/panel.html'">🍽️ Meseros & Salón</button>
-      <button class="admin-sidebar-btn" onclick="window.location.href='/static/delivery/panel.html'">🛵 Despacho Delivery</button>
-      <button class="admin-sidebar-btn" onclick="window.location.href='/static/gerencia/panel.html'">📈 Panel de Gerencia</button>
-      <button class="admin-sidebar-btn" onclick="window.location.href='/static/turnos/pantalla.html'">📺 Pantalla Turnos TV</button>
-      <button class="admin-sidebar-btn" onclick="window.location.href='/static/cliente/app.html'">📱 Menú Clientes (PWA)</button>
-      <button class="admin-sidebar-btn" onclick="window.location.href='/static/index.html'">🌐 Portada Web Oficial</button>
-      <p class="admin-sidebar-group">Menú y contenido</p>
-      <button class="admin-sidebar-btn" id="nav-menu-items" onclick="switchTab('productos')">🍔 Productos & Ingredientes</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('inventario')">📦 Insumos e Inventario</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('categorias')">📂 Categorías de Menú</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('promociones')">🔥 Promociones & Banners</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('resenas')">⭐ Calificaciones de Clientes</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('publicaciones')">📰 Publicaciones Web</button>
-      <p class="admin-sidebar-group">Administración</p>
-      <button class="admin-sidebar-btn" onclick="switchTab('portal')">🌐 Portal, Tasa & Historia</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('usuarios')">👥 Usuarios del Sistema</button>
-      <p class="admin-sidebar-group">Seguridad y Operaciones</p>
-      <button class="admin-sidebar-btn" onclick="switchTab('auditoria')">📜 Auditoría del Sistema</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('logs')">📋 Logs del Servidor</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('backups')">💾 Copias de Seguridad</button>
+      <p class="admin-sidebar-group">Resumen</p>
+      <button class="admin-sidebar-btn active" id="btn-orders-panel" onclick="switchTab('dashboard')">📊 Resumen y Ventas</button>
+
+      <p class="admin-sidebar-group">Menú y Promos</p>
+      <button class="admin-sidebar-btn" id="nav-menu-items" onclick="switchTab('productos')">🍔 Productos</button>
+      <button class="admin-sidebar-btn" onclick="switchTab('categorias')">📂 Categorías</button>
+      <button class="admin-sidebar-btn" onclick="switchTab('promociones')">🔥 Promociones</button>
+
+      <p class="admin-sidebar-group">Salón e Inventario</p>
+      <button class="admin-sidebar-btn" onclick="switchTab('mesas')">🍽️ Mesas y QR</button>
+      <button class="admin-sidebar-btn" onclick="switchTab('inventario')">📦 Insumos y Stock</button>
+
+      <p class="admin-sidebar-group">Mi Sitio Web</p>
+      <button class="admin-sidebar-btn" onclick="switchTab('publicaciones')">📰 Novedades Web</button>
+      <button class="admin-sidebar-btn" onclick="switchTab('resenas')">⭐ Reseñas</button>
+      <button class="admin-sidebar-btn" onclick="switchTab('portal')">🌐 Datos del Local y Tasa</button>
+
+      <p class="admin-sidebar-group">Sistema y Accesos</p>
+      <button class="admin-sidebar-btn" onclick="switchTab('usuarios')">👥 Usuarios</button>
+      <button class="admin-sidebar-btn" onclick="switchTab('auditoria')">📜 Auditoría</button>
+      <button class="admin-sidebar-btn" onclick="switchTab('logs')">📋 Registros</button>
+      <button class="admin-sidebar-btn" onclick="switchTab('backups')">💾 Respaldos</button>
+      <button class="admin-sidebar-btn" type="button" onclick="closeAdminDrawer(); openAdminScreensModal()">🖥️ Pantallas del Local</button>
     </aside>
 
     <!-- Contenido Principal Administrador con Soporte Touch Swipe -->
@@ -846,33 +843,44 @@
   <div class="product-modal-backdrop" id="edit-product-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
       <button class="modal-close-btn" onclick="closeModal('edit-product-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">✏️ EDITAR PRODUCTO E INGREDIENTES</h3>
+      <h3 class="u-color-token-gold-accent u-margin-top-0">✏️ EDITAR PRODUCTO</h3>
       <input type="hidden" id="edit-prod-id">
-      <div class="form-group"><label>Nombre del Producto</label><input type="text" id="edit-prod-name" class="form-control" required></div>
-      <div class="form-group"><label>Categoría</label><select id="edit-prod-cat-select" class="form-control" required></select></div>
-      <div class="form-group"><label>Descripción</label><input type="text" id="edit-prod-desc" class="form-control"></div>
-      <div class="form-group"><label>Precio Regular ($ USD)</label><input type="number" step="0.01" id="edit-prod-price" class="form-control" required></div>
-      <div class="form-group"><label>Costo Unitario ($ USD)</label><input type="number" step="0.01" min="0" id="edit-prod-costo" class="form-control" value="0.00"></div>
-      <div class="form-group"><label>Precio Promoción ($ USD) (opcional)</label><input type="number" step="0.01" id="edit-prod-price-promo" class="form-control"></div>
-      <div class="form-group"><label>Puntos de fidelización por unidad vendida</label><input type="number" min="0" max="100000" step="1" id="edit-prod-points" class="form-control" value="0"><small>Se acreditan en la cuenta del cliente cuando Caja confirma el pago.</small></div>
-      <div class="form-group"><label>Preparación estimada (minutos)</label><input type="number" min="1" max="240" id="edit-prod-tiempo-preparacion" class="form-control" required></div>
-      <div class="form-group"><label>Ingredientes (separados por coma)</label><input type="text" id="edit-prod-ingredientes" class="form-control" placeholder="Ej. Carne 150g, Queso Cheddar, Tomate, Cebolla"></div>
-      <div class="form-group">
-        <label>Extras disponibles (uno por línea: nombre | precio USD)</label>
-        <textarea id="edit-prod-extras" class="form-control" rows="3" placeholder="Queso cheddar | 1.00"></textarea>
+      <div class="admin-modal-tabs" role="tablist">
+        <button type="button" class="admin-modal-tab-btn is-active" data-section="basic" onclick="switchAdminModalSection('edit-product-modal', 'basic')">1. Datos y Precio</button>
+        <button type="button" class="admin-modal-tab-btn" data-section="media" onclick="switchAdminModalSection('edit-product-modal', 'media')">2. Fotos y Video</button>
+        <button type="button" class="admin-modal-tab-btn" data-section="extras" onclick="switchAdminModalSection('edit-product-modal', 'extras')">3. Ingredientes</button>
       </div>
-      <div class="form-group">
-        <label>Galería de fotos y videos (uno por línea: tipo | URL HTTPS o archivo en BD)</label>
-        <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'edit-prod-media')">
-        <textarea id="edit-prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | /api/v1/cliente/media/...?tipo=video"></textarea>
+      <div class="admin-modal-panel is-active" data-section="basic">
+        <div class="form-group"><label>Nombre del Producto</label><input type="text" id="edit-prod-name" class="form-control" required></div>
+        <div class="form-group"><label>Categoría</label><select id="edit-prod-cat-select" class="form-control" required></select></div>
+        <div class="form-group"><label>Descripción</label><input type="text" id="edit-prod-desc" class="form-control"></div>
+        <div class="form-group"><label>Precio Regular ($ USD)</label><input type="number" step="0.01" id="edit-prod-price" class="form-control" required></div>
+        <div class="form-group"><label>Precio Promoción ($ USD) (opcional)</label><input type="number" step="0.01" id="edit-prod-price-promo" class="form-control"></div>
+        <div class="form-group"><label>Costo Unitario ($ USD)</label><input type="number" step="0.01" min="0" id="edit-prod-costo" class="form-control" value="0.00"></div>
+        <div class="form-group"><label><input type="checkbox" id="edit-prod-disponible"> Disponible para pedidos</label></div>
       </div>
-      <div class="form-group"><label>Alérgenos declarados (separados por coma)</label><input type="text" id="edit-prod-alergenos" class="form-control" maxlength="500" placeholder="Ej. leche, gluten, huevo"></div>
-      <div class="form-group"><label><input type="checkbox" id="edit-prod-disponible"> Disponible para pedidos</label></div>
-      <div class="form-group">
-        <label>Cambiar Foto o Video Principal (Guardado en BD)</label>
-        <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'edit-prod-img')">
+      <div class="admin-modal-panel" data-section="media">
+        <div class="form-group">
+          <label>Cambiar Foto o Video Principal (Guardado en BD)</label>
+          <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'edit-prod-img')">
+        </div>
+        <div class="form-group"><label>URL Multimedia Principal</label><input type="text" id="edit-prod-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
+        <div class="form-group">
+          <label>Galería de fotos y videos (uno por línea: tipo | URL)</label>
+          <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'edit-prod-media')">
+          <textarea id="edit-prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | /api/v1/cliente/media/...?tipo=video"></textarea>
+        </div>
       </div>
-      <div class="form-group"><label>URL Multimedia Principal</label><input type="text" id="edit-prod-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
+      <div class="admin-modal-panel" data-section="extras">
+        <div class="form-group"><label>Preparación estimada (minutos)</label><input type="number" min="1" max="240" id="edit-prod-tiempo-preparacion" class="form-control" required></div>
+        <div class="form-group"><label>Puntos de fidelización por unidad</label><input type="number" min="0" max="100000" step="1" id="edit-prod-points" class="form-control" value="0"></div>
+        <div class="form-group"><label>Ingredientes (separados por coma)</label><input type="text" id="edit-prod-ingredientes" class="form-control" placeholder="Ej. Carne 150g, Queso Cheddar, Tomate, Cebolla"></div>
+        <div class="form-group">
+          <label>Extras disponibles (uno por línea: nombre | precio USD)</label>
+          <textarea id="edit-prod-extras" class="form-control" rows="3" placeholder="Queso cheddar | 1.00"></textarea>
+        </div>
+        <div class="form-group"><label>Alérgenos declarados (separados por coma)</label><input type="text" id="edit-prod-alergenos" class="form-control" maxlength="500" placeholder="Ej. leche, gluten, huevo"></div>
+      </div>
       <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitUpdateProduct()">GUARDAR CAMBIOS EN EL PRODUCTO</button>
     </div>
   </div>
@@ -1029,33 +1037,44 @@
 
   <!-- Modal Crear Producto -->
   <div class="product-modal-backdrop" id="product-modal">
-    <div class="product-modal-card u-max-width-450px u-padding-1-5rem">
+    <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
       <button class="modal-close-btn" onclick="closeModal('product-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">➕ CREAR NUEVO PRODUCTO</h3>
-      <div class="form-group"><label>Nombre del Producto</label><input type="text" id="prod-name" class="form-control" required></div>
-      <div class="form-group"><label>Categoría</label><select id="prod-cat-select" class="form-control" required></select></div>
-      <div class="form-group"><label>Descripción</label><input type="text" id="prod-desc" class="form-control"></div>
-      <div class="form-group"><label>Precio ($ USD)</label><input type="number" step="0.01" id="prod-price" class="form-control" required></div>
-      <div class="form-group"><label>Costo Unitario ($ USD)</label><input type="number" step="0.01" min="0" id="prod-costo" class="form-control" value="0.00"></div>
-      <div class="form-group"><label>Puntos de fidelización por unidad vendida</label><input type="number" min="0" max="100000" step="1" id="prod-points" class="form-control" value="0"><small>Se acreditan en la cuenta del cliente cuando Caja confirma el pago.</small></div>
-      <div class="form-group"><label>Preparación estimada (minutos)</label><input type="number" min="1" max="240" id="prod-tiempo-preparacion" class="form-control" value="15" required></div>
-      <div class="form-group"><label>Ingredientes (separados por coma)</label><input type="text" id="prod-ingredientes" class="form-control" placeholder="Ej. Carne 150g, Queso Cheddar, Tomate, Cebolla"></div>
-      <div class="form-group">
-        <label>Extras disponibles (uno por línea: nombre | precio USD)</label>
-        <textarea id="prod-extras" class="form-control" rows="3" placeholder="Queso cheddar | 1.00"></textarea>
+      <h3 class="u-color-token-gold-accent u-margin-top-0">➕ CREAR PRODUCTO</h3>
+      <div class="admin-modal-tabs" role="tablist">
+        <button type="button" class="admin-modal-tab-btn is-active" data-section="basic" onclick="switchAdminModalSection('product-modal', 'basic')">1. Datos y Precio</button>
+        <button type="button" class="admin-modal-tab-btn" data-section="media" onclick="switchAdminModalSection('product-modal', 'media')">2. Fotos y Video</button>
+        <button type="button" class="admin-modal-tab-btn" data-section="extras" onclick="switchAdminModalSection('product-modal', 'extras')">3. Ingredientes</button>
       </div>
-      <div class="form-group">
-        <label>Galería de fotos y videos (uno por línea: tipo | URL HTTPS o archivo en BD)</label>
-        <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'prod-media')">
-        <textarea id="prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | /api/v1/cliente/media/...?tipo=video"></textarea>
+      <div class="admin-modal-panel is-active" data-section="basic">
+        <div class="form-group"><label>Nombre del Producto</label><input type="text" id="prod-name" class="form-control" required></div>
+        <div class="form-group"><label>Categoría</label><select id="prod-cat-select" class="form-control" required></select></div>
+        <div class="form-group"><label>Descripción</label><input type="text" id="prod-desc" class="form-control"></div>
+        <div class="form-group"><label>Precio ($ USD)</label><input type="number" step="0.01" id="prod-price" class="form-control" required></div>
+        <div class="form-group"><label>Costo Unitario ($ USD)</label><input type="number" step="0.01" min="0" id="prod-costo" class="form-control" value="0.00"></div>
+        <div class="form-group"><label><input type="checkbox" id="prod-disponible" checked> Disponible para pedidos</label></div>
       </div>
-      <div class="form-group"><label>Alérgenos declarados (separados por coma)</label><input type="text" id="prod-alergenos" class="form-control" maxlength="500" placeholder="Ej. leche, gluten, huevo"></div>
-      <div class="form-group"><label><input type="checkbox" id="prod-disponible" checked> Disponible para pedidos</label></div>
-      <div class="form-group">
-        <label>Subir Foto o Video Principal al Servidor (BD)</label>
-        <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'prod-img')">
+      <div class="admin-modal-panel" data-section="media">
+        <div class="form-group">
+          <label>Subir Foto o Video Principal al Servidor (BD)</label>
+          <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'prod-img')">
+        </div>
+        <div class="form-group"><label>Ruta / URL Multimedia Principal</label><input type="text" id="prod-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
+        <div class="form-group">
+          <label>Galería de fotos y videos (uno por línea: tipo | URL)</label>
+          <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'prod-media')">
+          <textarea id="prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | /api/v1/cliente/media/...?tipo=video"></textarea>
+        </div>
       </div>
-      <div class="form-group"><label>Ruta / URL Multimedia Principal</label><input type="text" id="prod-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
+      <div class="admin-modal-panel" data-section="extras">
+        <div class="form-group"><label>Preparación estimada (minutos)</label><input type="number" min="1" max="240" id="prod-tiempo-preparacion" class="form-control" value="15" required></div>
+        <div class="form-group"><label>Puntos de fidelización por unidad</label><input type="number" min="0" max="100000" step="1" id="prod-points" class="form-control" value="0"></div>
+        <div class="form-group"><label>Ingredientes (separados por coma)</label><input type="text" id="prod-ingredientes" class="form-control" placeholder="Ej. Carne 150g, Queso Cheddar, Tomate, Cebolla"></div>
+        <div class="form-group">
+          <label>Extras disponibles (uno por línea: nombre | precio USD)</label>
+          <textarea id="prod-extras" class="form-control" rows="3" placeholder="Queso cheddar | 1.00"></textarea>
+        </div>
+        <div class="form-group"><label>Alérgenos declarados (separados por coma)</label><input type="text" id="prod-alergenos" class="form-control" maxlength="500" placeholder="Ej. leche, gluten, huevo"></div>
+      </div>
       <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreateProduct()">GUARDAR PRODUCTO EN EL CATÁLOGO</button>
     </div>
   </div>
@@ -1122,10 +1141,10 @@
 
   <!-- Driver.js Library script -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
-  <script src="/static/js/auth.js?v=6.1"></script>
-  <script src="/static/js/appShell.js?v=6.1"></script>
-  <script src="/static/js/websocket.js?v=6.1"></script>
-  <script src="/static/js/admin-toon.js?v=6.1"></script>
+  <script src="/static/js/auth.js?v=6.2"></script>
+  <script src="/static/js/appShell.js?v=6.2"></script>
+  <script src="/static/js/websocket.js?v=6.2"></script>
+  <script src="/static/js/admin-toon.js?v=6.2"></script>
 
   <!-- Script para Autodisparo del Tour Interactivo Driver.js -->
   <script>

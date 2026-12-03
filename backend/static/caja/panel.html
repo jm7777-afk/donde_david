@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DONDE DAVID - Touch POS Registradora</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.1">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.1">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.2">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.2">
 </head>
 <body class="pos-body">
 <nav id="app-sidebar"></nav>
@@ -18,13 +18,13 @@
 
     <!-- Switcher de Vistas Completo -->
     <div class="pos-tabs-strip">
-      <button class="mc-mode-btn active" id="view-btn-pos" onclick="switchPosMainView('pos')">🖥️ POS TOUCH</button>
-      <button class="mc-mode-btn" id="view-btn-queue" onclick="switchPosMainView('queue')">🧾 CUENTAS Y PAGOS POR COBRAR</button>
-      <button class="mc-mode-btn" id="view-btn-app-payments" onclick="switchPosMainView('app-payments')">📱 PAGOS MÓVILES (0)</button>
-      <button class="mc-mode-btn" id="view-btn-pickup" onclick="switchPosMainView('pickup')">📦 RETIROS</button>
-      <button class="mc-mode-btn" id="view-btn-postres" onclick="switchPosMainView('postres')">🍰 POSTRES (CAJERA)</button>
-      <button class="mc-mode-btn" id="view-btn-deliverys" onclick="switchPosMainView('deliverys')">🛵 DELIVERYS</button>
-      <button class="mc-mode-btn" id="view-btn-history" onclick="switchPosMainView('history')">📄 FACTURAS</button>
+      <button class="mc-mode-btn active" id="view-btn-pos" onclick="switchPosMainView('pos')">🖥️ Caja Rápida</button>
+      <button class="mc-mode-btn" id="view-btn-queue" onclick="switchPosMainView('queue')">🧾 Por Cobrar</button>
+      <button class="mc-mode-btn" id="view-btn-app-payments" onclick="switchPosMainView('app-payments')">📱 Pagos Móviles (0)</button>
+      <button class="mc-mode-btn" id="view-btn-pickup" onclick="switchPosMainView('pickup')">📦 Retiros</button>
+      <button class="mc-mode-btn" id="view-btn-postres" onclick="switchPosMainView('postres')">🍰 Postres</button>
+      <button class="mc-mode-btn" id="view-btn-deliverys" onclick="switchPosMainView('deliverys')">🛵 Deliverys</button>
+      <button class="mc-mode-btn" id="view-btn-history" onclick="switchPosMainView('history')">📄 Facturas</button>
     </div>
 
     <div id="view-pickup-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
@@ -113,7 +113,7 @@
       </div>
 
       <!-- Resumen de Costos y Pago -->
-      <div>
+      <div class="pos-ticket-footer">
         <div class="pos-summary-card">
           <div class="pos-summary-row"><span>Subtotal:</span><strong id="pos-subtotal">$0.00</strong></div>
           <div class="pos-summary-row"><span id="pos-tax-label">IVA (16%):</span><strong id="pos-tax">$0.00</strong></div>
@@ -148,7 +148,7 @@
           <small id="pos-rate-info" role="status" class="u-display-block u-margin-top-0p3rem u-color-token-text-muted"></small>
         </div>
 
-        <div class="form-group u-margin-top-0-6rem u-margin-bottom-0-6rem">
+        <div id="pos-cash-received-group" class="form-group u-margin-top-0-6rem u-margin-bottom-0-6rem pos-cash-received-group">
           <div class="u-display-flex u-justify-content-space-between u-font-size-0-8rem u-margin-bottom-0-2rem">
             <span id="pos-received-label">Monto Recibido (USD):</span>
             <span id="pos-change-lbl" class="u-color-token-color-success u-font-weight-800">Cambio: $0.00</span>
@@ -476,9 +476,9 @@
     </div>
   </div>
 
-  <script src="/static/js/auth.js?v=6.1"></script>
-  <script src="/static/js/appShell.js?v=6.1"></script>
-  <script src="/static/js/websocket.js?v=6.1"></script>
-  <script src="/static/js/caja.js?v=6.1"></script>
+  <script src="/static/js/auth.js?v=6.2"></script>
+  <script src="/static/js/appShell.js?v=6.2"></script>
+  <script src="/static/js/websocket.js?v=6.2"></script>
+  <script src="/static/js/caja.js?v=6.2"></script>
 </body>
 </html>

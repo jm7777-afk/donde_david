@@ -95,7 +95,8 @@ async function loadCourierOrders() {
         <div class="delivery-progress" role="img" aria-label="Progreso de entrega">
           ${[1, 2, 3].map(stage => `<span class="${currentStage >= stage ? "active" : ""}"></span>`).join("")}
         </div>
-        ${elapsedMinutes !== null ? `<p><strong>Tiempo transcurrido:</strong> ${elapsedMinutes} min · sin estimación de traslado en tiempo real</p>` : ""}
+        <small style="display:block;color:var(--cyan-accent);font-weight:800;margin-bottom:.35rem;">${currentStage === 1 ? "Paso 1/3: Recoge el pedido en el local" : currentStage === 2 ? "Paso 2/3: Inicia la ruta hacia el cliente" : "Paso 3/3: Pide al cliente su código OTP de 6 dígitos"}</small>
+        ${elapsedMinutes !== null ? `<p><strong>⏱️ Tiempo:</strong> ${elapsedMinutes} min desde el pedido</p>` : ""}
         <p><strong>Cliente:</strong> ${escapeDeliveryText(order.nombre_cliente_delivery || "Cliente")}</p>
         <p><strong>Teléfono:</strong> ${order.telefono_delivery ? `<a href="tel:${escapeDeliveryText(order.telefono_delivery)}">${escapeDeliveryText(order.telefono_delivery)}</a>` : "No indicado"}</p>
         <p><strong>Dirección:</strong> ${escapeDeliveryText(order.direccion_delivery || "Sin dirección")}</p>
