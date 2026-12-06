@@ -360,8 +360,9 @@ canvas {
 
   /* POS 3 paneles ajustado a pantallas de laptop (1280x720+) */
   .mc-pos-container {
-    grid-template-columns: 112px minmax(0, 1fr) 335px !important;
-    height: calc(100vh - 144px) !important;
+    grid-template-columns: 112px minmax(0, 1fr) 340px !important;
+    height: calc(100dvh - 166px) !important;
+    min-height: 480px;
   }
 
   .mc-products-grid {
@@ -387,7 +388,7 @@ canvas {
   /* Mesero, Admin, Gerencia y Turnos Laptop */
   .mesas-grid-mesero,
   .mesas-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)) !important;
   }
 
   .kpi-grid,
@@ -444,7 +445,8 @@ canvas {
 
   .mc-pos-container {
     grid-template-columns: 140px minmax(0, 1fr) 390px !important;
-    height: calc(100vh - 148px) !important;
+    height: calc(100dvh - 166px) !important;
+    min-height: 520px;
   }
 
   .mc-ticket-panel {
@@ -462,7 +464,7 @@ canvas {
 
   .mesas-grid-mesero,
   .mesas-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)) !important;
   }
 
   .kpi-grid {
@@ -551,7 +553,8 @@ canvas {
 
   .mc-pos-container {
     grid-template-columns: 170px minmax(0, 1fr) 440px !important;
-    height: calc(100vh - 160px) !important;
+    height: calc(100dvh - 176px) !important;
+    min-height: 560px;
   }
 
   .mc-products-grid {
@@ -656,7 +659,7 @@ canvas {
 
   .mesas-grid-mesero,
   .mesas-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)) !important;
     gap: 1.25rem !important;
   }
 }

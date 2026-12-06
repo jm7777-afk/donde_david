@@ -72,7 +72,7 @@
   background: var(--brand-navy);
   background-image: radial-gradient(circle at 70% 30%, rgba(8, 121, 232, 0.25), transparent 70%);
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
   padding-bottom: calc(82px + env(safe-area-inset-bottom));
 }
 .brand-header-banner {

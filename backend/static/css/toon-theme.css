@@ -61,7 +61,7 @@ body.toon-theme {
   min-height: 100vh;
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Header Branding Simplificado (Ley de Hick) */
@@ -894,7 +894,7 @@ h1.hero-title {
   flex: 1;
   padding: 1.5rem;
   width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ==================== UNIVERSAL HEADER STYLES (ESTILO CASHEA) ==================== */

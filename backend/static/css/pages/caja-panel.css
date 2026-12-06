@@ -10,7 +10,7 @@ body.pos-body {
   font-family: var(--font-sans);
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 .mc-pos-header {
   background: var(--color-navy);
@@ -48,6 +48,14 @@ body.pos-body {
   }
   .mc-products-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  }
+  .mc-ticket-panel {
+    position: static;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
   }
 }
 .pos-cash-received-group[hidden] {
@@ -129,15 +137,6 @@ body.pos-body {
   border-radius: 8px;
   border: 1px solid var(--color-border);
   background: rgba(255, 255, 255, 0.03);
-}
-  .mc-ticket-panel {
-    position: static;
-    width: auto;
-    max-height: none;
-    overflow: visible;
-    border-left: 0;
-    border-top: 1px solid var(--color-border);
-  }
 }
 @media (max-width: 480px) {
   .mc-products-area,

@@ -68,3 +68,59 @@ def test_employee_login_has_no_inline_styles():
 
     assert parser.inline_style_attributes == 0
     assert any(urlsplit(href).path == "/static/css/login.css" for href in parser.stylesheet_links)
+
+
+def test_static_html_nesting_and_css_braces_are_valid():
+    void_tags = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+    class TagBalanceParser(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.stack = []
+            self.errors = []
+
+        def handle_starttag(self, tag, attrs):
+            t = tag.lower()
+            if t not in void_tags:
+                self.stack.append((t, self.getpos()[0]))
+
+        def handle_endtag(self, tag):
+            t = tag.lower()
+            if t in void_tags:
+                return
+            if self.stack and self.stack[-1][0] == t:
+                self.stack.pop()
+            else:
+                self.errors.append(f"L{self.getpos()[0]} unexpected </{t}> (open={self.stack[-3:]})")
+
+    for page in sorted(STATIC_DIR.rglob("*.html")):
+        checker = TagBalanceParser()
+        checker.feed(page.read_text(encoding="utf-8"))
+        assert not checker.errors, f"HTML tag mismatch in {page}: {checker.errors}"
+        assert not checker.stack, f"Unclosed HTML tags in {page}: {checker.stack}"
+
+    for css_file in sorted((STATIC_DIR / "css").rglob("*.css")):
+        src = css_file.read_text(encoding="utf-8")
+        depth = 0
+        line_no = 1
+        in_comment = False
+        i = 0
+        while i < len(src):
+            if src[i] == "\n":
+                line_no += 1
+            if not in_comment and src[i:i + 2] == "/*":
+                in_comment = True
+                i += 2
+                continue
+            if in_comment and src[i:i + 2] == "*/":
+                in_comment = False
+                i += 2
+                continue
+            if not in_comment:
+                if src[i] == "{":
+                    depth += 1
+                elif src[i] == "}":
+                    depth -= 1
+                    assert depth >= 0, f"Extra closing brace in {css_file} line {line_no}"
+            i += 1
+        assert depth == 0, f"Unclosed brace in {css_file} (depth={depth})"

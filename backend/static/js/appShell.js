@@ -155,7 +155,7 @@ if (typeof document !== "undefined") {
 if (typeof window !== "undefined" && "caches" in window) {
   caches.keys().then(names => {
     names.forEach(name => {
-      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v49") {
+      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v50") {
         caches.delete(name);
       }
     });
