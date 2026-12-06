@@ -6,9 +6,9 @@
   <title>DONDE DAVID - Fresh & Tasty!</title>
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#FFBC0D">
-  <link rel="stylesheet" href="/static/css/global.css?v=6.8">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.8">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.8">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.9">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.9">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.9">
   
   <!-- Leaflet Maps CSS & JS para Ubicación Exacta de Delivery -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -18,9 +18,9 @@
   <!-- HTML5 QR Code Scanner para Cámara Real -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=6.8">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.8">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.8">
+  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=6.9">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.9">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.9">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -47,19 +47,6 @@
 
     <!-- 2. HOME SCREEN -->
     <div id="screen-home" class="screen active u-padding-1-25rem">
-
-      <!-- Tarjeta de Bienvenida & Puntos / Modo Invitado Flash -->
-      <div class="points-welcome-card" id="home-welcome-points-card">
-        <div>
-          <div class="u-font-size-0-78rem u-color-token-gold-accent u-font-weight-800 u-text-transform-uppercase">¡BIENVENIDO A DONDE DAVID!</div>
-          <div id="home-welcome-subtitle" class="u-font-size-0-92rem u-font-weight-900 u-color-hex-fff u-margin-top-0-15rem">🎁 Pide como invitado o inicia sesión para ganar puntos</div>
-        </div>
-        <div id="home-welcome-actions" class="u-display-flex u-gap-0-4rem u-flex-wrap-wrap">
-          <button id="home-login-action" onclick="openModal('client-login-modal')" class="u-background-rgba-255-255-255-0-08 u-border-1px-solid-token-gold-accent u-color-hex-fff u-font-weight-800 u-padding-0-4rem-0-7rem u-border-radius-20px u-font-size-0-75rem u-cursor-pointer">🔑 INICIAR SESIÓN</button>
-          <button id="home-register-action" onclick="openModal('client-register-modal')" class="u-background-token-gold-gradient u-border-none u-color-hex-000 u-font-weight-900 u-padding-0-4rem-0-75rem u-border-radius-20px u-font-size-0-75rem u-cursor-pointer u-box-shadow-0-4px-15px-rgba-255-188-13-0-3">+50 PTS 🎁</button>
-          <button id="btn-client-tour" class="btn btn-outline u-padding-0-4rem-0-7rem u-border-radius-20px u-font-size-0-75rem" onclick="startClientTour(true)">❓ Guía</button>
-        </div>
-      </div>
 
       <div id="table-service-actions" aria-label="Solicitudes de atención de mesa" class="u-display-none u-gap-0p6rem u-flex-wrap-wrap u-margin-0p75rem-0-1rem">
         <button class="btn-gold" type="button" onclick="sendTableServiceRequest('LLAMAR_MESERO')">🙋 Llamar al mesero</button>
@@ -460,6 +447,7 @@
         <div id="profile-avatar" class="u-width-80px u-height-80px u-border-radius-50 u-background-token-gold-gradient u-display-inline-flex u-align-items-center u-justify-content-center u-font-size-2-2rem u-color-hex-000 u-font-weight-900 u-margin-0-auto-0-5rem-auto u-box-shadow-0-0-25px-rgba-255-183-3-0-4">👤</div>
         <h2 id="profile-name" class="u-font-size-1-35rem u-font-weight-900 u-color-hex-fff u-margin-0">Cliente Invitado</h2>
         <p id="profile-email" class="u-color-token-text-muted u-font-size-0-85rem u-margin-top-0-2rem">Navegando en modo pedido flash</p>
+        <button id="btn-client-tour" type="button" class="btn btn-outline u-margin-top-0-5rem u-border-radius-20px u-font-size-0-75rem" onclick="startClientTour(true)">❓ Ver guía interactiva</button>
       </div>
 
       <!-- Tarjeta de Puntos Acumulados -->
@@ -885,13 +873,13 @@
   <!-- Driver.js Library script para Tour Interactivo de Clientes -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
 
-  <script src="/static/js/auth.js?v=6.8"></script>
-  <script src="/static/js/websocket.js?v=6.8"></script>
-  <script src="/static/js/cliente-toon.js?v=6.8"></script>
-  <script src="/static/js/appShell.js?v=6.8"></script>
+  <script src="/static/js/auth.js?v=6.9"></script>
+  <script src="/static/js/websocket.js?v=6.9"></script>
+  <script src="/static/js/cliente-toon.js?v=6.9"></script>
+  <script src="/static/js/appShell.js?v=6.9"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("/static/sw.js?v=6.8", { scope: "/static/" })
+      navigator.serviceWorker.register("/static/sw.js?v=6.9", { scope: "/static/" })
         .then(reg => {
           reg.update();
         })
@@ -1002,7 +990,7 @@
 
     const clientTourSteps = {
       "screen-home": [
-        ["#home-welcome-points-card", "Tu cuenta y puntos", "Consulta tus puntos y accede a tu cuenta; al iniciar sesión verás aquí tu saldo."],
+        ["#header-table-badge", "Tu cuenta, tasa y mesa", "Toca tu nombre para ver tu perfil, revisa la tasa al día y usa la cámara QR para conectar tu mesa."],
         ["#home-promo-banner-container", "Promociones", "Las promociones activas se administran desde el panel y aparecen aquí y en la portada."],
         ["#home-categories-grid", "Categorías", "Explora el menú por categorías."],
         ["#home-featured-grid", "Productos", "Abre un producto para elegir cantidad, ingredientes y extras."],

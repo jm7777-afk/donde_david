@@ -84,7 +84,7 @@ function renderUniversalHeader() {
   // Etiquetas claras y cortas por rol
   const roleBadges = {
     landing: `<span class="universal-role-badge">🍔 FAST FOOD</span>`,
-    cliente: `<span class="universal-role-badge cliente" id="header-table-badge">📱 CLIENTE</span>`,
+    cliente: `<button type="button" class="universal-role-badge cliente header-pill-btn" id="header-table-badge" onclick="handleClientNamePillClick()" title="Ver mi perfil o iniciar sesión">👤 Invitado</button>`,
     admin: `<span class="universal-role-badge admin">👑 ADMIN</span>`,
     gerente: `<span class="universal-role-badge admin">📊 GERENCIA</span>`,
     cocina: `<span class="universal-role-badge cocina">🍳 COCINA</span>`,
@@ -92,6 +92,9 @@ function renderUniversalHeader() {
     mesero: `<span class="universal-role-badge mesero">🤵 MESERO</span>`,
     delivery: `<span class="universal-role-badge delivery">🛵 DELIVERY</span>`
   };
+  const clientMesaCameraPill = role === "cliente"
+    ? `<button type="button" class="universal-role-badge header-pill-btn header-mesa-camera-pill" id="header-client-mesa-camera-btn" onclick="handleClientMesaCameraClick()" title="Conectar mesa o abrir cámara QR">📷 QR</button>`
+    : "";
 
   // Botón Menú solo para paneles operativos (Portada y App Cliente usan su propia navegación directa)
   const isPublicRole = ["landing", "cliente"].includes(role);
@@ -129,8 +132,9 @@ function renderUniversalHeader() {
         <div class="universal-header-status-section">
           ${roleBadges[role] || roleBadges.landing}
           <div class="bcv-rate-badge" title="Tasa Oficial en Bolívares">
-            💵 BCV: <span id="hdr-bcv-rate">No disponible</span>
+            💵 <span id="hdr-bcv-rate">No disponible</span>
           </div>
+          ${clientMesaCameraPill}
           <div class="ws-pulse-indicator" title="Conexión en Tiempo Real">
             <span class="ws-pulse-dot"></span>
             <span class="universal-ws-label">EN VIVO</span>
@@ -140,6 +144,60 @@ function renderUniversalHeader() {
     </header>
   `;
   headerEl.querySelectorAll(".universal-brand-copy small, .universal-brand small").forEach(el => el.remove());
+  refreshClientHeaderPills();
+}
+
+function handleClientNamePillClick() {
+  const user = typeof Auth !== "undefined" && typeof Auth.getUser === "function" ? Auth.getUser() : null;
+  if (user && typeof showScreen === "function") {
+    showScreen("screen-perfil");
+  } else if (typeof openModal === "function") {
+    openModal("client-login-modal");
+  }
+}
+
+function handleClientMesaCameraClick() {
+  if (typeof openQrScannerModal === "function") {
+    openQrScannerModal();
+  }
+}
+
+function refreshClientHeaderPills() {
+  if (detectSystemRole() !== "cliente") return;
+  const user = typeof Auth !== "undefined" && typeof Auth.getUser === "function" ? Auth.getUser() : null;
+  const nameBadge = document.getElementById("header-table-badge");
+  if (nameBadge) {
+    if (user && user.nombre) {
+      const shortName = String(user.nombre).trim().split(/\s+/)[0];
+      const pts = Number(user.puntos_fidelidad || 0);
+      nameBadge.textContent = `👤 ${shortName}`;
+      nameBadge.title = `${user.nombre} · ${pts} pts (toca para abrir tu perfil)`;
+    } else {
+      nameBadge.textContent = "🔑 Invitado";
+      nameBadge.title = "Toca para iniciar sesión o registrarte";
+    }
+  }
+  const mesaCamBtn = document.getElementById("header-client-mesa-camera-btn");
+  if (mesaCamBtn) {
+    let activeMesa = "";
+    try {
+      activeMesa = String(localStorage.getItem("dd-current-mesa") || "").trim();
+    } catch {}
+    if (/^[1-9]\d*$/.test(activeMesa)) {
+      mesaCamBtn.textContent = `🍽️ Mesa #${activeMesa}`;
+      mesaCamBtn.classList.add("is-mesa-connected");
+      mesaCamBtn.title = `Conectado a Mesa #${activeMesa} (toca para cambiar QR)`;
+    } else {
+      mesaCamBtn.textContent = "📷 Cámara QR";
+      mesaCamBtn.classList.remove("is-mesa-connected");
+      mesaCamBtn.title = "Escanear QR de mesa con la cámara";
+    }
+  }
+}
+if (typeof window !== "undefined") {
+  window.refreshClientHeaderPills = refreshClientHeaderPills;
+  window.handleClientNamePillClick = handleClientNamePillClick;
+  window.handleClientMesaCameraClick = handleClientMesaCameraClick;
 }
 
 function cleanHeaderSubtitles() {
@@ -155,7 +213,7 @@ if (typeof document !== "undefined") {
 if (typeof window !== "undefined" && "caches" in window) {
   caches.keys().then(names => {
     names.forEach(name => {
-      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v50") {
+      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v51") {
         caches.delete(name);
       }
     });

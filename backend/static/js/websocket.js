@@ -149,7 +149,10 @@ function notifyHighPriority({
   title = "Alerta operativa",
   message = "",
   level = "high",
-  tag = null
+  tag = null,
+  silent = false,
+  autoDismissMs = 0,
+  badgeText = null
 } = {}) {
   const now = Date.now();
   if (tag) {
@@ -162,8 +165,10 @@ function notifyHighPriority({
   const list = document.getElementById("priority-alerts-list");
   if (!list) return;
 
-  playOperationalAlertSound(level);
-  showToast(`[${area}] ${title}: ${message}`, level === "critical" ? "danger" : "warning", 7000, true);
+  if (!silent) {
+    playOperationalAlertSound(level);
+    showToast(`[${area}] ${title}: ${message}`, level === "critical" ? "danger" : "warning", 7000, true);
+  }
 
   const alertId = `priority-alert-${++_priorityAlertSeq}`;
   const card = document.createElement("div");
@@ -172,10 +177,11 @@ function notifyHighPriority({
   card.setAttribute("role", "alert");
   card.setAttribute("aria-live", "assertive");
   const timeText = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const badgeLabel = badgeText || `${area} · ALTA PRIORIDAD`;
   card.innerHTML = `
     <div>
       <div>
-        <span class="priority-alert-badge">${escapeNotificationHtml(area)} · ALTA PRIORIDAD</span>
+        <span class="priority-alert-badge">${escapeNotificationHtml(badgeLabel)}</span>
         <strong>${escapeNotificationHtml(title)}</strong>
         <small style="opacity:0.75;margin-left:0.4rem;">${escapeNotificationHtml(timeText)}</small>
       </div>
@@ -188,6 +194,9 @@ function notifyHighPriority({
   list.insertBefore(card, list.firstChild);
   while (list.children.length > 5) {
     list.removeChild(list.lastChild);
+  }
+  if (Number(autoDismissMs) > 0) {
+    setTimeout(() => acknowledgePriorityAlert(alertId), Number(autoDismissMs));
   }
 
   if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {

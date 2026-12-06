@@ -1711,10 +1711,27 @@ select {
 }
 
 @media (max-width: 520px) {
-  .universal-header.is-public-header .bcv-rate-badge,
   .universal-header.is-public-header .ws-pulse-indicator {
     display: none;
   }
+}
+.header-pill-btn {
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.header-pill-btn:hover {
+  filter: brightness(1.12);
+}
+.header-mesa-camera-pill {
+  background: rgba(0, 245, 212, 0.14);
+  color: var(--cyan-accent);
+  border: 1px solid rgba(0, 245, 212, 0.5);
+}
+.header-mesa-camera-pill.is-mesa-connected {
+  background: rgba(255, 196, 0, 0.16);
+  color: var(--gold-accent);
+  border-color: rgba(255, 196, 0, 0.55);
 }
 
 /* Balanced shared header: keep brand and live status aligned cleanly. */

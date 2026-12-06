@@ -1341,3 +1341,8 @@ def test_pago_movil_ocr_dedup_caja_no_iva_currencies_30d_report_and_combos(clien
     assert "_resolveLoadingMessage" in app_shell_js
     assert ".dd-top-loading-bar" in toon_css
     assert ".global-loader-progress-fill" in toon_css
+    assert 'id="home-welcome-points-card"' not in cliente_html
+    assert "header-client-mesa-camera-btn" in app_shell_js
+    assert "refreshClientHeaderPills" in app_shell_js
+    cliente_js = (root / "backend" / "static" / "js" / "cliente-toon.js").read_text(encoding="utf-8")
+    assert "showCreativeClientWelcomeNotification" in cliente_js

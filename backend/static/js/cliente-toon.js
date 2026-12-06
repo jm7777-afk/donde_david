@@ -324,9 +324,8 @@ function applyQrMesaSession(mesaVal) {
   if (document.getElementById("checkout-step4-mesa-label")) {
     document.getElementById("checkout-step4-mesa-label").innerText = `Mesa #${currentDetectedMesa}`;
   }
-  const hdrTableBadge = document.getElementById("header-table-badge");
-  if (hdrTableBadge) {
-    hdrTableBadge.innerText = `🍽️ MESA #${currentDetectedMesa}`;
+  if (typeof window.refreshClientHeaderPills === "function") {
+    window.refreshClientHeaderPills();
   }
 }
 
@@ -352,6 +351,9 @@ async function loadPublicMesas() {
       } catch (e) {}
       if (document.getElementById("checkout-mesa-name")) {
         document.getElementById("checkout-mesa-name").innerText = "Escanea el QR de tu mesa";
+      }
+      if (typeof window.refreshClientHeaderPills === "function") {
+        window.refreshClientHeaderPills();
       }
       showToast(`La Mesa #${invalidNum} no existe en las mesas cargadas por el administrador.`, "warning");
     }
@@ -503,6 +505,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
   updateProfileUI();
+  showCreativeClientWelcomeNotification(false);
 });
 
 function isCheckoutOrCartScreen(screenId) {
@@ -3639,20 +3642,78 @@ async function submitClientUserRegistration() {
     showToast("🎉 ¡Registro completado con éxito! Ganaste 50 Puntos de Bienvenida 🏆", "success");
     closeModal("client-register-modal");
     updateProfileUI();
+    showCreativeClientWelcomeNotification(true);
   } catch (err) {
     showToast(err.message, "danger");
   }
 }
 
+let _clientWelcomeShown = false;
+
+function _pickCreativeClientGreeting(user) {
+  const hour = new Date().getHours();
+  const moment = hour < 12 ? "días" : (hour < 19 ? "tardes" : "noches");
+  let seed = 0;
+  try {
+    seed = Number(localStorage.getItem("dd-welcome-idx") || "0") + 1;
+    localStorage.setItem("dd-welcome-idx", String(seed));
+  } catch {
+    seed = Math.floor(Math.random() * 10);
+  }
+  if (user && user.nombre) {
+    const firstName = String(user.nombre).trim().split(/\s+/)[0];
+    const pts = Number(user.puntos_fidelidad || 0);
+    const greetings = [
+      `🔥 ¡Qué gusto verte por aquí, ${firstName}! La parrilla está en su punto.`,
+      `🍔 ¡A disfrutar, ${firstName}! Tus antojos recién hechos te esperan.`,
+      `⚡ ¡Buenas ${moment}, ${firstName}! Pide al instante y acumula puntos (${pts} pts).`,
+      `✨ ¡Bienvenido de vuelta, ${firstName}! ¿Hamburguesa artesanal, perro o combo hoy?`,
+      `🎯 ¡Todo listo para ti, ${firstName}! Hoy puedes armar tu pedido en segundos.`,
+      `🚀 ¡Llegaste al mejor sabor de la ciudad, ${firstName}! Que comience el festín.`
+    ];
+    return greetings[seed % greetings.length];
+  }
+  const guestGreetings = [
+    `🍔 ¡Buenas ${moment}! El sabor recién hecho de Donde David te espera.`,
+    `🔥 ¡Antojo activado! Descubre hamburguesas artesanales, combos y promos del día.`,
+    `⚡ ¡Pide fácil, rápido y sin filas! Tu mesa o delivery en pocos toques.`,
+    `✨ ¡Qué bueno tenerte aquí! Arma tu pedido ideal o escanea tu mesa con la cámara QR.`,
+    `🎁 ¡Bienvenido a Donde David! Regístrate gratis y recibe +50 puntos de bienvenida.`
+  ];
+  return guestGreetings[seed % guestGreetings.length];
+}
+
+function showCreativeClientWelcomeNotification(force = false) {
+  if (!force && _clientWelcomeShown) return;
+  if (typeof notifyHighPriority !== "function") return;
+  _clientWelcomeShown = true;
+
+  const user = Auth.getUser();
+  const title = _pickCreativeClientGreeting(user);
+  const summary = user
+    ? `Tienes ${Number(user.puntos_fidelidad || 0)} pts • Explora el menú, arma combos sin filas, conecta tu mesa con QR o pide delivery, aplica cupones, paga con Pago Móvil y sigue tu pedido en vivo.`
+    : "Explora el menú, escanea el QR de tu mesa con la cámara o pide delivery/retiro, arma combos con precio único, paga por Pago Móvil y sigue tu orden en tiempo real.";
+
+  notifyHighPriority({
+    area: "BIENVENIDA",
+    badgeText: "DONDE DAVID · BIENVENIDA",
+    title,
+    message: summary,
+    level: "high",
+    tag: force ? `client-welcome-${Date.now()}` : "client-welcome-boot",
+    silent: true,
+    autoDismissMs: 14000
+  });
+}
+
 function updateProfileUI() {
   const u = Auth.getUser();
   const actionsContainer = document.getElementById("profile-actions-container");
-  const homeLoginAction = document.getElementById("home-login-action");
-  const homeRegisterAction = document.getElementById("home-register-action");
+  if (typeof window.refreshClientHeaderPills === "function") {
+    window.refreshClientHeaderPills();
+  }
 
   if (u) {
-    if (homeLoginAction) homeLoginAction.style.display = "none";
-    if (homeRegisterAction) homeRegisterAction.style.display = "none";
     const clientCode = `CLI-${String(u.id).padStart(4, '0')}`;
     if (document.getElementById("profile-name")) document.getElementById("profile-name").innerText = `${u.nombre} ${u.apellido || ''}`;
     if (document.getElementById("profile-email")) document.getElementById("profile-email").innerHTML = `<span style="color: var(--cyan-accent); font-weight: 900; background: rgba(0,245,212,0.1); padding: 0.2rem 0.65rem; border-radius: 14px; border: 1px solid var(--cyan-accent); font-size: 0.82rem; display: inline-block; margin-bottom: 0.3rem;">🆔 CÓDIGO CLIENTE: ${clientCode}</span><br><span style="font-size: 0.8rem;">${u.email}</span>`;
@@ -3660,9 +3721,6 @@ function updateProfileUI() {
     if (document.getElementById("profile-avatar")) {
       const initials = (u.nombre[0] + (u.apellido ? u.apellido[0] : '')).toUpperCase();
       document.getElementById("profile-avatar").innerText = initials;
-    }
-    if (document.getElementById("home-welcome-subtitle")) {
-      document.getElementById("home-welcome-subtitle").innerText = `👋 Hola, ${u.nombre} (${clientCode}). Tienes ${u.puntos_fidelidad || 0} puntos.`;
     }
 
     if (actionsContainer) {
@@ -3679,10 +3737,6 @@ function updateProfileUI() {
     initSmartRecommendationsAlgorithm();
     loadLoyaltyPanel();
   } else {
-    if (homeLoginAction) homeLoginAction.style.display = "";
-    if (homeRegisterAction) homeRegisterAction.style.display = "";
-    const welcome = document.getElementById("home-welcome-subtitle");
-    if (welcome) welcome.textContent = "🎁 Pide como invitado o inicia sesión para ganar puntos";
     if (actionsContainer) {
       actionsContainer.innerHTML = `
         <button class="btn-gold" style="width: 100%; font-size: 1rem;" onclick="openModal('client-login-modal')">
@@ -3816,6 +3870,7 @@ async function submitClientLogin() {
     showToast(`🔑 ¡Bienvenido de nuevo, ${data.usuario.nombre}!`, "success");
     closeModal("client-login-modal");
     updateProfileUI();
+    showCreativeClientWelcomeNotification(true);
   } catch (err) {
     showToast(err.message, "danger");
   }
@@ -3837,9 +3892,8 @@ async function initSmartRecommendationsAlgorithm() {
     personalizedProducts = data.recomendaciones || [];
     lastUserOrderItems = data.ultima_orden?.items || [];
     lastUserOrderId = data.ultima_orden?.id || null;
-    const welcome = document.getElementById("home-welcome-subtitle");
-    if (welcome && data.ultima_orden) {
-      welcome.textContent = `${data.saludo} Tu pedido #${data.ultima_orden.id} está listo para repetir. Tienes ${data.puntos_fidelidad} puntos.`;
+    if (typeof window.refreshClientHeaderPills === "function") {
+      window.refreshClientHeaderPills();
     }
 
     const summaryText = lastUserOrderItems
