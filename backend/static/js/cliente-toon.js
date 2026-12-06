@@ -184,7 +184,7 @@ function restoreClientProgress() {
     "checkout-type": ["delivery", "llevar", "mesa"].includes(checkout.type) ? checkout.type : "delivery",
     "checkout-payment": ["Pago Móvil", "Efectivo", "Punto de Venta"].includes(checkout.payment) ? checkout.payment : "Efectivo",
     "checkout-currency": ["USD", "VES"].includes(checkout.currency) ? checkout.currency : "USD",
-    "checkout-payment-reference": typeof checkout.reference === "string" ? checkout.reference.slice(0, 100) : "",
+    "checkout-payment-reference": typeof checkout.reference === "string" ? checkout.reference.replace(/\D/g, "").slice(0, 4) : "",
     "deliv-nombre": typeof checkout.deliveryName === "string" ? checkout.deliveryName.slice(0, 160) : "",
     "deliv-telefono": typeof checkout.deliveryPhone === "string" ? checkout.deliveryPhone.slice(0, 40) : "",
     "deliv-direccion": typeof checkout.deliveryAddress === "string" ? checkout.deliveryAddress.slice(0, 500) : ""
@@ -812,6 +812,26 @@ function handleCarouselClick(promoId) {
 let promoBundleQty = 1;
 let promoBundleCustomizations = {};
 let editingPromoProductId = null;
+let promoSelectedPickIds = new Set();
+
+function _isComboPromo(promo) {
+  return Boolean(promo && promo.tipo_promocion === "combo");
+}
+
+function _getPromoPickLimit(promo, groupProducts) {
+  const limit = Number(promo?.cantidad_productos);
+  if (Number.isFinite(limit) && limit > 0 && Array.isArray(groupProducts) && limit < groupProducts.length) {
+    return limit;
+  }
+  return null;
+}
+
+function _getSelectedBundleProducts(promo) {
+  const all = _getActivePromoProducts(promo);
+  const pickLimit = _getPromoPickLimit(promo, all);
+  if (!pickLimit) return all;
+  return all.filter(p => promoSelectedPickIds.has(Number(p.id)));
+}
 
 function _promoHasGlobalPrice(promo) {
   return Boolean(promo && Number(promo.precio_global) > 0 && Array.isArray(promo.productos) && promo.productos.length > 0);
@@ -878,7 +898,8 @@ function updatePromoModalPricingSummary() {
     return;
   }
 
-  const products = _getActivePromoProducts(activePromoGroup);
+  const isCombo = _isComboPromo(activePromoGroup);
+  const products = _getSelectedBundleProducts(activePromoGroup);
   const globalUnit = Number(activePromoGroup.precio_global) || 0;
   const regularUnitSum = products.reduce((sum, p) => sum + (Number(p.precio_promocion) > 0 ? Number(p.precio_promocion) : (Number(p.precio) || 0)), 0);
   const extrasTotal = products.reduce((sum, p) => sum + ((Number(promoBundleCustomizations[Number(p.id)]?.extraPrice) || 0) * promoBundleQty), 0);
@@ -886,13 +907,19 @@ function updatePromoModalPricingSummary() {
   const regularTotal = Math.round((regularUnitSum * promoBundleQty + extrasTotal) * 100) / 100;
 
   if (globalPriceEl) {
-    globalPriceEl.textContent = `Precio Global: $${bundleTotal.toFixed(2)} USD${extrasTotal > 0 ? ` (incluye $${extrasTotal.toFixed(2)} extras)` : ""}`;
+    globalPriceEl.textContent = isCombo
+      ? `Precio del Combo: $${bundleTotal.toFixed(2)} USD${extrasTotal > 0 ? ` (incluye $${extrasTotal.toFixed(2)} extras)` : ""}`
+      : `Precio Global: $${bundleTotal.toFixed(2)} USD${extrasTotal > 0 ? ` (incluye $${extrasTotal.toFixed(2)} extras)` : ""}`;
   }
   if (regularSumEl) {
-    regularSumEl.textContent = regularTotal > bundleTotal ? `Individual: $${regularTotal.toFixed(2)} USD` : "";
+    regularSumEl.textContent = !isCombo && regularTotal > bundleTotal ? `Individual: $${regularTotal.toFixed(2)} USD` : "";
   }
   if (bundleQtyEl) bundleQtyEl.textContent = String(promoBundleQty);
-  if (addAllBtn) addAllBtn.textContent = `🛒 AGREGAR PROMO ($${bundleTotal.toFixed(2)})`;
+  if (addAllBtn) {
+    addAllBtn.textContent = isCombo
+      ? `🛒 AGREGAR COMBO ($${bundleTotal.toFixed(2)})`
+      : `🛒 AGREGAR PROMO ($${bundleTotal.toFixed(2)})`;
+  }
 }
 
 function adjustPromoBundleQty(delta) {
@@ -915,6 +942,7 @@ function openPromoGroupModal(promoId) {
   promoBundleQty = 1;
   promoBundleCustomizations = {};
   editingPromoProductId = null;
+  promoSelectedPickIds = new Set();
 
   const banner = document.getElementById("promo-modal-banner");
   const discount = document.getElementById("promo-modal-discount");
@@ -925,13 +953,14 @@ function openPromoGroupModal(promoId) {
   const addAllBtn = document.getElementById("promo-add-all-btn");
 
   const hasGlobal = _promoHasGlobalPrice(promo);
+  const isCombo = _isComboPromo(promo);
   if (banner) {
     const bannerUrl = getSafePromoMediaUrl(promo.banner_url);
     banner.src = _isClientVideoUrl(bannerUrl) ? "/static/img/logo.png" : bannerUrl;
   }
   if (discount) {
     discount.textContent = hasGlobal
-      ? `🔥 COMBO $${Number(promo.precio_global).toFixed(2)}`
+      ? `🔥 ${isCombo ? "COMBO" : "PROMO"} $${Number(promo.precio_global).toFixed(2)}`
       : (Number(promo.descuento_pct) > 0 ? `🔥 -${Number(promo.descuento_pct)}% OFF` : "🔥 PROMO ACTIVA");
   }
   if (title) title.textContent = promo.titulo || "Promoción Donde David";
@@ -950,8 +979,13 @@ function openPromoGroupModal(promoId) {
     return;
   }
 
-  groupProducts.forEach(p => {
-    promoGroupQuantities[Number(p.id)] = 1;
+  const pickLimit = _getPromoPickLimit(promo, groupProducts);
+  groupProducts.forEach((p, idx) => {
+    const pid = Number(p.id);
+    promoGroupQuantities[pid] = 1;
+    if (!pickLimit || idx < pickLimit) {
+      promoSelectedPickIds.add(pid);
+    }
   });
   if (addAllBtn) addAllBtn.style.display = "block";
   renderPromoGroupProductsList(groupProducts);
@@ -959,11 +993,37 @@ function openPromoGroupModal(promoId) {
   openModal("promo-products-modal");
 }
 
+function toggleClientPromoPick(productId, checked) {
+  const pid = Number(productId);
+  const all = _getActivePromoProducts(activePromoGroup);
+  const pickLimit = _getPromoPickLimit(activePromoGroup, all);
+  if (checked) {
+    if (pickLimit && promoSelectedPickIds.size >= pickLimit) {
+      showToast(`Solo puedes elegir ${pickLimit} producto(s) en esta oferta.`, "warning");
+      renderPromoGroupProductsList(all);
+      return;
+    }
+    promoSelectedPickIds.add(pid);
+  } else {
+    promoSelectedPickIds.delete(pid);
+  }
+  renderPromoGroupProductsList(all);
+  updatePromoModalPricingSummary();
+}
+
 function renderPromoGroupProductsList(groupProducts) {
   const listEl = document.getElementById("promo-group-products-list");
   if (!listEl) return;
   const hasGlobal = _promoHasGlobalPrice(activePromoGroup);
-  listEl.innerHTML = groupProducts.map(p => {
+  const isCombo = _isComboPromo(activePromoGroup);
+  const pickLimit = _getPromoPickLimit(activePromoGroup, groupProducts);
+  const subsetHeaderHtml = pickLimit
+    ? `<div style="padding:0.55rem 0.75rem;margin-bottom:0.65rem;border-radius:10px;border:1px solid var(--cyan-accent);background:rgba(0,245,212,0.08);font-size:0.84rem;font-weight:800;color:var(--cyan-accent);">
+         🎯 Selecciona ${pickLimit} producto(s) (${promoSelectedPickIds.size}/${pickLimit} elegidos)
+       </div>`
+    : "";
+
+  listEl.innerHTML = subsetHeaderHtml + groupProducts.map(p => {
     const pid = Number(p.id);
     const qty = promoGroupQuantities[pid] || 1;
     const price = Number(p.precio_promocion || p.precio || 0);
@@ -973,14 +1033,19 @@ function renderPromoGroupProductsList(groupProducts) {
     const customLabel = custom && custom.opciones?.length
       ? custom.opciones.join(" · ")
       : "";
+    const isPicked = !pickLimit || promoSelectedPickIds.has(pid);
+    const priceDisplayHtml = isCombo
+      ? `Incluido en el combo (×${promoBundleQty})`
+      : (hasGlobal ? `Incluido en promo (×${promoBundleQty}) · Ref. $${price.toFixed(2)}` : `$${price.toFixed(2)}`);
     return `
       <div class="promo-group-item-card">
         <div class="promo-group-item-left">
+          ${pickLimit ? `<input type="checkbox" aria-label="Incluir ${escapeClientHtml(p.nombre)}" ${isPicked ? "checked" : ""} ${available ? "" : "disabled"} onchange="toggleClientPromoPick(${pid}, this.checked)">` : ""}
           <img class="promo-group-item-img" src="${escapeClientHtml(imgUrl)}" alt="${escapeClientHtml(p.nombre)}">
           <div>
             <strong>${escapeClientHtml(p.nombre)}</strong>
             <div style="font-size:0.82rem;color:var(--gold-accent);font-weight:800;">
-              ${hasGlobal ? `Incluido en combo (×${promoBundleQty}) · Ref. $${price.toFixed(2)}` : `$${price.toFixed(2)}`}
+              ${priceDisplayHtml}
             </div>
             ${customLabel ? `<small class="promo-group-item-custom">${escapeClientHtml(customLabel)}</small>` : ""}
             ${available ? "" : `<small style="color:var(--neon-red);font-weight:700;">Sin stock suficiente</small>`}
@@ -1053,7 +1118,13 @@ function addSinglePromoGroupItem(productId) {
 
 function addAllPromoGroupToCart() {
   if (!activePromoGroup) return;
-  const products = _getActivePromoProducts(activePromoGroup);
+  const allGroupProducts = _getActivePromoProducts(activePromoGroup);
+  const pickLimit = _getPromoPickLimit(activePromoGroup, allGroupProducts);
+  const products = _getSelectedBundleProducts(activePromoGroup);
+  if (pickLimit && products.length !== pickLimit) {
+    showToast(`Debes seleccionar exactamente ${pickLimit} producto(s) para esta promoción.`, "warning");
+    return;
+  }
   if (_promoHasGlobalPrice(activePromoGroup)) {
     const unavailable = products.find(p => p.disponible === false || Number(p.stock || 0) < promoBundleQty);
     if (!products.length || unavailable) {
@@ -2372,6 +2443,76 @@ function updateCheckoutOrderSummary() {
   }
 }
 
+let mobilePayScreenshotUrl = "";
+let mobilePayOcrResult = null;
+
+function sanitizeFourDigitRef(inputEl) {
+  if (!inputEl) return;
+  inputEl.value = String(inputEl.value || "").replace(/\D/g, "").slice(0, 4);
+}
+
+async function uploadMobilePaymentScreenshot(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  const ocrStatusEl = document.getElementById("checkout-pm-ocr-status");
+  const previewEl = document.getElementById("checkout-pm-screenshot-preview");
+  if (ocrStatusEl) {
+    ocrStatusEl.hidden = false;
+    ocrStatusEl.textContent = "⏳ Subiendo captura y analizando comprobante con OCR...";
+  }
+  const formData = new FormData();
+  formData.append("file", file);
+  try {
+    const res = await fetch("/api/v1/cliente/pago-movil/captura", {
+      method: "POST",
+      body: formData
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || "No se pudo subir la captura del Pago Móvil.");
+    mobilePayScreenshotUrl = data.url || "";
+    mobilePayOcrResult = data.ocr || null;
+    if (previewEl && mobilePayScreenshotUrl) {
+      previewEl.src = mobilePayScreenshotUrl;
+      previewEl.hidden = false;
+    }
+    const ocr = data.ocr || {};
+    const bankSelect = document.getElementById("checkout-payment-bank");
+    const refInput = document.getElementById("checkout-payment-reference");
+    if (bankSelect && !bankSelect.value && ocr.banco_detectado) {
+      const opt = Array.from(bankSelect.options).find(o =>
+        o.value && ocr.banco_detectado.toLowerCase().includes(o.value.toLowerCase())
+      );
+      if (opt) bankSelect.value = opt.value;
+    }
+    if (refInput && !refInput.value && ocr.referencia_4_digitos) {
+      refInput.value = String(ocr.referencia_4_digitos).replace(/\D/g, "").slice(-4);
+    }
+    if (ocrStatusEl) {
+      const parts = [];
+      if (ocr.banco_detectado) parts.push(`Banco detectado: ${ocr.banco_detectado}`);
+      if (ocr.referencia_4_digitos) parts.push(`Ref. (últimos 4): ${ocr.referencia_4_digitos}`);
+      if (ocr.monto_detectado) parts.push(`Monto: Bs. ${ocr.monto_detectado}`);
+      ocrStatusEl.textContent = parts.length
+        ? `✅ OCR: ${parts.join(" · ")}`
+        : `✅ Captura cargada (${ocr.mensaje || "lista para revisión en Caja"}).`;
+    }
+    persistClientProgress();
+    showToast("Captura de Pago Móvil cargada correctamente.", "success");
+  } catch (err) {
+    mobilePayScreenshotUrl = "";
+    mobilePayOcrResult = null;
+    if (previewEl) {
+      previewEl.hidden = true;
+      previewEl.removeAttribute("src");
+    }
+    if (ocrStatusEl) {
+      ocrStatusEl.hidden = false;
+      ocrStatusEl.textContent = `⚠️ ${err.message || "Error al procesar la captura."}`;
+    }
+    showToast(err.message || "Error subiendo captura.", "danger");
+  }
+}
+
 async function submitFinalOrder() {
   if (isSubmittingClientOrder) return;
   if (toonCart.length === 0) {
@@ -2390,11 +2531,30 @@ async function submitFinalOrder() {
   const deferredPayment = orderType === "mesa" && selectedModoPago === "PAGAR_DESPUES";
   const paymentMethod = deferredPayment ? null : document.getElementById("checkout-payment").value;
   const paymentCurrency = deferredPayment ? "USD" : document.getElementById("checkout-currency").value;
+  const bankSelect = document.getElementById("checkout-payment-bank");
+  const bankOrigin = deferredPayment || !bankSelect ? "" : bankSelect.value.trim();
   const paymentReference = deferredPayment ? "" : document.getElementById("checkout-payment-reference").value.trim();
 
-  if (!deferredPayment && paymentMethod === "Pago Móvil" && (!paymentReference || !Number.isFinite(tasaCambioBs))) {
-    showToast("Pago Móvil requiere una tasa BCV disponible y la referencia de la operación.", "warning");
-    return;
+  if (!deferredPayment && paymentMethod === "Pago Móvil") {
+    if (!Number.isFinite(tasaCambioBs)) {
+      showToast("Pago Móvil requiere una tasa BCV disponible.", "warning");
+      return;
+    }
+    if (!bankOrigin) {
+      showToast("Selecciona el banco origen de tu Pago Móvil.", "warning");
+      bankSelect?.focus();
+      return;
+    }
+    if (!/^\d{4}$/.test(paymentReference)) {
+      showToast("Ingresa exactamente los últimos 4 números de la referencia bancaria.", "warning");
+      document.getElementById("checkout-payment-reference")?.focus();
+      return;
+    }
+    if (!mobilePayScreenshotUrl) {
+      showToast("Adjunta la captura de pantalla de tu Pago Móvil.", "warning");
+      document.getElementById("checkout-payment-screenshot")?.focus();
+      return;
+    }
   }
   if (!deferredPayment && paymentMethod === "Pago Móvil" && !(pagoMovilConfig.banco && pagoMovilConfig.telefono && pagoMovilConfig.rif && pagoMovilConfig.titular)) {
     showToast("Pago Móvil no está configurado por el restaurante. Elige otro método o consulta con caja.", "warning");
@@ -2454,6 +2614,9 @@ async function submitFinalOrder() {
     metodo_pago: paymentMethod,
     moneda_pago: paymentCurrency,
     referencia_pago: paymentMethod === "Pago Móvil" ? paymentReference : null,
+    banco_origen: paymentMethod === "Pago Móvil" ? bankOrigin : null,
+    captura_pago_url: paymentMethod === "Pago Móvil" ? mobilePayScreenshotUrl : null,
+    pago_movil_ocr_json: paymentMethod === "Pago Móvil" && mobilePayOcrResult ? JSON.stringify(mobilePayOcrResult) : null,
     codigo_cupon: appliedCouponData?.codigo_cupon || null,
     propina: pricingSnap.tipAmount,
     detalles: toonCart.map(item => ({
@@ -2503,6 +2666,15 @@ async function submitFinalOrder() {
     toonCart = [];
     appliedCouponData = null;
     selectedTipMode = "none";
+    mobilePayScreenshotUrl = "";
+    mobilePayOcrResult = null;
+    if (document.getElementById("checkout-payment-reference")) document.getElementById("checkout-payment-reference").value = "";
+    if (document.getElementById("checkout-payment-bank")) document.getElementById("checkout-payment-bank").value = "";
+    if (document.getElementById("checkout-payment-screenshot")) document.getElementById("checkout-payment-screenshot").value = "";
+    const pmPreview = document.getElementById("checkout-pm-screenshot-preview");
+    if (pmPreview) { pmPreview.hidden = true; pmPreview.removeAttribute("src"); }
+    const pmOcrStatus = document.getElementById("checkout-pm-ocr-status");
+    if (pmOcrStatus) { pmOcrStatus.hidden = true; pmOcrStatus.textContent = ""; }
     const couponInputEl = document.getElementById("checkout-coupon-code");
     const couponStatusEl = document.getElementById("checkout-coupon-status");
     if (couponInputEl) couponInputEl.value = "";

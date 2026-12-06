@@ -155,7 +155,7 @@ if (typeof document !== "undefined") {
 if (typeof window !== "undefined" && "caches" in window) {
   caches.keys().then(names => {
     names.forEach(name => {
-      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v47") {
+      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v48") {
         caches.delete(name);
       }
     });
@@ -203,8 +203,27 @@ document.addEventListener("DOMContentLoaded", () => {
   if (typeof WSClient !== "undefined") {
     try {
       new WSClient((event, data) => {
-        if (event === "CONFIGURACION_ACTUALIZADA" || event === "TURNO_ACTUALIZADO") {
+        if (event === "CONFIGURACION_ACTUALIZADA" || event === "TURNO_ACTUALIZADO" || event === "TASA_ACTUALIZADA") {
           updateHeaderBcvRate();
+        }
+        if (event === "TASA_ACTUALIZADA") {
+          const staffRoles = new Set(["admin", "supervisor", "gerente", "caja", "cocina", "mesero", "repartidor", "delivery"]);
+          const pageRole = detectSystemRole();
+          const userRole = typeof Auth !== "undefined" && Auth?.getUser?.()?.rol ? String(Auth.getUser().rol).toLowerCase() : "";
+          if (staffRoles.has(pageRole) || staffRoles.has(userRole)) {
+            const msg = data?.mensaje || "Se actualizaron las tasas de cambio (USD / EUR / Divisas).";
+            if (typeof notifyHighPriority === "function") {
+              notifyHighPriority({
+                area: "EQUIPO DONDE DAVID",
+                title: "💱 Tasa de cambio actualizada",
+                message: msg,
+                level: "high",
+                tag: "tasa-cambio-update",
+              });
+            } else if (typeof showToast === "function") {
+              showToast(msg, "info");
+            }
+          }
         }
       });
     } catch(e){}

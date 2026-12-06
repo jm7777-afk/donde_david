@@ -11,6 +11,8 @@ let adminResenas = [];
 let adminPublicaciones = [];
 let selectedInsumoForIngreso = null;
 let tasaCambioBs = null;
+let tasaCambioEur = null;
+let adminExtraDivisas = [];
 let currentWizardStep = 1;
 
 function escapeAdminHtml(value) {
@@ -81,7 +83,7 @@ document.addEventListener("DOMContentLoaded", () => {
       loadDashboardStats();
       loadMesas();
       loadInsumos();
-    } else if (event === "CONFIGURACION_ACTUALIZADA") {
+    } else if (event === "CONFIGURACION_ACTUALIZADA" || event === "TASA_ACTUALIZADA") {
       loadPortalConfigsAdmin();
     } else if (event === "PROMOCIONES_ACTUALIZADAS") {
       loadPromosAdmin();
@@ -451,6 +453,7 @@ async function loadDashboardStats() {
       if (document.getElementById("top-products-container")) {
         document.getElementById("top-products-container").innerHTML = topHtml;
       }
+      loadTop30DaysReport();
     }
   } catch (err) {
     console.error(err);
@@ -727,15 +730,39 @@ async function loadPromosAdmin() {
 
 let promoSelectedProductIds = new Set();
 
+function onPromoTypeOrCountChange() {
+  renderPromoProductsPicker();
+}
+
 function updatePromoPriceSummary() {
+  const promoType = document.getElementById("promo-tipo")?.value || "promo";
+  const isCombo = promoType === "combo";
+  const pctGroup = document.getElementById("promo-pct-group");
+  if (pctGroup) pctGroup.style.display = isCombo ? "none" : "block";
+  const globalLabel = document.getElementById("promo-precio-global-label");
+  if (globalLabel) {
+    globalLabel.textContent = isCombo
+      ? "Precio Único del Combo (USD) — Obligatorio"
+      : "Precio Global del Combo / Grupo (USD)";
+  }
+
+  const countVal = document.getElementById("promo-cantidad-productos")?.value || "";
   const counter = document.getElementById("promo-products-selected-count");
   if (counter) {
-    counter.textContent = `${promoSelectedProductIds.size} seleccionado(s)`;
+    counter.textContent = countVal
+      ? `${promoSelectedProductIds.size} marcado(s) · Aplica a ${countVal} prod.`
+      : `${promoSelectedProductIds.size} seleccionado(s)`;
   }
   const hint = document.getElementById("promo-regular-sum-hint");
   if (!hint) return;
   if (promoSelectedProductIds.size === 0) {
-    hint.textContent = "Selecciona los productos incluidos en esta promoción o combo.";
+    hint.textContent = isCombo
+      ? "Modo Combo: los productos elegidos no tendrán precio individual; define el precio del combo."
+      : "Selecciona los productos incluidos en esta promoción o combo.";
+    return;
+  }
+  if (isCombo) {
+    hint.textContent = `Combo de ${promoSelectedProductIds.size} producto(s) sin precio individual (el precio único lo defines arriba).`;
     return;
   }
   const regularSum = (adminProducts || []).reduce((sum, p) => {
@@ -749,6 +776,7 @@ function renderPromoProductsPicker() {
   const picker = document.getElementById("promo-products-picker");
   updatePromoPriceSummary();
   if (!picker) return;
+  const isCombo = (document.getElementById("promo-tipo")?.value || "promo") === "combo";
   const query = (document.getElementById("promo-products-search")?.value || "").trim().toLowerCase();
   const list = (adminProducts || []).filter(p => !query || String(p.nombre || "").toLowerCase().includes(query));
   if (!list.length) {
@@ -758,11 +786,14 @@ function renderPromoProductsPicker() {
   picker.innerHTML = list.map(p => {
     const checked = promoSelectedProductIds.has(Number(p.id)) ? "checked" : "";
     const price = Number(p.precio_promocion || p.precio || 0).toFixed(2);
+    const subLabel = isCombo
+      ? `Sin precio individual · Incluido en combo${p.disponible ? "" : " · No disponible"}`
+      : `$${price}${p.disponible ? "" : " · No disponible"}`;
     return `
       <label class="promo-product-row">
         <span>
           <strong>${escapeAdminHtml(p.nombre)}</strong>
-          <small style="display:block;color:var(--text-muted)">$${price}${p.disponible ? "" : " · No disponible"}</small>
+          <small style="display:block;color:var(--text-muted)">${subLabel}</small>
         </span>
         <input type="checkbox" ${checked} onchange="togglePromoProductSelection(${Number(p.id)}, this.checked)">
       </label>
@@ -786,17 +817,23 @@ function renderPromosAdmin() {
     const rawImage = String(p.banner_url || "").trim();
     const bannerThumbHtml = _renderAdminThumbHtml(rawImage, p.titulo, 60, 40, 6);
     const linkedProducts = Array.isArray(p.productos) ? p.productos : [];
+    const qtyLimit = Number(p.cantidad_productos);
+    const qtyBadge = Number.isFinite(qtyLimit) && qtyLimit > 0 ? ` · Elegir ${qtyLimit}` : "";
+    const isCombo = p.tipo_promocion === "combo";
     const linkedLabel = linkedProducts.length
-      ? `${linkedProducts.length} prod.: ${linkedProducts.slice(0, 2).map(prod => escapeAdminHtml(prod.nombre)).join(", ")}${linkedProducts.length > 2 ? "…" : ""}`
+      ? `${linkedProducts.length} prod.${qtyBadge}: ${linkedProducts.slice(0, 2).map(prod => escapeAdminHtml(prod.nombre)).join(", ")}${linkedProducts.length > 2 ? "…" : ""}`
       : "Sin productos asignados";
     const globalPriceVal = Number(p.precio_global);
     const priceColHtml = Number.isFinite(globalPriceVal) && globalPriceVal > 0
-      ? `<span class="badge" style="background: var(--gold-accent); color: #000; font-weight: 900;">$${globalPriceVal.toFixed(2)} GLOBAL</span>${Number(p.descuento_pct) > 0 ? `<small style="display:block;color:var(--text-muted);margin-top:0.2rem;">${Number(p.descuento_pct)}% OFF ref.</small>` : ""}`
+      ? `<span class="badge" style="background: var(--gold-accent); color: #000; font-weight: 900;">$${globalPriceVal.toFixed(2)} ${isCombo ? "COMBO" : "GLOBAL"}</span>${!isCombo && Number(p.descuento_pct) > 0 ? `<small style="display:block;color:var(--text-muted);margin-top:0.2rem;">${Number(p.descuento_pct)}% OFF ref.</small>` : ""}`
       : `${Number(p.descuento_pct) || 0}% OFF`;
     html += `
       <tr style="border-bottom: 1px solid var(--toon-border);">
         <td style="padding: 0.75rem;">${bannerThumbHtml}</td>
-        <td style="padding: 0.75rem; font-weight: 800; color: #fff; cursor:pointer;" onclick="openEditPromo(${Number(p.id)})">${escapeAdminHtml(p.titulo)}</td>
+        <td style="padding: 0.75rem; font-weight: 800; color: #fff; cursor:pointer;" onclick="openEditPromo(${Number(p.id)})">
+          ${escapeAdminHtml(p.titulo)}
+          ${isCombo ? `<div style="margin-top:0.25rem;"><span class="admin-combo-badge">🍔 COMBO</span></div>` : ""}
+        </td>
         <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">${escapeAdminHtml(p.descripcion || "")}</td>
         <td style="padding: 0.75rem;">
           <button type="button" class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="openEditPromo(${Number(p.id)})">📦 ${linkedLabel}</button>
@@ -817,8 +854,10 @@ function renderPromosAdmin() {
 function openNewPromoModal() {
   editingPromoId = null;
   promoSelectedProductIds = new Set();
-  document.getElementById("promo-modal-title").textContent = "🔥 NUEVA PROMOCIÓN";
+  document.getElementById("promo-modal-title").textContent = "🔥 NUEVA PROMOCIÓN / COMBO";
   document.getElementById("promo-submit-btn").textContent = "GUARDAR PROMOCIÓN";
+  if (document.getElementById("promo-tipo")) document.getElementById("promo-tipo").value = "promo";
+  if (document.getElementById("promo-cantidad-productos")) document.getElementById("promo-cantidad-productos").value = "";
   document.getElementById("promo-titulo").value = "";
   document.getElementById("promo-desc").value = "";
   if (document.getElementById("promo-precio-global")) document.getElementById("promo-precio-global").value = "";
@@ -842,8 +881,12 @@ function openEditPromo(id) {
   }
   editingPromoId = Number(promo.id);
   promoSelectedProductIds = new Set((promo.producto_ids || []).map(Number));
-  document.getElementById("promo-modal-title").textContent = `✏️ EDITAR PROMOCIÓN #${promo.id}`;
+  document.getElementById("promo-modal-title").textContent = `✏️ EDITAR ${promo.tipo_promocion === "combo" ? "COMBO" : "PROMOCIÓN"} #${promo.id}`;
   document.getElementById("promo-submit-btn").textContent = "GUARDAR CAMBIOS";
+  if (document.getElementById("promo-tipo")) document.getElementById("promo-tipo").value = promo.tipo_promocion || "promo";
+  if (document.getElementById("promo-cantidad-productos")) {
+    document.getElementById("promo-cantidad-productos").value = promo.cantidad_productos ? String(promo.cantidad_productos) : "";
+  }
   document.getElementById("promo-titulo").value = promo.titulo || "";
   document.getElementById("promo-desc").value = promo.descripcion || "";
   const globalInput = document.getElementById("promo-precio-global");
@@ -864,28 +907,42 @@ function openEditPromo(id) {
 }
 
 async function submitCreatePromo() {
+  const promoType = document.getElementById("promo-tipo")?.value || "promo";
+  const isCombo = promoType === "combo";
   const title = document.getElementById("promo-titulo").value.trim();
-  const discount = Number(document.getElementById("promo-pct").value);
+  const discount = isCombo ? 0 : Number(document.getElementById("promo-pct").value);
   if (!title || !Number.isFinite(discount) || discount < 0 || discount > 100) {
     showToast("Indica un título y un descuento válido entre 0 y 100%.", "warning");
     return;
   }
   const rawGlobalPrice = document.getElementById("promo-precio-global")?.value.trim() ?? "";
   let globalPrice = null;
+  if (isCombo && rawGlobalPrice === "") {
+    showToast("Para crear un combo debes establecer su precio único.", "warning");
+    return;
+  }
   if (rawGlobalPrice !== "") {
     globalPrice = Number(rawGlobalPrice);
     if (!Number.isFinite(globalPrice) || globalPrice <= 0) {
-      showToast("El precio global debe ser un monto válido mayor a 0.", "warning");
+      showToast("El precio del combo/promo debe ser un monto válido mayor a 0.", "warning");
       return;
     }
     if (promoSelectedProductIds.size === 0) {
-      showToast("Selecciona al menos 1 producto del grupo para aplicar el precio global.", "warning");
+      showToast("Selecciona al menos 1 producto para el combo o promoción.", "warning");
       return;
     }
+  }
+  const rawQty = document.getElementById("promo-cantidad-productos")?.value || "";
+  const cantidadProductos = rawQty ? Number(rawQty) : null;
+  if (cantidadProductos !== null && promoSelectedProductIds.size > 0 && cantidadProductos > promoSelectedProductIds.size) {
+    showToast("La cantidad de productos en la promo no puede superar los productos marcados.", "warning");
+    return;
   }
   const payload = {
     titulo: title,
     descripcion: document.getElementById("promo-desc").value.trim(),
+    tipo_promocion: promoType,
+    cantidad_productos: cantidadProductos,
     descuento_pct: discount,
     precio_global: globalPrice !== null ? Math.round(globalPrice * 100) / 100 : null,
     codigo_cupon: document.getElementById("promo-codigo").value.trim(),
@@ -974,6 +1031,142 @@ async function toggleAdminIvaQuick() {
   }
 }
 
+async function loadTop30DaysReport() {
+  const days = Number(document.getElementById("report-30d-days")?.value || 30);
+  const productsBody = document.getElementById("top-30d-products-tbody");
+  const movementsBody = document.getElementById("top-30d-movements-tbody");
+  try {
+    const res = await fetch(`/api/v1/admin/reportes/productos-mas-vendidos?dias=${days}`, {
+      headers: Auth.getHeaders()
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const unitsPill = document.getElementById("top-30d-summary-units");
+    const revPill = document.getElementById("top-30d-summary-revenue");
+    if (unitsPill) unitsPill.textContent = `📦 ${Number(data.total_unidades || 0)} unidades (${data.dias} días)`;
+    if (revPill) revPill.textContent = `💵 $${Number(data.total_ingresos_usd || 0).toFixed(2)} USD`;
+
+    if (productsBody) {
+      const items = Array.isArray(data.productos) ? data.productos : [];
+      productsBody.innerHTML = items.length
+        ? items.map(item => `
+            <tr>
+              <td><strong>#${Number(item.ranking)}</strong></td>
+              <td>
+                <strong>${escapeAdminHtml(item.nombre)}</strong>
+                <small style="display:block;color:var(--text-muted)">${escapeAdminHtml(item.categoria || "General")}</small>
+              </td>
+              <td><strong>${Number(item.unidades_vendidas || 0)}</strong></td>
+              <td>${Number(item.pedidos_count || 0)}</td>
+              <td style="color:var(--gold-accent);font-weight:800;">$${Number(item.ingresos_usd || 0).toFixed(2)}</td>
+              <td>${Number(item.stock_actual || 0)}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Sin ventas en los últimos ${days} días.</td></tr>`;
+    }
+
+    if (movementsBody) {
+      const movs = Array.isArray(data.movimientos_inventario) ? data.movimientos_inventario : [];
+      movementsBody.innerHTML = movs.length
+        ? movs.slice(0, 30).map(m => {
+            const delta = Number(m.cantidad_cambio || 0);
+            const deltaSign = delta > 0 ? `+${delta}` : `${delta}`;
+            const dateLabel = m.fecha ? new Date(m.fecha).toLocaleString() : "—";
+            return `
+              <tr>
+                <td><small>${escapeAdminHtml(dateLabel)}</small></td>
+                <td><span class="badge">${escapeAdminHtml(m.tipo_movimiento)}</span></td>
+                <td>${escapeAdminHtml(m.producto || m.insumo || "—")}</td>
+                <td style="font-weight:800;color:${delta >= 0 ? "var(--neon-green)" : "var(--gold-accent)"};">${deltaSign}</td>
+                <td>${Number(m.cantidad_nueva || 0)}</td>
+                <td><small>${escapeAdminHtml(m.motivo || "—")}</small></td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Sin movimientos recientes registrados.</td></tr>`;
+    }
+  } catch (err) {
+    console.error("Error cargando reporte 30 días:", err);
+  }
+}
+
+function exportTop30DaysReport(formato = "csv") {
+  const days = Number(document.getElementById("report-30d-days")?.value || 30);
+  const token = typeof Auth !== "undefined" ? Auth.getToken() : "";
+  fetch(`/api/v1/admin/reportes/productos-mas-vendidos/exportar?dias=${days}&formato=${encodeURIComponent(formato)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+    .then(res => {
+      if (!res.ok) throw new Error("No se pudo exportar el reporte.");
+      return res.blob();
+    })
+    .then(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `productos_mas_vendidos_${days}d.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Reporte descargado correctamente.", "success");
+    })
+    .catch(err => showToast(err.message, "danger"));
+}
+
+function renderAdminExtraCurrencies() {
+  const list = document.getElementById("admin-divisas-list");
+  if (!list) return;
+  if (!adminExtraDivisas.length) {
+    list.innerHTML = `<small style="color:var(--text-muted)">No hay otras divisas configuradas. Puedes agregar COP, GBP, BRL, etc.</small>`;
+    return;
+  }
+  list.innerHTML = adminExtraDivisas.map((div, idx) => `
+    <div class="admin-divisa-row" data-divisa-idx="${idx}">
+      <input type="text" class="form-control divisa-codigo" maxlength="10" placeholder="Código" value="${escapeAdminHtml(div.codigo || "")}">
+      <input type="text" class="form-control divisa-nombre" maxlength="40" placeholder="Nombre (ej. Peso Col.)" value="${escapeAdminHtml(div.nombre || "")}">
+      <input type="number" step="0.0001" min="0" class="form-control divisa-tasa" placeholder="Tasa Bs." value="${div.tasa_bs ? Number(div.tasa_bs) : ""}">
+      <input type="text" class="form-control divisa-simbolo" maxlength="10" placeholder="Símbolo" value="${escapeAdminHtml(div.simbolo || "")}">
+      <button type="button" class="btn btn-outline" onclick="removeExtraCurrencyRow(${idx})">🗑️</button>
+    </div>
+  `).join("");
+}
+
+function addExtraCurrencyRow() {
+  adminExtraDivisas = collectExtraCurrenciesFromUI(false);
+  adminExtraDivisas.push({ codigo: "", nombre: "", tasa_bs: "", simbolo: "" });
+  renderAdminExtraCurrencies();
+}
+
+function removeExtraCurrencyRow(idx) {
+  adminExtraDivisas = collectExtraCurrenciesFromUI(false);
+  adminExtraDivisas.splice(idx, 1);
+  renderAdminExtraCurrencies();
+}
+
+function collectExtraCurrenciesFromUI(validate = true) {
+  const rows = Array.from(document.querySelectorAll("#admin-divisas-list .admin-divisa-row"));
+  const result = [];
+  for (const row of rows) {
+    const codigo = (row.querySelector(".divisa-codigo")?.value || "").trim().toUpperCase();
+    const nombre = (row.querySelector(".divisa-nombre")?.value || "").trim();
+    const rawRate = (row.querySelector(".divisa-tasa")?.value || "").trim();
+    const simbolo = (row.querySelector(".divisa-simbolo")?.value || "").trim();
+    if (!codigo && !nombre && !rawRate) continue;
+    const tasa = Number(rawRate);
+    if (validate && (!codigo || !Number.isFinite(tasa) || tasa <= 0)) {
+      throw new Error("Cada divisa extra requiere un código (ej. COP) y una tasa mayor que 0.");
+    }
+    result.push({
+      codigo,
+      nombre: nombre || codigo,
+      tasa_bs: Number.isFinite(tasa) && tasa > 0 ? Math.round(tasa * 10000) / 10000 : 0,
+      simbolo: simbolo || codigo
+    });
+  }
+  return result;
+}
+
 /* ==================== PORTAL CONFIGS & HISTORIA & TASA BS ==================== */
 async function loadPortalConfigsAdmin() {
   try {
@@ -985,6 +1178,13 @@ async function loadPortalConfigsAdmin() {
       if (document.getElementById("cfg-tasa-cambio")) {
         document.getElementById("cfg-tasa-cambio").value = tasaCambioBs === null ? "" : tasaCambioBs;
       }
+      const eurRate = Number(cfg.tasa_cambio_eur);
+      tasaCambioEur = Number.isFinite(eurRate) && eurRate > 0 ? eurRate : null;
+      if (document.getElementById("cfg-tasa-eur")) {
+        document.getElementById("cfg-tasa-eur").value = tasaCambioEur === null ? "" : tasaCambioEur;
+      }
+      adminExtraDivisas = Array.isArray(cfg.divisas) ? cfg.divisas : [];
+      renderAdminExtraCurrencies();
       if (document.getElementById("cfg-nombre-restaurante")) document.getElementById("cfg-nombre-restaurante").value = cfg.nombre_restaurante || "DONDE DAVID | FAST FOOD";
       if (document.getElementById("cfg-direccion-restaurante")) document.getElementById("cfg-direccion-restaurante").value = cfg.direccion_restaurante || "";
       if (document.getElementById("cfg-landing-titulo")) document.getElementById("cfg-landing-titulo").value = cfg.landing_titulo || "";
@@ -1020,20 +1220,79 @@ async function loadPortalConfigsAdmin() {
           ? `Origen: ${cfg.tasa_fuente || "no identificado"} · Actualizada: ${cfg.tasa_actualizada_at || "fecha no disponible"} · Estado: ${cfg.tasa_estado || "manual"}${cfg.tasa_respaldo === "true" ? " (respaldo)" : ""}`
           : "No hay una tasa válida. Consulta el feed o guarda un valor manual revisado.";
       }
+      const eurStatus = document.getElementById("cfg-tasa-eur-status");
+      if (eurStatus) {
+        eurStatus.textContent = cfg.tasa_cambio_eur
+          ? `Origen: ${cfg.tasa_eur_fuente || "no identificado"} · Actualizada: ${cfg.tasa_eur_actualizada_at || "fecha no disponible"}`
+          : "No hay tasa Euro guardada. Consulta o guarda un valor manual.";
+      }
     }
   } catch (err) {
     showToast(`No se pudo cargar la configuración: ${err.message}`, "danger");
   }
 }
 
+async function submitCurrencyRatesOnly() {
+  const tasaVal = document.getElementById("cfg-tasa-cambio")?.value.trim() || "";
+  const eurVal = document.getElementById("cfg-tasa-eur")?.value.trim() || "";
+  if (tasaVal && (!Number.isFinite(Number(tasaVal)) || Number(tasaVal) <= 0)) {
+    showToast("La tasa USD debe ser mayor que cero.", "warning");
+    return;
+  }
+  if (eurVal && (!Number.isFinite(Number(eurVal)) || Number(eurVal) <= 0)) {
+    showToast("La tasa EUR debe ser mayor que cero.", "warning");
+    return;
+  }
+  let extraDivisas = [];
+  try {
+    extraDivisas = collectExtraCurrenciesFromUI(true);
+  } catch (err) {
+    showToast(err.message, "warning");
+    return;
+  }
+  const items = [{ clave: "divisas_json", valor: JSON.stringify(extraDivisas) }];
+  if (tasaVal) items.push({ clave: "tasa_cambio_bs", valor: tasaVal });
+  if (eurVal) items.push({ clave: "tasa_cambio_eur", valor: eurVal });
+
+  try {
+    const response = await fetch("/api/v1/admin/configuraciones/lote", {
+      method: "POST",
+      headers: Auth.getHeaders(),
+      body: JSON.stringify({ configuraciones: items })
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || "No se pudieron guardar las divisas.");
+    }
+    showToast("💱 Tasas y divisas guardadas. Se notificó al equipo de Donde David.", "success");
+    await loadPortalConfigsAdmin();
+    loadProducts();
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
 async function submitSavePortalConfigs() {
   const tasaVal = document.getElementById("cfg-tasa-cambio").value.trim();
+  const eurVal = document.getElementById("cfg-tasa-eur")?.value.trim() || "";
   if (tasaVal && (!Number.isFinite(Number(tasaVal)) || Number(tasaVal) <= 0)) {
-    showToast("La tasa debe ser un número mayor que cero.", "warning");
+    showToast("La tasa USD debe ser un número mayor que cero.", "warning");
+    return;
+  }
+  if (eurVal && (!Number.isFinite(Number(eurVal)) || Number(eurVal) <= 0)) {
+    showToast("La tasa EUR debe ser un número mayor que cero.", "warning");
+    return;
+  }
+  let extraDivisas = [];
+  try {
+    extraDivisas = collectExtraCurrenciesFromUI(true);
+  } catch (err) {
+    showToast(err.message, "warning");
     return;
   }
 
   const items = [
+    { clave: "divisas_json", valor: JSON.stringify(extraDivisas) },
     { clave: "nombre_restaurante", valor: document.getElementById("cfg-nombre-restaurante").value.trim() },
     { clave: "direccion_restaurante", valor: document.getElementById("cfg-direccion-restaurante").value.trim() },
     { clave: "landing_titulo", valor: document.getElementById("cfg-landing-titulo").value.trim() },
@@ -1064,6 +1323,7 @@ async function submitSavePortalConfigs() {
     { clave: "google_maps_api_key", valor: document.getElementById("cfg-google-maps-api-key").value.trim() }
   ];
   if (tasaVal) items.unshift({ clave: "tasa_cambio_bs", valor: tasaVal });
+  if (eurVal) items.unshift({ clave: "tasa_cambio_eur", valor: eurVal });
 
   try {
     const response = await fetch("/api/v1/admin/configuraciones/lote", {
@@ -1077,9 +1337,9 @@ async function submitSavePortalConfigs() {
     }
     if (tasaVal) {
       tasaCambioBs = Number(tasaVal);
-      showToast(`Configuración guardada. Tasa manual: Bs. ${tasaCambioBs.toFixed(4)}/USD.`, "success");
+      showToast(`Configuración guardada y equipo notificado. Tasa USD: Bs. ${tasaCambioBs.toFixed(4)}`, "success");
     } else {
-      showToast("Configuración guardada sin cambiar la tasa de referencia.", "success");
+      showToast("Configuración guardada correctamente.", "success");
     }
     await loadPortalConfigsAdmin();
     loadProducts();
@@ -1090,7 +1350,7 @@ async function submitSavePortalConfigs() {
 
 async function refreshBcvRate() {
   const status = document.getElementById("cfg-tasa-status");
-  if (status) status.textContent = "Consultando proveedor de tasa oficial…";
+  if (status) status.textContent = "Consultando tasas oficiales USD y EUR…";
   try {
     const response = await fetch("/api/v1/admin/tasa-bcv/actualizar", {
       method: "POST",
@@ -1104,7 +1364,13 @@ async function refreshBcvRate() {
     tasaCambioBs = Number(data.tasa_cambio_bs);
     document.getElementById("cfg-tasa-cambio").value = tasaCambioBs.toFixed(4);
     if (status) status.textContent = `Origen: ${data.tasa_fuente} · Actualizada: ${data.tasa_actualizada_at}`;
-    showToast(`Tasa actualizada: Bs. ${tasaCambioBs.toFixed(4)}/USD`, "success");
+    if (data.tasa_cambio_eur && document.getElementById("cfg-tasa-eur")) {
+      tasaCambioEur = Number(data.tasa_cambio_eur);
+      document.getElementById("cfg-tasa-eur").value = tasaCambioEur.toFixed(4);
+      const eurStatus = document.getElementById("cfg-tasa-eur-status");
+      if (eurStatus) eurStatus.textContent = `Origen: ${data.tasa_eur_fuente || "DolarApi EUR"} · Actualizada: ${data.tasa_eur_actualizada_at || ""}`;
+    }
+    showToast(`Tasas actualizadas y notificadas al equipo: USD Bs. ${tasaCambioBs.toFixed(4)}${tasaCambioEur ? ` · EUR Bs. ${tasaCambioEur.toFixed(4)}` : ""}`, "success");
     loadProducts();
   } catch (err) {
     await loadPortalConfigsAdmin();

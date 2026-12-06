@@ -524,3 +524,165 @@
   border-color: var(--gold-accent);
   color: #000000;
 }
+
+.admin-30d-panel {
+  background: var(--toon-card);
+  border: 1px solid var(--toon-border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  margin-top: 1rem;
+}
+.admin-30d-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.admin-30d-header h3 {
+  margin: 0;
+  color: var(--gold-accent);
+  font-weight: 900;
+}
+.admin-30d-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.admin-30d-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.admin-30d-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 1rem;
+}
+.admin-30d-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--toon-border);
+  border-radius: 10px;
+  padding: 1rem;
+  overflow-x: auto;
+}
+.admin-30d-card h4 {
+  margin: 0 0 0.75rem;
+  color: var(--cyan-accent);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.admin-30d-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.84rem;
+}
+.admin-30d-table th,
+.admin-30d-table td {
+  padding: 0.5rem 0.45rem;
+  border-bottom: 1px solid var(--toon-border);
+}
+.admin-30d-table th {
+  color: var(--text-muted);
+  font-weight: 800;
+}
+.admin-currency-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.admin-currency-card {
+  background: rgba(255, 188, 13, 0.08);
+  border: 1px solid var(--gold-accent);
+  border-radius: 10px;
+  padding: 1rem;
+}
+.admin-currency-card.is-eur {
+  background: rgba(0, 245, 212, 0.07);
+  border-color: var(--cyan-accent);
+}
+.admin-currency-label {
+  display: block;
+  font-weight: 900;
+  color: var(--gold-accent);
+  font-size: 0.95rem;
+  margin-bottom: 0.45rem;
+}
+.admin-currency-card.is-eur .admin-currency-label {
+  color: var(--cyan-accent);
+}
+.admin-currency-input {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--gold-accent);
+}
+.admin-currency-card.is-eur .admin-currency-input {
+  color: var(--cyan-accent);
+}
+.admin-currency-status {
+  display: block;
+  color: var(--text-muted);
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+}
+.admin-divisas-panel {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--toon-border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.admin-divisas-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.admin-divisas-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.admin-divisa-row {
+  display: grid;
+  grid-template-columns: 95px 1fr 130px 80px auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+@media (max-width: 720px) {
+  .admin-divisa-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.admin-currency-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+}
+.admin-currency-actions > button {
+  flex: 1 1 240px;
+}
+.admin-promo-selectors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.admin-combo-badge {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  background: rgba(0, 245, 212, 0.18);
+  color: var(--cyan-accent);
+  border: 1px solid rgba(0, 245, 212, 0.45);
+}

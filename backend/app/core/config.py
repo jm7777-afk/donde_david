@@ -33,6 +33,15 @@ class Settings:
             "BCV_RATE_API_URL",
             "https://ve.dolarapi.com/v1/dolares/oficial"
         ).strip()
+        self.EUR_RATE_API_URL = os.getenv(
+            "EUR_RATE_API_URL",
+            "https://ve.dolarapi.com/v1/euros/oficial"
+        ).strip()
+        self.OCR_API_URL = os.getenv(
+            "OCR_API_URL",
+            "https://api.ocr.space/parse/image"
+        ).strip()
+        self.OCR_SPACE_API_KEY = os.getenv("OCR_SPACE_API_KEY", "").strip()
 
         if self.ENVIRONMENT == "production":
             if not configured_secret or len(configured_secret) < 32:

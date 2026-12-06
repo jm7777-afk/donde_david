@@ -2,16 +2,20 @@ import hashlib
 import json
 import logging
 import math
+import os
+import re
 import secrets
 import hmac
+import uuid
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status, Query
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, Response, UploadFile, status, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.core.rate_limit import limiter
 from backend.app.core.security import get_current_user_optional, get_current_user
-from backend.app.services.exchange_rate import get_bcv_rate
+from backend.app.services.exchange_rate import get_bcv_rate, get_eur_rate, get_extra_currencies
+from backend.app.services.ocr_service import extract_pago_movil_ocr
 from backend.app.models.categoria import Categoria
 from backend.app.models.producto import Producto
 from backend.app.models.pedido import Pedido
@@ -60,7 +64,7 @@ router = APIRouter(prefix="/cliente", tags=["Cliente QR / App"])
 logger = logging.getLogger(__name__)
 
 @router.get("/configuraciones-publicas")
-def get_configuraciones_publicas(db: Session = Depends(get_db)):
+async def get_configuraciones_publicas(db: Session = Depends(get_db)):
     configs = db.query(Configuracion).all()
     res = {c.clave: c.valor for c in configs}
     rate_status = get_bcv_rate(db)
@@ -70,6 +74,29 @@ def get_configuraciones_publicas(db: Session = Depends(get_db)):
     res["tasa_actualizada_at"] = rate_status["tasa_actualizada_at"] or ""
     res["tasa_estado"] = rate_status["tasa_estado"]
     res["tasa_respaldo"] = str(rate_status["tasa_respaldo"]).lower()
+
+    eur_status = get_eur_rate(db)
+    if eur_status["tasa_cambio_eur"] is not None:
+        res["tasa_cambio_eur"] = str(eur_status["tasa_cambio_eur"])
+    res["tasa_eur_fuente"] = eur_status["tasa_eur_fuente"] or ""
+    res["tasa_eur_actualizada_at"] = eur_status["tasa_eur_actualizada_at"] or ""
+    res["divisas"] = get_extra_currencies(db)
+
+    if rate_status.get("changed") or eur_status.get("changed"):
+        await ws_manager.broadcast(
+            "TASA_ACTUALIZADA",
+            {
+                "tasa_cambio_bs": rate_status["tasa_cambio_bs"],
+                "tasa_cambio_eur": eur_status["tasa_cambio_eur"],
+                "divisas": res["divisas"],
+                "origen": "automatica",
+                "mensaje": (
+                    f"💱 Tasa actualizada automáticamente: "
+                    f"USD {rate_status['tasa_cambio_bs'] or '—'} Bs | "
+                    f"EUR {eur_status['tasa_cambio_eur'] or '—'} Bs"
+                ),
+            },
+        )
     
     # Public brand and footer copy are configurable from the admin portal.
     public_defaults = {
@@ -177,6 +204,8 @@ def get_promociones(db: Session = Depends(get_db)):
             "descripcion": promo.descripcion,
             "descuento_pct": float(promo.descuento_pct or 0.0),
             "precio_global": float(promo.precio_global) if promo.precio_global is not None else None,
+            "tipo_promocion": promo.tipo_promocion or "promo",
+            "cantidad_productos": promo.cantidad_productos,
             "codigo_cupon": promo.codigo_cupon,
             "banner_url": promo.banner_url,
             "activo": bool(promo.activo),
@@ -359,6 +388,56 @@ def get_productos(categoria_id: Optional[int] = None, search: Optional[str] = No
         query = query.filter(Producto.nombre.ilike(f"%{search}%"))
     return query.all()
 
+MAX_PAYMENT_SCREENSHOT_BYTES = 5 * 1024 * 1024
+
+
+@router.post("/pago-movil/captura")
+@limiter.limit("20/hour")
+async def upload_pago_movil_captura(
+    request: Request,
+    response: Response,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    extension = os.path.splitext(file.filename or "")[1].lower()
+    supported_images = {
+        ".jpg": ("image/jpeg", {"image/jpeg", "image/jpg", "image/pjpeg", "application/octet-stream", ""}, lambda content: content.startswith(b"\xff\xd8\xff")),
+        ".jpeg": ("image/jpeg", {"image/jpeg", "image/jpg", "image/pjpeg", "application/octet-stream", ""}, lambda content: content.startswith(b"\xff\xd8\xff")),
+        ".png": ("image/png", {"image/png", "image/x-png", "application/octet-stream", ""}, lambda content: content.startswith(b"\x89PNG\r\n\x1a\n")),
+        ".webp": ("image/webp", {"image/webp", "application/octet-stream", ""}, lambda content: content.startswith(b"RIFF") and content[8:12] == b"WEBP"),
+    }
+    file_type = supported_images.get(extension)
+    raw_mime = (file.content_type or "").split(";")[0].strip().lower()
+    if not file_type or raw_mime not in file_type[1]:
+        raise HTTPException(status_code=415, detail="Solo se permiten capturas en imagen (JPG, PNG o WEBP).")
+
+    content = await file.read(MAX_PAYMENT_SCREENSHOT_BYTES + 1)
+    if len(content) > MAX_PAYMENT_SCREENSHOT_BYTES:
+        raise HTTPException(status_code=413, detail="La captura supera el límite de 5 MB.")
+    if not content or not file_type[2](content):
+        raise HTTPException(status_code=415, detail="El archivo no corresponde a una imagen válida.")
+
+    media_id = uuid.uuid4().hex
+    clean_filename = os.path.basename(file.filename or f"pago_movil_{media_id}{extension}")[:250]
+    media_record = ArchivoMedia(
+        id=media_id,
+        nombre_archivo=clean_filename,
+        content_type=file_type[0],
+        tamano_bytes=len(content),
+        contenido=content,
+    )
+    db.add(media_record)
+    db.commit()
+
+    ocr_data = await extract_pago_movil_ocr(content, clean_filename, file_type[0])
+    return {
+        "url": f"/api/v1/cliente/media/{media_id}",
+        "media_id": media_id,
+        "content_type": file_type[0],
+        "ocr": ocr_data,
+    }
+
+
 @router.post("/pedidos", response_model=PedidoCreadoOut, status_code=status.HTTP_201_CREATED)
 @limiter.limit("20/hour")
 async def crear_pedido(
@@ -386,9 +465,45 @@ async def crear_pedido(
     moneda_pago = pedido_in.moneda_pago or "USD"
     if not deferred_payment and metodo_pago not in {"Pago Móvil", "Efectivo", "Punto de Venta"}:
         raise HTTPException(status_code=422, detail="Método de pago no admitido.")
+    mobile_pay_ocr_str: Optional[str] = None
+    cleaned_banco_origen: Optional[str] = None
+    cleaned_captura_url: Optional[str] = None
+    cleaned_ref: Optional[str] = None
     if not deferred_payment and metodo_pago == "Pago Móvil":
-        if moneda_pago != "VES" or not pedido_in.referencia_pago or not pedido_in.referencia_pago.strip():
-            raise HTTPException(status_code=422, detail="Pago Móvil requiere moneda Bs. y una referencia de pago.")
+        cleaned_ref = (pedido_in.referencia_pago or "").strip()
+        cleaned_banco_origen = (pedido_in.banco_origen or "").strip()
+        cleaned_captura_url = (pedido_in.captura_pago_url or "").strip()
+        if moneda_pago != "VES":
+            raise HTTPException(status_code=422, detail="Pago Móvil requiere moneda Bs. (VES).")
+        if len(cleaned_banco_origen) < 2:
+            raise HTTPException(status_code=422, detail="Debes indicar el banco origen de tu Pago Móvil.")
+        if not re.fullmatch(r"\d{4}", cleaned_ref):
+            raise HTTPException(
+                status_code=422,
+                detail="Ingresa exactamente los últimos 4 dígitos numéricos de la referencia.",
+            )
+        if not cleaned_captura_url or not (
+            cleaned_captura_url.startswith("/api/v1/cliente/media/") or cleaned_captura_url.startswith("https://")
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="Debes adjuntar la captura de pantalla del Pago Móvil.",
+            )
+        existing_ref = (
+            db.query(Pedido.id)
+            .filter(
+                Pedido.metodo_pago == "Pago Móvil",
+                Pedido.referencia_pago == cleaned_ref,
+                Pedido.estado != "CANCELADO",
+                Pedido.estado_pago != "RECHAZADO",
+            )
+            .first()
+        )
+        if existing_ref:
+            raise HTTPException(
+                status_code=409,
+                detail=f"La referencia {cleaned_ref} ya fue registrada anteriormente en un Pago Móvil.",
+            )
         required_bank_config = db.query(Configuracion).filter(
             Configuracion.clave.in_([
                 "pago_movil_banco",
@@ -399,8 +514,30 @@ async def crear_pedido(
         ).all()
         if len(required_bank_config) != 4 or any(not item.valor.strip() for item in required_bank_config):
             raise HTTPException(status_code=409, detail="El restaurante todavía no configuró los datos de Pago Móvil.")
-    elif not deferred_payment and pedido_in.referencia_pago:
-        raise HTTPException(status_code=422, detail="La referencia solo aplica a Pago Móvil.")
+
+        ocr_payload: Optional[dict] = None
+        if pedido_in.pago_movil_ocr_json:
+            try:
+                parsed_ocr = json.loads(pedido_in.pago_movil_ocr_json)
+                if isinstance(parsed_ocr, dict):
+                    ocr_payload = parsed_ocr
+            except json.JSONDecodeError:
+                ocr_payload = None
+        if ocr_payload is None and cleaned_captura_url.startswith("/api/v1/cliente/media/"):
+            media_id = cleaned_captura_url.rsplit("/", 1)[-1].split("?")[0]
+            media_row = db.query(ArchivoMedia).filter(ArchivoMedia.id == media_id).first()
+            if media_row:
+                ocr_payload = await extract_pago_movil_ocr(
+                    bytes(media_row.contenido),
+                    media_row.nombre_archivo,
+                    media_row.content_type,
+                )
+        if isinstance(ocr_payload, dict):
+            ocr_ref = str(ocr_payload.get("referencia_4_digitos") or "").strip()
+            ocr_payload["coincidencia_referencia"] = bool(ocr_ref and ocr_ref == cleaned_ref)
+            mobile_pay_ocr_str = json.dumps(ocr_payload, ensure_ascii=False)
+    elif not deferred_payment and (pedido_in.referencia_pago or pedido_in.banco_origen or pedido_in.captura_pago_url):
+        raise HTTPException(status_code=422, detail="Los datos de Pago Móvil solo aplican al seleccionar Pago Móvil.")
 
     rate_status = get_bcv_rate(db) if moneda_pago == "VES" and not deferred_payment else None
     if not deferred_payment and moneda_pago == "VES" and rate_status["tasa_cambio_bs"] is None:
@@ -465,7 +602,10 @@ async def crear_pedido(
         moneda_pago=moneda_pago,
         monto_pago=None if deferred_payment else (round(total_final * rate_snapshot, 2) if moneda_pago == "VES" else total_final),
         tasa_cambio_pago=rate_snapshot,
-        referencia_pago=pedido_in.referencia_pago.strip() if pedido_in.referencia_pago else None,
+        referencia_pago=cleaned_ref,
+        banco_origen=cleaned_banco_origen,
+        captura_pago_url=cleaned_captura_url,
+        pago_movil_ocr_json=mobile_pay_ocr_str,
         estado_delivery="PENDIENTE" if pedido_in.tipo == "delivery" else None,
         observaciones=pedido_in.observaciones,
         nombre_cliente_delivery=pedido_in.nombre_cliente_delivery or (current_user.nombre if current_user else "Cliente Local"),

@@ -295,20 +295,25 @@ def apply_promo_bundles_pricing(
                 detail=f"La promoción '{promo.titulo}' no está vigente en este horario o día.",
             )
         promo_products = [prod for prod in (promo.productos or []) if prod.activo and prod.disponible]
-        if not promo_products or len(promo_products) != len(promo.productos or []):
+        all_linked_count = len(promo.productos or [])
+        pick_count = getattr(promo, "cantidad_productos", None)
+        use_subset_selector = bool(pick_count and 0 < int(pick_count) < all_linked_count)
+        if (
+            not promo_products
+            or (not use_subset_selector and len(promo_products) != all_linked_count)
+            or (use_subset_selector and len(promo_products) < int(pick_count))
+        ):
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=f"La promoción '{promo.titulo}' no tiene todos sus productos disponibles.",
             )
 
-        matched_indices: list[int] = []
-        for prod in promo_products:
-            remaining_needed = int(bundle.cantidad)
+        def _take_matching_row(target_ids: set[int], remaining_needed: int) -> int:
             for idx in range(len(detalles_db)):
                 if remaining_needed <= 0:
                     break
                 row = detalles_db[idx]
-                if bundled_flags[idx] or row.producto_id != prod.id:
+                if bundled_flags[idx] or row.producto_id not in target_ids:
                     continue
                 row_qty = int(row.cantidad or 0)
                 if row_qty <= 0:
@@ -338,12 +343,25 @@ def apply_promo_bundles_pricing(
                 setattr(row, "_is_global_bundle", True)
                 matched_indices.append(idx)
                 remaining_needed -= take
+            return remaining_needed
 
-            if remaining_needed > 0:
+        matched_indices: list[int] = []
+        if use_subset_selector:
+            promo_id_set = {prod.id for prod in promo_products}
+            remaining = _take_matching_row(promo_id_set, int(pick_count) * int(bundle.cantidad))
+            if remaining > 0:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    detail=f"La promoción '{promo.titulo}' requiere todos los productos seleccionados en la cantidad solicitada.",
+                    detail=f"La promoción '{promo.titulo}' requiere seleccionar {int(pick_count)} productos participantes.",
                 )
+        else:
+            for prod in promo_products:
+                remaining = _take_matching_row({prod.id}, int(bundle.cantidad))
+                if remaining > 0:
+                    raise HTTPException(
+                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                        detail=f"La promoción '{promo.titulo}' requiere todos los productos seleccionados en la cantidad solicitada.",
+                    )
 
         target_global = round(float(promo.precio_global) * int(bundle.cantidad), 2)
         base_amounts = [

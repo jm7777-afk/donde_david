@@ -20,6 +20,8 @@ class Promocion(Base):
     descripcion = Column(String(255), nullable=True)
     descuento_pct = Column(Float, default=0.0) # e.g. 20% off
     precio_global = Column(Numeric(12, 2), nullable=True)
+    tipo_promocion = Column(String(30), nullable=False, default="promo", server_default="promo")
+    cantidad_productos = Column(Integer, nullable=True)
     codigo_cupon = Column(String(50), nullable=True, unique=True)
     banner_url = Column(String(500), nullable=True)
     activo = Column(Boolean, default=True)

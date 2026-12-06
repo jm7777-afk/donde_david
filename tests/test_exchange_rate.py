@@ -60,3 +60,23 @@ def test_provider_failure_returns_last_saved_rate(rate_db, monkeypatch):
     assert result["tasa_cambio_bs"] == 140.25
     assert result["tasa_estado"] == "respaldo"
     assert result["tasa_respaldo"] is True
+
+
+def test_eur_rate_and_extra_currencies(rate_db, monkeypatch):
+    updated = datetime.now(timezone.utc)
+    monkeypatch.setattr(exchange_rate, "_parse_eur_provider_rate", lambda: (162.80, updated))
+
+    eur_res = exchange_rate.get_eur_rate(rate_db)
+    assert eur_res["tasa_cambio_eur"] == 162.80
+    assert eur_res["tasa_estado"] == "actualizada"
+    assert eur_res["changed"] is True
+
+    rate_db.add(Configuracion(
+        clave="divisas_json",
+        valor='[{"codigo":"COP","nombre":"Peso Colombiano","tasa_bs":0.02,"simbolo":"COL$"}]',
+    ))
+    rate_db.commit()
+    extras = exchange_rate.get_extra_currencies(rate_db)
+    assert len(extras) == 1
+    assert extras[0]["codigo"] == "COP"
+    assert extras[0]["tasa_bs"] == 0.02

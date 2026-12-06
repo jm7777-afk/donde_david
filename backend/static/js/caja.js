@@ -76,7 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   new WSClient((event, data) => {
-    if (event === "CONFIGURACION_ACTUALIZADA") {
+    if (event === "CONFIGURACION_ACTUALIZADA" || event === "TASA_ACTUALIZADA") {
       loadPosConfig().then(() => renderPosTicket()).catch(() => {});
     }
     if (event === "NUEVO_PEDIDO" || event === "PEDIDO_PENDIENTE_COBRO" || event === "PAGO_MOVIL_PENDIENTE"
@@ -123,30 +123,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-async function togglePosIva() {
-  const btn = document.getElementById("pos-iva-toggle-btn");
-  const nextVal = btn?.dataset?.nextIva || (posTaxRate > 0 ? "false" : "true");
-  if (btn) btn.disabled = true;
-  try {
-    const res = await fetch("/api/v1/admin/configuraciones", {
-      method: "POST",
-      headers: Auth.getHeaders(),
-      body: JSON.stringify({ clave: "iva_activo", valor: nextVal })
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || "No se pudo cambiar el estado del IVA.");
-    }
-    await loadPosConfig();
-    renderPosTicket();
-    showToast(nextVal === "true" ? "🧾 IVA habilitado en Caja POS." : "🧾 IVA deshabilitado en Caja POS.", "success");
-  } catch (err) {
-    showToast(err.message, "danger");
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
 async function loadPosConfig() {
   const res = await fetch("/api/v1/cliente/configuraciones-publicas");
   if (!res.ok) throw new Error("No se pudo consultar la configuración pública.");
@@ -159,18 +135,7 @@ async function loadPosConfig() {
   if (posTaxLabel) posTaxLabel.textContent = ivaActivo ? `IVA (${posTaxRate}%):` : "IVA (0% · Exento):";
   const ivaBadge = document.getElementById("pos-iva-status-badge");
   if (ivaBadge) {
-    ivaBadge.textContent = ivaActivo ? `🧾 IVA: ${posTaxRate}% Activo` : "🧾 IVA: Deshabilitado (0%)";
-  }
-  const ivaToggleBtn = document.getElementById("pos-iva-toggle-btn");
-  const currentRole = String(Auth.getUser()?.rol || "").toLowerCase();
-  if (ivaToggleBtn) {
-    if (["admin", "supervisor"].includes(currentRole)) {
-      ivaToggleBtn.classList.remove("u-display-none");
-      ivaToggleBtn.textContent = ivaActivo ? "Deshabilitar IVA" : "Habilitar IVA";
-      ivaToggleBtn.dataset.nextIva = ivaActivo ? "false" : "true";
-    } else {
-      ivaToggleBtn.classList.add("u-display-none");
-    }
+    ivaBadge.textContent = ivaActivo ? `🧾 IVA: ${posTaxRate}% Activo (Admin)` : "🧾 IVA: Exento 0% (Admin)";
   }
   posDeliveryFee = Number.isFinite(Number(cfg.costo_delivery)) ? Number(cfg.costo_delivery) : 5;
   posPackageFee = Number.isFinite(Number(cfg.costo_empaque)) ? Number(cfg.costo_empaque) : 3;
@@ -400,6 +365,29 @@ function renderAppPaymentsQueue() {
   }
 
   container.innerHTML = validationOrders.map(o => {
+    let ocr = {};
+    if (o.pago_movil_ocr_json) {
+      try {
+        ocr = typeof o.pago_movil_ocr_json === "string"
+          ? JSON.parse(o.pago_movil_ocr_json)
+          : o.pago_movil_ocr_json;
+      } catch (_err) {
+        ocr = {};
+      }
+    }
+    const safeUrl = o.captura_pago_url && (String(o.captura_pago_url).startsWith("/") || String(o.captura_pago_url).startsWith("http"))
+      ? escapeCajaHtml(o.captura_pago_url)
+      : "";
+    const ocrMatch = ocr.coincidencia_referencia === true;
+    const hasOcrRef = Boolean(ocr.referencia_4_digitos);
+    const ocrStatusBadge = ocr.estado_ocr === "ok"
+      ? (ocrMatch
+        ? `<span class="pm-ocr-badge-match">✅ Ref OCR coincide</span>`
+        : hasOcrRef
+          ? `<span class="pm-ocr-badge-warn">⚠️ Ref OCR distinta (${escapeCajaHtml(ocr.referencia_4_digitos)})</span>`
+          : `<span class="pm-ocr-badge-warn">🔎 OCR sin ref. clara</span>`)
+      : `<span class="pm-ocr-badge-warn">📝 Revisión visual</span>`;
+
     return `
       <div class="card fade-in" style="background: var(--toon-card); border: 2px solid var(--cyan-accent); border-radius: var(--radius-md); padding: 1.25rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
@@ -411,11 +399,33 @@ function renderAppPaymentsQueue() {
 
         <p style="font-size: 0.9rem; color: #fff; margin-bottom: 0.3rem;"><strong>Cliente:</strong> ${escapeCajaHtml(o.nombre_cliente_delivery || o.nombre_factura || o.numero_mesa || 'Cliente')}</p>
         ${o.direccion_delivery ? `<p style="font-size: 0.85rem; color: var(--cyan-accent); margin-bottom: 0.4rem;">📍 ${escapeCajaHtml(o.direccion_delivery)}</p>` : ''}
-        
-        <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--toon-border); border-radius: 10px; padding: 0.65rem; margin-bottom: 0.85rem;">
-          <div>Referencia: <strong>${escapeCajaHtml(o.referencia_pago || "Sin referencia")}</strong></div>
-          <div>Total base: $${Number(o.total).toFixed(2)} · Tasa aplicada: Bs. ${Number(o.tasa_cambio_pago || 0).toFixed(4)}/USD</div>
+
+        <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--toon-border); border-radius: 10px; padding: 0.65rem; margin-bottom: 0.75rem;">
+          <div>🏦 Banco origen: <strong>${escapeCajaHtml(o.banco_origen || "No indicado")}</strong></div>
+          <div>🔢 Últimos 4 dígitos ref: <strong>${escapeCajaHtml(o.referencia_pago || "Sin referencia")}</strong></div>
+          <div>💵 Total base: $${Number(o.total).toFixed(2)} · Tasa aplicada: Bs. ${Number(o.tasa_cambio_pago || 0).toFixed(4)}/USD</div>
         </div>
+
+        <div class="pm-ocr-box">
+          <div class="pm-ocr-header">
+            <span>🤖 Lectura OCR del comprobante</span>
+            ${ocrStatusBadge}
+          </div>
+          ${ocr.banco_detectado ? `<div>Banco detectado: <strong>${escapeCajaHtml(ocr.banco_detectado)}</strong></div>` : ""}
+          ${ocr.referencia_4_digitos ? `<div>Últimos 4 dígitos OCR: <strong>${escapeCajaHtml(ocr.referencia_4_digitos)}</strong></div>` : ""}
+          ${ocr.monto_detectado ? `<div>Monto detectado: <strong>${escapeCajaHtml(ocr.monto_detectado)}</strong></div>` : ""}
+          ${ocr.telefono_detectado ? `<div>Teléfono detectado: <strong>${escapeCajaHtml(ocr.telefono_detectado)}</strong></div>` : ""}
+          ${ocr.mensaje && ocr.estado_ocr !== "ok" ? `<div>${escapeCajaHtml(ocr.mensaje)}</div>` : ""}
+          ${ocr.texto_crudo ? `<div class="pm-ocr-raw">${escapeCajaHtml(ocr.texto_crudo)}</div>` : ""}
+        </div>
+
+        ${safeUrl ? `
+          <div class="pm-screenshot-box">
+            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" title="Abrir captura completa">
+              <img src="${safeUrl}" alt="Captura Pago Móvil #${o.id}" class="pm-screenshot-thumb" loading="lazy">
+            </a>
+          </div>
+        ` : `<p style="font-size: 0.8rem; color: #f87171; margin-bottom: 0.75rem;">⚠️ Sin captura adjunta.</p>`}
 
         <div style="display:flex; gap:.5rem">
           <button class="btn btn-cta" style="flex:1" onclick="confirmMobilePayment(${o.id}, true)">✓ Confirmar pago</button>

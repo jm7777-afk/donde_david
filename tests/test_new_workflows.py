@@ -403,6 +403,17 @@ def test_mobile_payment_requires_manual_validation_and_retry_is_safe(client, mon
     assert settings.status_code == 200, settings.text
     categories = client.get("/api/v1/admin/categorias", headers=admin_headers).json()
     suffix = uuid4().hex[:12]
+    pm_ref_4 = f"{int(uuid4().hex[:4], 16) % 9000 + 1000}"
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\rIDATx\x9cc````\x00\x00\x00\x05\x00\x01"
+        b"\xa5\xf6E@\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    cap_resp = client.post(
+        "/api/v1/cliente/pago-movil/captura",
+        files={"file": ("pm.png", png_bytes, "image/png")},
+    )
+    assert cap_resp.status_code == 200, cap_resp.text
     product = client.post("/api/v1/admin/productos", headers=admin_headers, json={
         "nombre": f"Pago móvil QA {suffix}",
         "categoria_id": categories[0]["id"],
@@ -415,7 +426,9 @@ def test_mobile_payment_requires_manual_validation_and_retry_is_safe(client, mon
         "tipo": "llevar",
         "metodo_pago": "Pago Móvil",
         "moneda_pago": "VES",
-        "referencia_pago": f"REF-{suffix}",
+        "banco_origen": "0134 - Banesco",
+        "referencia_pago": pm_ref_4,
+        "captura_pago_url": cap_resp.json()["url"],
         "detalles": [{"producto_id": product.json()["id"], "cantidad": 1}],
     })
     assert created.status_code == 201, created.text

@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Donde David - Panel de Administración General</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=6.5">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.5">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/global.css?v=6.6">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.6">
+  <link rel="stylesheet" href="/static/css/index.css?v=6.6">
   
   <!-- Driver.js CSS para Onboarding Tour Interactivo -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
 
-  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.5">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.5">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.5">
+  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=6.6">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.6">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=6.6">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -221,6 +221,67 @@
         </div>
         <div id="admin-profitability-list"></div>
       </section>
+
+      <section id="admin-30d-report-panel" class="admin-30d-panel">
+        <div class="admin-30d-header">
+          <div>
+            <h3>📊 Productos Más Vendidos &amp; Movimiento</h3>
+            <small class="u-color-token-text-muted">Rendimiento de productos vendidos y movimientos recientes de inventario.</small>
+          </div>
+          <div class="admin-30d-actions">
+            <select id="report-30d-days" class="form-control" aria-label="Período del reporte" onchange="loadTop30DaysReport()">
+              <option value="30" selected>Últimos 30 días</option>
+              <option value="15">Últimos 15 días</option>
+              <option value="7">Últimos 7 días</option>
+              <option value="90">Últimos 90 días</option>
+            </select>
+            <button type="button" class="btn btn-outline" onclick="exportTop30DaysReport('csv')">📥 Exportar CSV</button>
+            <button type="button" class="btn btn-outline" onclick="exportTop30DaysReport('excel')">📊 Exportar Excel</button>
+          </div>
+        </div>
+        <div class="admin-30d-summary">
+          <span id="top-30d-summary-units" class="badge">📦 0 unidades vendidas</span>
+          <span id="top-30d-summary-revenue" class="badge">💵 $0.00 USD generados</span>
+        </div>
+        <div class="admin-30d-grid">
+          <div class="admin-30d-card">
+            <h4>🏆 Top Productos Más Vendidos</h4>
+            <table class="admin-30d-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Producto</th>
+                  <th>Unidades</th>
+                  <th>Pedidos</th>
+                  <th>Ingresos</th>
+                  <th>Stock</th>
+                </tr>
+              </thead>
+              <tbody id="top-30d-products-tbody">
+                <tr><td colspan="6">Cargando reporte...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="admin-30d-card">
+            <h4>🔄 Movimientos de Productos e Inventario</h4>
+            <table class="admin-30d-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Tipo</th>
+                  <th>Ítem</th>
+                  <th>Cambio</th>
+                  <th>Nuevo</th>
+                  <th>Motivo</th>
+                </tr>
+              </thead>
+              <tbody id="top-30d-movements-tbody">
+                <tr><td colspan="6">Cargando movimientos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- TAB 2: PRODUCTOS Y EDICION DE INGREDIENTES -->
@@ -313,12 +374,34 @@
       <h2>🌐 TASA DE CAMBIO DE REFERENCIA Y CONFIGURACIÓN DEL PORTAL</h2>
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-clamp-1rem-3vw-1-5rem u-margin-top-1rem u-max-width-1100px">
         
-        <div class="form-group u-background-rgba-255-188-13-0-1 u-border-1px-solid-token-gold-accent u-padding-1rem u-border-radius-10px u-margin-bottom-1-25rem">
-          <label class="u-font-weight-900 u-color-token-gold-accent u-font-size-1rem">💵 TASA DE CAMBIO (1 USD = Bs.)</label>
-          <input type="number" step="0.0001" id="cfg-tasa-cambio" class="form-control u-font-size-1-3rem u-font-weight-900 u-color-token-gold-accent" placeholder="Sin tasa guardada">
-          <small id="cfg-tasa-status" role="status" class="u-color-token-text-muted u-margin-top-0-3rem u-display-block">Consulta externa con caché; puedes guardar manualmente si el proveedor no responde.</small>
+        <div class="admin-currency-grid">
+          <div class="admin-currency-card">
+            <label for="cfg-tasa-cambio" class="admin-currency-label">💵 TASA USD (1 USD = Bs.)</label>
+            <input type="number" step="0.0001" id="cfg-tasa-cambio" class="form-control admin-currency-input" placeholder="Sin tasa guardada">
+            <small id="cfg-tasa-status" role="status" class="admin-currency-status">Consulta externa con caché; puedes guardar manualmente si el proveedor no responde.</small>
+          </div>
+          <div class="admin-currency-card is-eur">
+            <label for="cfg-tasa-eur" class="admin-currency-label">💶 TASA EURO (1 EUR = Bs.)</label>
+            <input type="number" step="0.0001" id="cfg-tasa-eur" class="form-control admin-currency-input" placeholder="Sin tasa EUR guardada">
+            <small id="cfg-tasa-eur-status" role="status" class="admin-currency-status">Tasa Euro oficial o manual. Se mantiene hasta actualizarse.</small>
+          </div>
         </div>
-        <button class="btn btn-outline u-width-100 u-margin-0-0-1rem" type="button" onclick="refreshBcvRate()">🔄 Consultar tasa BCV ahora</button>
+
+        <div class="admin-divisas-panel">
+          <div class="admin-divisas-header">
+            <div>
+              <strong>🌐 Otras Divisas Configuradas</strong>
+              <small class="admin-currency-status">Agrega divisas adicionales (COP, GBP, BRL, etc.) y su tasa en Bs.</small>
+            </div>
+            <button type="button" class="btn btn-outline" onclick="addExtraCurrencyRow()">➕ Agregar divisa</button>
+          </div>
+          <div id="admin-divisas-list" class="admin-divisas-list"></div>
+        </div>
+
+        <div class="admin-currency-actions">
+          <button class="btn btn-outline" type="button" onclick="refreshBcvRate()">🔄 Consultar USD y EUR ahora</button>
+          <button class="btn-gold" type="button" onclick="submitCurrencyRatesOnly()">📢 Guardar tasas y notificar al equipo</button>
+        </div>
 
         <h3>🏷️ Identidad y portada pública</h3>
         <p class="u-color-token-text-muted u-font-size-0p88rem">Estos textos se muestran en el encabezado, la portada y el pie de página del sitio público. Usa el nombre comercial correcto y guarda los cambios para verlos publicados.</p>
@@ -906,12 +989,35 @@
       <h3 id="promo-modal-title" class="u-color-token-gold-accent u-margin-top-0">🔥 NUEVA PROMOCIÓN</h3>
       <div class="form-group"><label>Título Promocional</label><input type="text" id="promo-titulo" class="form-control" maxlength="150" placeholder="Ej. COMBO EXPLOSIVO TOON" required></div>
       <div class="form-group"><label>Descripción</label><input type="text" id="promo-desc" class="form-control" maxlength="255" placeholder="2 Hamburguesas + Papas + 2 Refrescos"></div>
+      <div class="admin-promo-selectors">
+        <div class="form-group">
+          <label for="promo-tipo">Tipo de Oferta</label>
+          <select id="promo-tipo" class="form-control" onchange="onPromoTypeOrCountChange()">
+            <option value="promo">🏷️ Promoción / Descuento</option>
+            <option value="combo">🍔 Combo de Productos (sin precios individuales)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="promo-cantidad-productos">Cantidad de productos en la promo</label>
+          <select id="promo-cantidad-productos" class="form-control" onchange="updatePromoPriceSummary()">
+            <option value="">Todos los productos marcados</option>
+            <option value="1">1 producto</option>
+            <option value="2">2 productos</option>
+            <option value="3">3 productos</option>
+            <option value="4">4 productos</option>
+            <option value="5">5 productos</option>
+            <option value="6">6 productos</option>
+            <option value="8">8 productos</option>
+            <option value="10">10 productos</option>
+          </select>
+        </div>
+      </div>
       <div class="form-group">
-        <label for="promo-precio-global">Precio Global del Combo / Grupo (USD)</label>
-        <input type="number" id="promo-precio-global" class="form-control" step="0.01" min="0" placeholder="Ej. 15.00 (Opcional: cubre todos los productos seleccionados)">
+        <label id="promo-precio-global-label" for="promo-precio-global">Precio Global del Combo / Grupo (USD)</label>
+        <input type="number" id="promo-precio-global" class="form-control" step="0.01" min="0" placeholder="Ej. 15.00 (Precio único del combo)">
         <small id="promo-regular-sum-hint" class="u-color-token-cyan-accent u-font-weight-800"></small>
       </div>
-      <div class="form-group"><label>Porcentaje Descuento (%) <small>(Opcional / Referencial)</small></label><input type="number" id="promo-pct" class="form-control" value="20"></div>
+      <div class="form-group" id="promo-pct-group"><label>Porcentaje Descuento (%) <small>(Opcional / Referencial)</small></label><input type="number" id="promo-pct" class="form-control" value="20"></div>
       <div class="form-group"><label>Código Cupon</label><input type="text" id="promo-codigo" class="form-control" value="COMBO20"></div>
       <div class="form-group"><label>Días vigentes (opcional, ej. L,M,X,J,V)</label><input type="text" id="promo-dias-semana" class="form-control" maxlength="40" placeholder="Todos los días si está vacío"></div>
       <div class="u-display-flex u-gap-1rem">
@@ -1155,10 +1261,10 @@
 
   <!-- Driver.js Library script -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
-  <script src="/static/js/auth.js?v=6.5"></script>
-  <script src="/static/js/appShell.js?v=6.5"></script>
-  <script src="/static/js/websocket.js?v=6.5"></script>
-  <script src="/static/js/admin-toon.js?v=6.5"></script>
+  <script src="/static/js/auth.js?v=6.6"></script>
+  <script src="/static/js/appShell.js?v=6.6"></script>
+  <script src="/static/js/websocket.js?v=6.6"></script>
+  <script src="/static/js/admin-toon.js?v=6.6"></script>
 
   <!-- Script para Autodisparo del Tour Interactivo Driver.js -->
   <script>

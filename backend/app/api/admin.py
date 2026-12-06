@@ -37,7 +37,7 @@ from backend.app.models.publicacion import Publicacion
 from backend.app.models.movimiento_inventario import MovimientoInventario
 from backend.app.models.movimiento_caja import MovimientoCaja
 from backend.app.schemas.schemas import RecetaUpdateRequest
-from backend.app.services.exchange_rate import get_bcv_rate
+from backend.app.services.exchange_rate import get_bcv_rate, get_eur_rate, get_extra_currencies
 from backend.app.services.audit_service import record_audit
 from backend.app.websockets.manager import ws_manager
 
@@ -129,6 +129,8 @@ class PromocionCreateAdmin(BaseModel):
     descripcion: Optional[str] = None
     descuento_pct: Optional[float] = Field(default=0.0, ge=0, le=100, allow_inf_nan=False)
     precio_global: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)
+    tipo_promocion: Literal["promo", "combo"] = "promo"
+    cantidad_productos: Optional[int] = Field(default=None, ge=1, le=50)
     codigo_cupon: Optional[str] = None
     banner_url: Optional[str] = None
     activo: Optional[bool] = True
@@ -265,6 +267,7 @@ def validate_configuracion(data: ConfiguracionUpdate) -> None:
         "costo_empaque": (0.0, None),
         "tiempo_delivery_estimado_minutos": (1.0, 240.0),
         "tasa_cambio_bs": (0.000001, 999999.0),
+        "tasa_cambio_eur": (0.000001, 999999.0),
     }
     if data.clave in numeric_limits:
         try:
@@ -275,6 +278,23 @@ def validate_configuracion(data: ConfiguracionUpdate) -> None:
         if not math.isfinite(numeric_value) or numeric_value < minimum or (maximum is not None and numeric_value > maximum):
             raise HTTPException(status_code=422, detail=f"El valor de {data.clave} está fuera del rango permitido.")
 
+    if data.clave == "divisas_json":
+        try:
+            parsed = json.loads(data.valor or "[]")
+        except json.JSONDecodeError as exc:
+            raise HTTPException(status_code=422, detail="El formato de divisas_json debe ser un arreglo JSON válido.") from exc
+        if not isinstance(parsed, list) or len(parsed) > 20:
+            raise HTTPException(status_code=422, detail="divisas_json debe ser una lista de hasta 20 divisas.")
+        for entry in parsed:
+            if not isinstance(entry, dict) or not str(entry.get("codigo") or "").strip():
+                raise HTTPException(status_code=422, detail="Cada divisa debe incluir un código válido (ej. COP, GBP).")
+            try:
+                rate_val = float(entry.get("tasa_bs") or 0)
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(status_code=422, detail="La tasa de cada divisa debe ser numérica.") from exc
+            if not math.isfinite(rate_val) or not 0 < rate_val < 1_000_000:
+                raise HTTPException(status_code=422, detail="La tasa de cada divisa debe ser mayor que cero y menor que 1.000.000.")
+
 
 def set_configuracion(db: Session, data: ConfiguracionUpdate) -> None:
     config = db.query(Configuracion).filter(Configuracion.clave == data.clave).first()
@@ -284,12 +304,68 @@ def set_configuracion(db: Session, data: ConfiguracionUpdate) -> None:
         config.valor = data.valor
 
 
+async def _broadcast_currency_update(db: Session, origen: str, actor: Optional[str] = None) -> dict:
+    usd_row = db.query(Configuracion).filter(Configuracion.clave == "tasa_cambio_bs").first()
+    eur_row = db.query(Configuracion).filter(Configuracion.clave == "tasa_cambio_eur").first()
+    usd_val = float(usd_row.valor) if usd_row and usd_row.valor else None
+    try:
+        eur_val = float(eur_row.valor) if eur_row and eur_row.valor else None
+    except ValueError:
+        eur_val = None
+    divisas = get_extra_currencies(db)
+    parts = []
+    if usd_val is not None:
+        parts.append(f"USD: Bs. {usd_val:.2f}")
+    if eur_val is not None:
+        parts.append(f"EUR: Bs. {eur_val:.2f}")
+    for div in divisas[:3]:
+        parts.append(f"{div['codigo']}: Bs. {div['tasa_bs']:.2f}")
+    payload = {
+        "tasa_cambio_bs": usd_val,
+        "tasa_cambio_eur": eur_val,
+        "divisas": divisas,
+        "origen": origen,
+        "actualizado_por": actor or "Administrador",
+        "mensaje": f"💱 Tasa actualizada por {actor or 'Administración'}: {' • '.join(parts) if parts else 'Divisas actualizadas'}",
+    }
+    await ws_manager.broadcast("TASA_ACTUALIZADA", payload)
+    return payload
+
+
+@router.get("/divisas")
+def get_admin_divisas(db: Session = Depends(get_db)):
+    usd = get_bcv_rate(db)
+    eur = get_eur_rate(db)
+    return {
+        "usd": usd,
+        "eur": eur,
+        "divisas": get_extra_currencies(db),
+    }
+
+
 @router.post("/tasa-bcv/actualizar")
-def actualizar_tasa_bcv(db: Session = Depends(get_db)):
+async def actualizar_tasa_bcv(
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles(["admin", "supervisor"])),
+):
     rate = get_bcv_rate(db, force_refresh=True)
     if rate["tasa_cambio_bs"] is None or rate["tasa_estado"] != "actualizada":
         raise HTTPException(status_code=503, detail="No se pudo validar una tasa BCV reciente. Se conserva la última tasa guardada.")
-    return rate
+    eur_rate = get_eur_rate(db, force_refresh=True)
+    divisas = get_extra_currencies(db)
+    await _broadcast_currency_update(
+        db,
+        origen="bcv_actualizacion",
+        actor=getattr(current_user, "nombre_usuario", "Administrador"),
+    )
+    return {
+        **rate,
+        "tasa_cambio_eur": eur_rate.get("tasa_cambio_eur"),
+        "tasa_eur_fuente": eur_rate.get("tasa_eur_fuente"),
+        "tasa_eur_actualizada_at": eur_rate.get("tasa_eur_actualizada_at"),
+        "eur_estado": eur_rate.get("tasa_estado"),
+        "divisas": divisas,
+    }
 
 # ==================== UPLOAD ARCHIVOS LOCALES EN SERVIDOR ====================
 UPLOAD_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../static/uploads"))
@@ -681,6 +757,8 @@ def _serialize_promocion(promo: Promocion) -> dict:
         "descripcion": promo.descripcion,
         "descuento_pct": float(promo.descuento_pct or 0.0),
         "precio_global": float(promo.precio_global) if promo.precio_global is not None else None,
+        "tipo_promocion": promo.tipo_promocion or "promo",
+        "cantidad_productos": promo.cantidad_productos,
         "codigo_cupon": promo.codigo_cupon,
         "banner_url": promo.banner_url,
         "activo": bool(promo.activo),
@@ -694,6 +772,19 @@ def _serialize_promocion(promo: Promocion) -> dict:
     }
 
 
+def _validate_promo_or_combo(data: PromocionCreateAdmin, selected_products: List[Producto]) -> None:
+    if data.tipo_promocion == "combo":
+        if not selected_products:
+            raise HTTPException(status_code=422, detail="Selecciona al menos un producto para el combo.")
+        if data.precio_global is None or float(data.precio_global) <= 0:
+            raise HTTPException(status_code=422, detail="Un combo debe tener un precio global fijo mayor a cero.")
+    if data.cantidad_productos is not None and selected_products and data.cantidad_productos > len(selected_products):
+        raise HTTPException(
+            status_code=422,
+            detail="La cantidad de productos del selector no puede ser mayor que los productos elegidos.",
+        )
+
+
 @router.get("/promociones")
 def list_promociones(db: Session = Depends(get_db)):
     promos = db.query(Promocion).order_by(Promocion.id.asc()).all()
@@ -703,11 +794,14 @@ def list_promociones(db: Session = Depends(get_db)):
 @router.post("/promociones")
 async def create_promocion(data: PromocionCreateAdmin, db: Session = Depends(get_db)):
     selected_products = _resolve_promo_products(db, data.producto_ids)
+    _validate_promo_or_combo(data, selected_products)
     nueva = Promocion(
         titulo=data.titulo,
         descripcion=data.descripcion,
-        descuento_pct=data.descuento_pct or 0.0,
+        descuento_pct=0.0 if data.tipo_promocion == "combo" else (data.descuento_pct or 0.0),
         precio_global=round(float(data.precio_global), 2) if data.precio_global is not None else None,
+        tipo_promocion=data.tipo_promocion,
+        cantidad_productos=data.cantidad_productos,
         codigo_cupon=data.codigo_cupon or None,
         banner_url=data.banner_url,
         activo=data.activo if data.activo is not None else True,
@@ -724,6 +818,8 @@ async def create_promocion(data: PromocionCreateAdmin, db: Session = Depends(get
         "accion": "CREAR",
         "promocion_id": nueva.id,
         "titulo": nueva.titulo,
+        "tipo_promocion": payload["tipo_promocion"],
+        "cantidad_productos": payload["cantidad_productos"],
         "activo": bool(nueva.activo),
         "descuento_pct": float(nueva.descuento_pct or 0.0),
         "precio_global": payload["precio_global"],
@@ -739,10 +835,13 @@ async def update_promocion(promo_id: int, data: PromocionCreateAdmin, db: Sessio
         raise HTTPException(status_code=404, detail="Promoción no encontrada")
 
     selected_products = _resolve_promo_products(db, data.producto_ids)
+    _validate_promo_or_combo(data, selected_products)
     p.titulo = data.titulo
     p.descripcion = data.descripcion
-    p.descuento_pct = data.descuento_pct or 0.0
+    p.descuento_pct = 0.0 if data.tipo_promocion == "combo" else (data.descuento_pct or 0.0)
     p.precio_global = round(float(data.precio_global), 2) if data.precio_global is not None else None
+    p.tipo_promocion = data.tipo_promocion
+    p.cantidad_productos = data.cantidad_productos
     p.codigo_cupon = data.codigo_cupon or None
     p.banner_url = data.banner_url
     p.activo = data.activo if data.activo is not None else True
@@ -758,6 +857,8 @@ async def update_promocion(promo_id: int, data: PromocionCreateAdmin, db: Sessio
         "accion": "ACTUALIZAR",
         "promocion_id": p.id,
         "titulo": p.titulo,
+        "tipo_promocion": payload["tipo_promocion"],
+        "cantidad_productos": payload["cantidad_productos"],
         "activo": bool(p.activo),
         "descuento_pct": float(p.descuento_pct or 0.0),
         "precio_global": payload["precio_global"],
@@ -1219,20 +1320,20 @@ async def update_configuracion_admin(
     db: Session = Depends(get_db),
     current_user=Depends(require_roles(["admin", "supervisor"])),
 ):
+    currency_keys = {"tasa_cambio_bs", "tasa_cambio_eur", "divisas_json"}
+    previous_currencies = {
+        k: (db.query(Configuracion).filter(Configuracion.clave == k).first().valor if db.query(Configuracion).filter(Configuracion.clave == k).first() else None)
+        for k in (currency_keys if data.clave in currency_keys else set())
+    }
     validate_configuracion(data)
     set_configuracion(db, data)
+    now_iso = datetime.now(timezone.utc).isoformat()
     if data.clave == "tasa_cambio_bs":
-        source = db.query(Configuracion).filter(Configuracion.clave == "tasa_fuente").first()
-        updated_at = db.query(Configuracion).filter(Configuracion.clave == "tasa_actualizada_at").first()
-        timestamp = datetime.now(timezone.utc).isoformat()
-        if source is None:
-            db.add(Configuracion(clave="tasa_fuente", valor="Manual (administrador)"))
-        else:
-            source.valor = "Manual (administrador)"
-        if updated_at is None:
-            db.add(Configuracion(clave="tasa_actualizada_at", valor=timestamp))
-        else:
-            updated_at.valor = timestamp
+        set_configuracion(db, ConfiguracionUpdate(clave="tasa_fuente", valor="Manual (administrador)"))
+        set_configuracion(db, ConfiguracionUpdate(clave="tasa_actualizada_at", valor=now_iso))
+    elif data.clave == "tasa_cambio_eur":
+        set_configuracion(db, ConfiguracionUpdate(clave="tasa_eur_fuente", valor="Manual (administrador)"))
+        set_configuracion(db, ConfiguracionUpdate(clave="tasa_eur_actualizada_at", valor=now_iso))
     record_audit(
         db=db,
         accion="CONFIG_UPDATE",
@@ -1246,6 +1347,8 @@ async def update_configuracion_admin(
     )
     db.commit()
     await ws_manager.broadcast("CONFIGURACION_ACTUALIZADA", {"clave": data.clave, "valor": data.valor})
+    if data.clave in currency_keys and previous_currencies.get(data.clave) != data.valor:
+        await _broadcast_currency_update(db, origen="manual", actor=current_user.nombre_usuario)
     return {"clave": data.clave, "valor": data.valor}
 
 
@@ -1260,15 +1363,22 @@ async def update_configuraciones_batch(
         raise HTTPException(status_code=422, detail="No se permiten claves duplicadas en el mismo guardado.")
     for item in data.configuraciones:
         validate_configuracion(item)
+    currency_keys = {"tasa_cambio_bs", "tasa_cambio_eur", "divisas_json"}
+    previous_currencies = {
+        row.clave: row.valor
+        for row in db.query(Configuracion).filter(Configuracion.clave.in_(currency_keys)).all()
+    }
     for item in data.configuraciones:
         set_configuracion(db, item)
+    now_iso = datetime.now(timezone.utc).isoformat()
     rate = next((item for item in data.configuraciones if item.clave == "tasa_cambio_bs"), None)
     if rate:
         set_configuracion(db, ConfiguracionUpdate(clave="tasa_fuente", valor="Manual (administrador)"))
-        set_configuracion(db, ConfiguracionUpdate(
-            clave="tasa_actualizada_at",
-            valor=datetime.now(timezone.utc).isoformat(),
-        ))
+        set_configuracion(db, ConfiguracionUpdate(clave="tasa_actualizada_at", valor=now_iso))
+    eur_rate = next((item for item in data.configuraciones if item.clave == "tasa_cambio_eur"), None)
+    if eur_rate:
+        set_configuracion(db, ConfiguracionUpdate(clave="tasa_eur_fuente", valor="Manual (administrador)"))
+        set_configuracion(db, ConfiguracionUpdate(clave="tasa_eur_actualizada_at", valor=now_iso))
     record_audit(
         db=db,
         accion="CONFIG_BATCH_UPDATE",
@@ -1281,6 +1391,12 @@ async def update_configuraciones_batch(
     )
     db.commit()
     await ws_manager.broadcast("CONFIGURACION_ACTUALIZADA", {"claves": keys})
+    currency_changed = any(
+        item.clave in currency_keys and previous_currencies.get(item.clave) != item.valor
+        for item in data.configuraciones
+    )
+    if currency_changed:
+        await _broadcast_currency_update(db, origen="manual", actor=current_user.nombre_usuario)
     return {"guardadas": keys}
 
 # ==================== GESTIÓN DE USUARIOS DEL SISTEMA ====================
@@ -1711,6 +1827,147 @@ def exportar_reporte_ventas(
             o.moneda_pago or "USD",
         ])
     filename = "reporte_ventas_donde_david.csv"
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+def _build_top_products_report_data(db: Session, dias: int = 30) -> dict:
+    now_utc = datetime.now(timezone.utc)
+    cutoff = now_utc - timedelta(days=dias)
+    product_rows = (
+        db.query(
+            Producto.id.label("producto_id"),
+            Producto.nombre.label("nombre"),
+            Producto.precio.label("precio_actual"),
+            Producto.stock.label("stock_actual"),
+            Categoria.nombre.label("categoria"),
+            func.coalesce(func.sum(DetallePedido.cantidad), 0).label("unidades_vendidas"),
+            func.coalesce(func.sum(DetallePedido.subtotal), 0).label("ingresos_usd"),
+            func.count(func.distinct(Pedido.id)).label("pedidos_count"),
+        )
+        .join(DetallePedido, DetallePedido.producto_id == Producto.id)
+        .join(Pedido, Pedido.id == DetallePedido.pedido_id)
+        .outerjoin(Categoria, Categoria.id == Producto.categoria_id)
+        .filter(
+            Pedido.fecha_creacion >= cutoff,
+            Pedido.estado != "CANCELADO",
+        )
+        .group_by(Producto.id, Producto.nombre, Producto.precio, Producto.stock, Categoria.nombre)
+        .order_by(func.sum(DetallePedido.cantidad).desc(), func.sum(DetallePedido.subtotal).desc())
+        .all()
+    )
+    productos = []
+    total_unidades = 0
+    total_ingresos = 0.0
+    for idx, row in enumerate(product_rows, start=1):
+        unidades = int(row.unidades_vendidas or 0)
+        ingresos = round(float(row.ingresos_usd or 0), 2)
+        total_unidades += unidades
+        total_ingresos = round(total_ingresos + ingresos, 2)
+        productos.append({
+            "ranking": idx,
+            "producto_id": row.producto_id,
+            "nombre": row.nombre,
+            "categoria": row.categoria or "General",
+            "precio_actual": round(float(row.precio_actual or 0), 2),
+            "stock_actual": int(row.stock_actual or 0),
+            "unidades_vendidas": unidades,
+            "ingresos_usd": ingresos,
+            "pedidos_count": int(row.pedidos_count or 0),
+        })
+
+    orders_in_period = (
+        db.query(Pedido)
+        .filter(Pedido.fecha_creacion >= cutoff, Pedido.estado != "CANCELADO")
+        .order_by(Pedido.fecha_creacion.desc())
+        .all()
+    )
+    daily_map: dict[str, dict] = {}
+    for order in orders_in_period:
+        day_key = order.fecha_creacion.date().isoformat() if order.fecha_creacion else now_utc.date().isoformat()
+        bucket = daily_map.setdefault(day_key, {"fecha": day_key, "pedidos": 0, "unidades": 0, "ingresos_usd": 0.0})
+        bucket["pedidos"] += 1
+        bucket["ingresos_usd"] = round(bucket["ingresos_usd"] + float(order.total or 0), 2)
+        bucket["unidades"] += sum(int(d.cantidad or 0) for d in (order.detalles or []))
+    movimiento_diario = sorted(daily_map.values(), key=lambda item: item["fecha"], reverse=True)
+
+    inv_movements = (
+        db.query(MovimientoInventario)
+        .filter(MovimientoInventario.fecha >= cutoff)
+        .order_by(MovimientoInventario.fecha.desc(), MovimientoInventario.id.desc())
+        .limit(80)
+        .all()
+    )
+    movimientos_inventario = [
+        {
+            "id": m.id,
+            "producto_id": m.producto_id,
+            "producto": m.producto.nombre if m.producto else None,
+            "insumo_id": m.insumo_id,
+            "insumo": m.insumo.nombre if m.insumo else None,
+            "tipo_movimiento": m.tipo_movimiento,
+            "cantidad_cambio": float(m.cantidad_cambio),
+            "cantidad_anterior": float(m.cantidad_anterior),
+            "cantidad_nueva": float(m.cantidad_nueva),
+            "motivo": m.motivo,
+            "usuario": m.usuario.nombre_usuario if m.usuario else None,
+            "fecha": m.fecha.isoformat() if m.fecha else None,
+        }
+        for m in inv_movements
+    ]
+
+    return {
+        "dias": dias,
+        "desde": cutoff.isoformat(),
+        "hasta": now_utc.isoformat(),
+        "total_unidades": total_unidades,
+        "total_ingresos_usd": total_ingresos,
+        "productos": productos,
+        "movimiento_diario": movimiento_diario,
+        "movimientos_inventario": movimientos_inventario,
+    }
+
+
+@router.get("/reportes/productos-mas-vendidos")
+def get_reporte_productos_mas_vendidos(
+    dias: int = Query(default=30, ge=1, le=365),
+    db: Session = Depends(get_db),
+):
+    return _build_top_products_report_data(db, dias=dias)
+
+
+@router.get("/reportes/productos-mas-vendidos/exportar")
+def exportar_reporte_productos_mas_vendidos(
+    dias: int = Query(default=30, ge=1, le=365),
+    formato: Literal["csv", "excel"] = "csv",
+    db: Session = Depends(get_db),
+):
+    report = _build_top_products_report_data(db, dias=dias)
+    delimiter = ";" if formato == "excel" else ","
+    output = io.StringIO()
+    output.write("\ufeff")
+    writer = csv.writer(output, delimiter=delimiter)
+    writer.writerow([
+        "Ranking", "Producto_ID", "Producto", "Categoria",
+        "Unidades_Vendidas", "Pedidos", "Ingresos_USD", "Precio_USD", "Stock_Actual", "Periodo_Dias"
+    ])
+    for item in report["productos"]:
+        writer.writerow([
+            item["ranking"],
+            item["producto_id"],
+            item["nombre"],
+            item["categoria"],
+            item["unidades_vendidas"],
+            item["pedidos_count"],
+            f"{item['ingresos_usd']:.2f}",
+            f"{item['precio_actual']:.2f}",
+            item["stock_actual"],
+            dias,
+        ])
+    filename = f"productos_mas_vendidos_{dias}d_donde_david.csv"
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv; charset=utf-8",

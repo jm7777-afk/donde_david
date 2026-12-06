@@ -189,6 +189,8 @@ class PromocionCreate(BaseModel):
     descripcion: Optional[str] = None
     descuento_pct: Optional[float] = 0.0
     precio_global: Optional[float] = None
+    tipo_promocion: Optional[str] = "promo"
+    cantidad_productos: Optional[int] = None
     codigo_cupon: Optional[str] = None
     banner_url: Optional[str] = None
     activo: Optional[bool] = True
@@ -295,6 +297,9 @@ class PedidoCreate(BaseModel):
     metodo_pago: Optional[str] = Field(default=None, max_length=50)
     moneda_pago: Optional[str] = Field(default="USD", pattern="^(USD|VES)$")
     referencia_pago: Optional[str] = Field(default=None, max_length=100)
+    banco_origen: Optional[str] = Field(default=None, max_length=100)
+    captura_pago_url: Optional[str] = Field(default=None, max_length=500)
+    pago_movil_ocr_json: Optional[str] = Field(default=None, max_length=4000)
     codigo_cupon: Optional[str] = Field(default=None, max_length=50)
     propina: float = Field(default=0.0, ge=0, le=500, allow_inf_nan=False)
     detalles: List[DetallePedidoItem] = Field(min_length=1, max_length=50)
@@ -388,6 +393,9 @@ class PedidoBaseOut(BaseModel):
     monto_pago: Optional[float] = None
     tasa_cambio_pago: Optional[float] = None
     referencia_pago: Optional[str] = None
+    banco_origen: Optional[str] = None
+    captura_pago_url: Optional[str] = None
+    pago_movil_ocr_json: Optional[str] = None
     pagos_mixtos_json: Optional[str] = None
     repartidor_id: Optional[int] = None
     estado_delivery: Optional[str] = None

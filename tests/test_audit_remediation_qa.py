@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from pathlib import Path
@@ -131,19 +132,36 @@ def test_kitchen_state_guards_stock_restore_and_payment_idempotency(client):
         "disponible": True,
     }).json()
 
-    # 1. Pago Móvil starts in PAGO_PENDIENTE and cannot enter kitchen preparation yet
+    # 1. Pago Móvil requires screenshot + banco_origen + 4 numeric digits, starts in PAGO_PENDIENTE
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\rIDATx\x9cc````\x00\x00\x00\x05\x00\x01"
+        b"\xa5\xf6E@\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    cap_resp = client.post(
+        "/api/v1/cliente/pago-movil/captura",
+        files={"file": ("pago.png", png_bytes, "image/png")},
+    )
+    assert cap_resp.status_code == 200, cap_resp.text
+    captura_url = cap_resp.json()["url"]
+    pm_ref_4 = f"{int(uuid4().hex[:4], 16) % 9000 + 1000}"
+
     mobile_resp = client.post("/api/v1/cliente/pedidos", json={
         "numero_mesa": "Mostrador",
         "tipo": "llevar",
         "modo_pago": "PAGAR_ANTES",
         "metodo_pago": "Pago Móvil",
         "moneda_pago": "VES",
-        "referencia_pago": f"PM-{uuid4().hex[:6]}",
+        "banco_origen": "0102 - Banco de Venezuela",
+        "referencia_pago": pm_ref_4,
+        "captura_pago_url": captura_url,
         "detalles": [{"producto_id": prod["id"], "cantidad": 2}],
     })
     assert mobile_resp.status_code == 201, mobile_resp.text
     mobile_order = mobile_resp.json()
     assert mobile_order["estado"] == "PAGO_PENDIENTE"
+    assert mobile_order["banco_origen"] == "0102 - Banco de Venezuela"
+    assert mobile_order["captura_pago_url"] == captura_url
 
     blocked_prep = client.put(
         f"/api/v1/cocina/pedidos/{mobile_order['id']}/estado?estado=EN_PREPARACION",
@@ -553,9 +571,11 @@ def test_new_client_ui_qr_iva_promos_no_chatbot_and_high_priority_alerts():
     assert 'id="client-scanner-table-select"' not in app_html
     assert "SELECCIÓN MANUAL DE MESA" not in app_html
 
-    # 2. IVA enable/disable controls present
+    # 2. IVA enable/disable controls present ONLY in Admin (removed from Caja)
     assert 'id="admin-iva-toggle-btn"' in admin_html
     assert 'id="pos-iva-status-badge"' in caja_html
+    assert 'id="pos-iva-toggle-btn"' not in caja_html
+    assert "togglePosIva" not in caja_js
 
     # 3. Payment mode modifiable in Step 2 & Step 4
     assert 'name="modo_pago"' in app_html
@@ -1110,3 +1130,208 @@ def test_media_db_storage_cliente_scope_and_database_format(client):
         assert "loadLandingPublicaciones" in landing_html
     finally:
         seed()
+
+
+def test_pago_movil_ocr_dedup_caja_no_iva_currencies_30d_report_and_combos(client, monkeypatch):
+    from backend.app.services import ocr_service
+
+    admin_headers = _login(client, "admin", "admin123")
+    cashier_headers = _login(client, "caja", "caja123")
+
+    # 1. Caja cannot toggle IVA via API or UI
+    forbidden_iva = client.post(
+        "/api/v1/admin/configuraciones",
+        headers=cashier_headers,
+        json={"clave": "iva_activo", "valor": "false"},
+    )
+    assert forbidden_iva.status_code == 403
+
+    # 2. EUR & extra divisas configuration + rate persistence + broadcast trigger
+    captured_broadcasts = []
+    from backend.app.api import admin as admin_api_mod
+
+    async def _capture_ws(event, data):
+        captured_broadcasts.append((event, data))
+
+    monkeypatch.setattr(admin_api_mod.ws_manager, "broadcast", _capture_ws)
+    divisas_batch = client.post(
+        "/api/v1/admin/configuraciones/lote",
+        headers=admin_headers,
+        json={
+            "configuraciones": [
+                {"clave": "tasa_cambio_bs", "valor": "78.50"},
+                {"clave": "tasa_cambio_eur", "valor": "84.25"},
+                {"clave": "pago_movil_banco", "valor": "0102 - Banco de Venezuela"},
+                {"clave": "pago_movil_telefono", "valor": "04141234567"},
+                {"clave": "pago_movil_rif", "valor": "J-12345678-9"},
+                {"clave": "pago_movil_titular", "valor": "Donde David CA"},
+                {
+                    "clave": "divisas_json",
+                    "valor": '[{"codigo":"COP","nombre":"Peso Colombiano","tasa_bs":0.019,"simbolo":"COL$"}]',
+                },
+            ]
+        },
+    )
+    assert divisas_batch.status_code == 200, divisas_batch.text
+    assert any(ev == "TASA_ACTUALIZADA" for ev, _ in captured_broadcasts)
+
+    public_cfg = client.get("/api/v1/cliente/configuraciones-publicas").json()
+    assert float(public_cfg["tasa_cambio_eur"]) == 84.25
+    assert any(d["codigo"] == "COP" for d in public_cfg["divisas"])
+
+    # 3. Create products & test Combo (no individual price on items) + Promo quantity selector
+    cat_id = client.get("/api/v1/admin/categorias", headers=admin_headers).json()[0]["id"]
+    p1 = client.post("/api/v1/admin/productos", headers=admin_headers, json={
+        "nombre": f"Combo Item A {uuid4().hex[:4]}",
+        "categoria_id": cat_id,
+        "precio": 9.0,
+        "stock": 25,
+        "disponible": True,
+    }).json()
+    p2 = client.post("/api/v1/admin/productos", headers=admin_headers, json={
+        "nombre": f"Combo Item B {uuid4().hex[:4]}",
+        "categoria_id": cat_id,
+        "precio": 5.0,
+        "stock": 25,
+        "disponible": True,
+    }).json()
+    p3 = client.post("/api/v1/admin/productos", headers=admin_headers, json={
+        "nombre": f"Promo Opt C {uuid4().hex[:4]}",
+        "categoria_id": cat_id,
+        "precio": 6.0,
+        "stock": 25,
+        "disponible": True,
+    }).json()
+
+    # Combo without precio_global must fail 422
+    bad_combo = client.post("/api/v1/admin/promociones", headers=admin_headers, json={
+        "titulo": "Combo Sin Precio",
+        "tipo_promocion": "combo",
+        "producto_ids": [p1["id"], p2["id"]],
+    })
+    assert bad_combo.status_code == 422
+
+    # Valid combo + selector for 2 of 3 products
+    combo_res = client.post("/api/v1/admin/promociones", headers=admin_headers, json={
+        "titulo": "Combo Selector 2 de 3",
+        "tipo_promocion": "combo",
+        "precio_global": 11.0,
+        "cantidad_productos": 2,
+        "producto_ids": [p1["id"], p2["id"], p3["id"]],
+    })
+    assert combo_res.status_code == 200, combo_res.text
+    combo_data = combo_res.json()
+    assert combo_data["tipo_promocion"] == "combo"
+    assert combo_data["cantidad_productos"] == 2
+
+    # 4. Pago Móvil screenshot upload + OCR extraction + 4-digit numeric validation + duplicate ref block
+    async def _fake_ocr(content: bytes, filename: str = "captura.png", content_type: str = "image/png"):
+        return {
+            "estado_ocr": "ok",
+            "proveedor": "ocr_test",
+            "banco_detectado": "0102 - Banco de Venezuela",
+            "referencia_4_digitos": "4821",
+            "monto_detectado": "Bs. 998.00",
+            "telefono_detectado": "04141234567",
+            "texto_crudo": "Pago Movil Banesco a Venezuela Ref 00004821 Monto Bs. 998.00",
+        }
+
+    monkeypatch.setattr(ocr_service, "extract_pago_movil_ocr", _fake_ocr)
+    from backend.app.api import cliente as cliente_api_mod
+    monkeypatch.setattr(cliente_api_mod, "extract_pago_movil_ocr", _fake_ocr)
+
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\rIDATx\x9cc````\x00\x00\x00\x05\x00\x01"
+        b"\xa5\xf6E@\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    cap_resp = client.post(
+        "/api/v1/cliente/pago-movil/captura",
+        files={"file": ("comprobante.png", png_bytes, "image/png")},
+    )
+    assert cap_resp.status_code == 200, cap_resp.text
+    cap_json = cap_resp.json()
+    assert cap_json["ocr"]["referencia_4_digitos"] == "4821"
+
+    # Reject non-4-digit ref
+    bad_ref = client.post("/api/v1/cliente/pedidos", json={
+        "numero_mesa": "Mostrador",
+        "tipo": "llevar",
+        "metodo_pago": "Pago Móvil",
+        "moneda_pago": "VES",
+        "banco_origen": "0102 - Banco de Venezuela",
+        "referencia_pago": "AB12",
+        "captura_pago_url": cap_json["url"],
+        "detalles": [{"producto_id": p1["id"], "cantidad": 1}],
+    })
+    assert bad_ref.status_code == 422
+
+    # Valid Pago Móvil using subset selector combo
+    ok_pm = client.post("/api/v1/cliente/pedidos", json={
+        "numero_mesa": "Mostrador",
+        "tipo": "llevar",
+        "metodo_pago": "Pago Móvil",
+        "moneda_pago": "VES",
+        "banco_origen": "0102 - Banco de Venezuela",
+        "referencia_pago": "4821",
+        "captura_pago_url": cap_json["url"],
+        "pago_movil_ocr_json": json.dumps(cap_json["ocr"]),
+        "detalles": [
+            {"producto_id": p1["id"], "cantidad": 1},
+            {"producto_id": p3["id"], "cantidad": 1},
+        ],
+        "promociones": [{"promocion_id": combo_data["id"], "cantidad": 1}],
+    })
+    assert ok_pm.status_code == 201, ok_pm.text
+    created_pm = ok_pm.json()
+    assert created_pm["subtotal"] == 11.0
+    assert created_pm["banco_origen"] == "0102 - Banco de Venezuela"
+    assert '"coincidencia_referencia": true' in (created_pm["pago_movil_ocr_json"] or "")
+
+    # Duplicate 4-digit ref must be blocked with 409
+    dup_pm = client.post("/api/v1/cliente/pedidos", json={
+        "numero_mesa": "Mostrador",
+        "tipo": "llevar",
+        "metodo_pago": "Pago Móvil",
+        "moneda_pago": "VES",
+        "banco_origen": "0134 - Banesco",
+        "referencia_pago": "4821",
+        "captura_pago_url": cap_json["url"],
+        "detalles": [{"producto_id": p2["id"], "cantidad": 1}],
+    })
+    assert dup_pm.status_code == 409
+
+    # Caja pending queue includes screenshot URL and OCR payload
+    caja_pending = client.get("/api/v1/caja/pedidos-pendientes", headers=cashier_headers).json()
+    queued = next((row for row in caja_pending if row["id"] == created_pm["id"]), None)
+    assert queued is not None
+    assert queued["captura_pago_url"] == cap_json["url"]
+    assert queued["banco_origen"] == "0102 - Banco de Venezuela"
+    assert "4821" in (queued["pago_movil_ocr_json"] or "")
+
+    # 5. Admin 30-day top-selling products report + movement + CSV export
+    rep30 = client.get("/api/v1/admin/reportes/productos-mas-vendidos?dias=30", headers=admin_headers)
+    assert rep30.status_code == 200, rep30.text
+    rep30_data = rep30.json()
+    assert rep30_data["dias"] == 30
+    assert any(item["producto_id"] == p1["id"] for item in rep30_data["productos"])
+    assert len(rep30_data["movimientos_inventario"]) >= 1
+
+    exp30 = client.get("/api/v1/admin/reportes/productos-mas-vendidos/exportar?dias=30&formato=csv", headers=admin_headers)
+    assert exp30.status_code == 200
+    assert "Unidades_Vendidas" in exp30.text
+
+    # Verify static HTML/JS contracts for new requirements
+    root = Path(__file__).resolve().parents[1]
+    cliente_html = (root / "backend" / "static" / "cliente" / "app.html").read_text(encoding="utf-8")
+    admin_html = (root / "backend" / "static" / "admin" / "index.html").read_text(encoding="utf-8")
+    caja_html = (root / "backend" / "static" / "caja" / "panel.html").read_text(encoding="utf-8")
+    app_shell_js = (root / "backend" / "static" / "js" / "appShell.js").read_text(encoding="utf-8")
+    assert 'id="checkout-payment-bank"' in cliente_html
+    assert 'id="checkout-payment-screenshot"' in cliente_html
+    assert 'id="cfg-tasa-eur"' in admin_html
+    assert 'id="top-30d-products-tbody"' in admin_html
+    assert 'id="promo-tipo"' in admin_html
+    assert 'id="promo-cantidad-productos"' in admin_html
+    assert 'id="pos-iva-toggle-btn"' not in caja_html
+    assert "TASA_ACTUALIZADA" in app_shell_js

@@ -926,3 +926,30 @@
     grid-template-columns: 1fr;
   }
 }
+
+.pm-ocr-status {
+  margin-top: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 245, 212, 0.45);
+  background: rgba(0, 245, 212, 0.08);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.pm-ocr-status[hidden] {
+  display: none !important;
+}
+.pm-screenshot-preview {
+  display: block;
+  margin-top: 0.6rem;
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid var(--toon-border);
+  background: rgba(0, 0, 0, 0.35);
+}
+.pm-screenshot-preview[hidden] {
+  display: none !important;
+}
