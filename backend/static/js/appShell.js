@@ -155,7 +155,7 @@ if (typeof document !== "undefined") {
 if (typeof window !== "undefined" && "caches" in window) {
   caches.keys().then(names => {
     names.forEach(name => {
-      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v48") {
+      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v49") {
         caches.delete(name);
       }
     });
@@ -230,40 +230,54 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
-// Carga rápida optimizada sin bloqueos artificiales
-(function initPageReloadLoader() {
-  if (typeof document === "undefined") return;
-
-  function dismissLoader() {
-    hideGlobalLoader();
-  }
-
-  if (document.readyState === "complete") {
-    dismissLoader();
-  } else {
-    window.addEventListener("load", dismissLoader);
-    document.addEventListener("DOMContentLoaded", dismissLoader);
-    setTimeout(dismissLoader, 300);
-  }
-})();
-
 // ==================== UNIVERSAL LOADER SYSTEM API ====================
+let _ddInitialBooting = true;
+let _ddActiveFetchCount = 0;
+let _ddActiveMutationCount = 0;
+let _ddMutationLoaderTimer = null;
+let _ddBootSettleTimer = null;
+
+function ensureTopLoadingBar() {
+  if (typeof document === "undefined" || !document.body) return null;
+  let bar = document.getElementById("dd-top-loading-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "dd-top-loading-bar";
+    bar.className = "dd-top-loading-bar";
+    bar.setAttribute("aria-hidden", "true");
+    document.body.appendChild(bar);
+  }
+  return bar;
+}
+
+function _syncTopLoadingBar() {
+  const bar = ensureTopLoadingBar();
+  if (!bar) return;
+  bar.classList.toggle("active", _ddActiveFetchCount > 0 || _ddInitialBooting);
+}
+
 function createGlobalLoaderDOM() {
+  if (typeof document === "undefined" || !document.body) return;
   if (document.getElementById("global-loader-backdrop")) return;
 
   const backdrop = document.createElement("div");
   backdrop.id = "global-loader-backdrop";
   backdrop.className = "global-loader-backdrop";
+  backdrop.setAttribute("role", "status");
+  backdrop.setAttribute("aria-live", "polite");
   backdrop.innerHTML = `
     <div class="global-loader-spinner-box">
-      <div style="position: relative; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; margin-bottom: 0.25rem;">
+      <div class="global-loader-logo-wrap">
         <div class="spinner-ring-neon"></div>
-        <img src="/static/img/logo.png" alt="Donde David" style="position: absolute; width: 68px; height: auto; object-fit: contain; filter: drop-shadow(0 0 14px rgba(255,183,3,0.8)); animation: logoPulse 1.4s ease-in-out infinite alternate;">
+        <img src="/static/img/logo.png" alt="Donde David" class="global-loader-logo-img">
       </div>
-      <div style="text-align: center;">
-        <div class="global-loader-text" id="global-loader-msg">PROCESANDO SOLICITUD EN VIVO...</div>
-        <div class="global-loader-subtext">
-          <span style="color: var(--cyan-accent); font-weight: 800;">DONDE DAVID POS</span> • ESTADO DE OPERACIÓN EN CURSO
+      <div class="global-loader-body">
+        <div class="global-loader-text" id="global-loader-msg">CARGANDO DONDE DAVID...</div>
+        <div class="global-loader-subtext" id="global-loader-submsg">
+          <span class="global-loader-brand">DONDE DAVID POS</span> • PREPARANDO SISTEMA
+        </div>
+        <div class="global-loader-progress-track">
+          <div class="global-loader-progress-fill"></div>
         </div>
       </div>
     </div>
@@ -271,11 +285,15 @@ function createGlobalLoaderDOM() {
   document.body.appendChild(backdrop);
 }
 
-function showGlobalLoader(message = "PROCESANDO SOLICITUD...") {
+function showGlobalLoader(message = "PROCESANDO SOLICITUD...", subtitle = "ESTADO DE OPERACIÓN EN CURSO") {
   createGlobalLoaderDOM();
   const el = document.getElementById("global-loader-backdrop");
   const msgEl = document.getElementById("global-loader-msg");
-  if (msgEl) msgEl.innerText = message;
+  const subEl = document.getElementById("global-loader-submsg");
+  if (msgEl) msgEl.textContent = message;
+  if (subEl) {
+    subEl.innerHTML = `<span class="global-loader-brand">DONDE DAVID POS</span> • ${String(subtitle || "").replace(/</g, "&lt;")}`;
+  }
   if (el) {
     el.style.display = "flex";
     el.style.opacity = "1";
@@ -285,7 +303,8 @@ function showGlobalLoader(message = "PROCESANDO SOLICITUD...") {
   }
 }
 
-function hideGlobalLoader() {
+function hideGlobalLoader(force = false) {
+  if (!force && (_ddInitialBooting || _ddActiveMutationCount > 0)) return;
   const el = document.getElementById("global-loader-backdrop");
   if (el) {
     el.classList.remove("open");
@@ -294,6 +313,92 @@ function hideGlobalLoader() {
     el.style.display = "none";
   }
 }
+
+window.showGlobalLoader = showGlobalLoader;
+window.hideGlobalLoader = hideGlobalLoader;
+window.setButtonLoading = function setButtonLoading(btn, isLoading, loadingText = "Cargando...") {
+  if (!btn) return;
+  if (isLoading) {
+    if (!btn.dataset.ddOriginalHtml) btn.dataset.ddOriginalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="dd-btn-spinner" aria-hidden="true"></span>${String(loadingText).replace(/</g, "&lt;")}`;
+  } else {
+    btn.disabled = false;
+    if (btn.dataset.ddOriginalHtml) {
+      btn.innerHTML = btn.dataset.ddOriginalHtml;
+      delete btn.dataset.ddOriginalHtml;
+    }
+  }
+};
+
+function _resolveLoadingMessage(url, method) {
+  const lower = String(url || "").toLowerCase();
+  if (lower.includes("/pago-movil/captura")) return ["EXTRAYENDO DATOS OCR...", "ANALIZANDO COMPROBANTE"];
+  if (lower.includes("/confirmar-pago") || lower.includes("/cobrar") || lower.includes("-turno")) {
+    return ["PROCESANDO EN CAJA...", "VALIDANDO TRANSACCIÓN"];
+  }
+  if (lower.includes("/pedidos")) return ["PROCESANDO PEDIDO...", "SINCRONIZANDO COCINA Y CAJA"];
+  if (lower.includes("/auth/login") || lower.includes("/registro")) return ["INICIANDO SESIÓN...", "VERIFICANDO CREDENCIALES"];
+  if (lower.includes("/upload")) return ["SUBIENDO ARCHIVO...", "ALMACENANDO EN SERVIDOR"];
+  if (lower.includes("/backups")) return ["PROCESANDO RESPALDO...", "BASE DE DATOS SEGURA"];
+  if (method === "DELETE") return ["ELIMINANDO REGISTRO...", "ACTUALIZANDO SISTEMA"];
+  return ["GUARDANDO CAMBIOS...", "OPERACIÓN EN VIVO"];
+}
+
+(function initPageReloadLoader() {
+  if (typeof document === "undefined") return;
+
+  function startBootLoader() {
+    if (!document.body) return;
+    ensureTopLoadingBar();
+    showGlobalLoader("CARGANDO DONDE DAVID...", "PREPARANDO INTERFAZ Y DATOS");
+    _syncTopLoadingBar();
+  }
+
+  function tryFinishBootLoader() {
+    if (!_ddInitialBooting) return;
+    if (_ddBootSettleTimer) clearTimeout(_ddBootSettleTimer);
+    _ddBootSettleTimer = setTimeout(() => {
+      if (_ddActiveFetchCount === 0 || document.readyState === "complete") {
+        _ddInitialBooting = false;
+        _syncTopLoadingBar();
+        hideGlobalLoader();
+      }
+    }, 180);
+  }
+
+  if (document.body) startBootLoader();
+  document.addEventListener("DOMContentLoaded", () => {
+    startBootLoader();
+    tryFinishBootLoader();
+  });
+  window.addEventListener("load", tryFinishBootLoader);
+  // Límite de seguridad para que nunca quede bloqueado ante redes lentas
+  setTimeout(() => {
+    _ddInitialBooting = false;
+    _syncTopLoadingBar();
+    hideGlobalLoader(true);
+  }, 2400);
+
+  // Mostrar loading al navegar entre módulos por enlaces internos
+  document.addEventListener("click", evt => {
+    const link = evt.target?.closest?.("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    if (!href || href.startsWith("#") || href.startsWith("javascript:") || link.hasAttribute("download") || link.target === "_blank") {
+      return;
+    }
+    if (evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey) return;
+    if (href.startsWith("/") || href.startsWith(window.location.origin)) {
+      _ddInitialBooting = true;
+      showGlobalLoader("CARGANDO PANTALLA...", "CAMBIANDO DE MÓDULO");
+      setTimeout(() => {
+        _ddInitialBooting = false;
+        hideGlobalLoader(true);
+      }, 3000);
+    }
+  });
+})();
 
 
 
@@ -523,28 +628,57 @@ window.printThermalDocument = function printThermalDocument(innerHtml, title = "
   window.print();
 };
 
-// Fetch Interceptor optimizado: Carga ultra-rápida sin parpadeos ni bloqueos en consultas GET
+// Fetch Interceptor con barra superior continua y overlay inteligente con conteo de peticiones
 if (typeof window !== "undefined" && window.fetch) {
   const originalFetch = window.fetch;
   window.fetch = async function (...args) {
     const url = args[0] ? args[0].toString() : "";
     const options = args[1] || {};
     const method = (options.method || "GET").toUpperCase();
-    
-    // Solo mostrar loader si una operación de guardado/mutación demora más de 400ms
-    let timer = null;
-    if (method !== "GET" && !url.includes("/health") && !url.includes("/websocket")) {
-      timer = setTimeout(() => {
-        showGlobalLoader("GUARDANDO...");
-      }, 400);
+    const isSilent = url.includes("/health") || url.includes("/websocket");
+    const isMutation = method !== "GET" && !isSilent;
+
+    if (!isSilent) {
+      _ddActiveFetchCount += 1;
+      _syncTopLoadingBar();
     }
-    
+
+    if (isMutation) {
+      _ddActiveMutationCount += 1;
+      const [msg, sub] = _resolveLoadingMessage(url, method);
+      if (!_ddMutationLoaderTimer) {
+        _ddMutationLoaderTimer = setTimeout(() => {
+          _ddMutationLoaderTimer = null;
+          if (_ddActiveMutationCount > 0) {
+            showGlobalLoader(msg, sub);
+          }
+        }, 120);
+      }
+    }
+
     try {
       const response = await originalFetch.apply(this, args);
       return response;
     } finally {
-      if (timer) clearTimeout(timer);
-      hideGlobalLoader();
+      if (!isSilent) {
+        _ddActiveFetchCount = Math.max(0, _ddActiveFetchCount - 1);
+        _syncTopLoadingBar();
+        if (_ddInitialBooting && _ddActiveFetchCount === 0 && document.readyState === "complete") {
+          _ddInitialBooting = false;
+          _syncTopLoadingBar();
+          hideGlobalLoader();
+        }
+      }
+      if (isMutation) {
+        _ddActiveMutationCount = Math.max(0, _ddActiveMutationCount - 1);
+        if (_ddActiveMutationCount === 0) {
+          if (_ddMutationLoaderTimer) {
+            clearTimeout(_ddMutationLoaderTimer);
+            _ddMutationLoaderTimer = null;
+          }
+          hideGlobalLoader();
+        }
+      }
     }
   };
 }

@@ -1335,3 +1335,9 @@ def test_pago_movil_ocr_dedup_caja_no_iva_currencies_30d_report_and_combos(clien
     assert 'id="promo-cantidad-productos"' in admin_html
     assert 'id="pos-iva-toggle-btn"' not in caja_html
     assert "TASA_ACTUALIZADA" in app_shell_js
+    toon_css = (root / "backend" / "static" / "css" / "toon-theme.css").read_text(encoding="utf-8")
+    assert "dd-top-loading-bar" in app_shell_js
+    assert "setButtonLoading" in app_shell_js
+    assert "_resolveLoadingMessage" in app_shell_js
+    assert ".dd-top-loading-bar" in toon_css
+    assert ".global-loader-progress-fill" in toon_css
