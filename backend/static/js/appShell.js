@@ -213,7 +213,7 @@ if (typeof document !== "undefined") {
 if (typeof window !== "undefined" && "caches" in window) {
   caches.keys().then(names => {
     names.forEach(name => {
-      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v51") {
+      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v52") {
         caches.delete(name);
       }
     });

@@ -129,6 +129,13 @@ function ensurePriorityAlertsMount() {
   region.setAttribute("role", "region");
   region.setAttribute("aria-label", "Notificaciones de alta prioridad");
   region.innerHTML = `<div id="priority-alerts-list"></div>`;
+  region.addEventListener("click", evt => {
+    if (evt.target === region) {
+      const list = document.getElementById("priority-alerts-list");
+      if (list) list.innerHTML = "";
+      region.classList.remove("has-alerts");
+    }
+  });
 
   const header = document.getElementById("app-header");
   if (header && header.parentNode) {
@@ -142,6 +149,11 @@ function ensurePriorityAlertsMount() {
 function acknowledgePriorityAlert(alertId) {
   const el = document.getElementById(alertId);
   if (el) el.remove();
+  const region = document.getElementById("priority-alerts-region");
+  const list = document.getElementById("priority-alerts-list");
+  if (region && list) {
+    region.classList.toggle("has-alerts", list.children.length > 0);
+  }
 }
 
 function notifyHighPriority({
@@ -195,6 +207,8 @@ function notifyHighPriority({
   while (list.children.length > 5) {
     list.removeChild(list.lastChild);
   }
+  const region = document.getElementById("priority-alerts-region");
+  if (region) region.classList.add("has-alerts");
   if (Number(autoDismissMs) > 0) {
     setTimeout(() => acknowledgePriorityAlert(alertId), Number(autoDismissMs));
   }

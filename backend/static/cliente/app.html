@@ -6,9 +6,9 @@
   <title>DONDE DAVID - Fresh & Tasty!</title>
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#FFBC0D">
-  <link rel="stylesheet" href="/static/css/global.css?v=6.9">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=6.9">
-  <link rel="stylesheet" href="/static/css/index.css?v=6.9">
+  <link rel="stylesheet" href="/static/css/global.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/index.css?v=7.0">
   
   <!-- Leaflet Maps CSS & JS para Ubicación Exacta de Delivery -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -18,9 +18,9 @@
   <!-- HTML5 QR Code Scanner para Cámara Real -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=6.9">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=6.9">
-  <link rel="stylesheet" href="/static/css/utilities.css?v=6.9">
+  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -47,6 +47,11 @@
 
     <!-- 2. HOME SCREEN -->
     <div id="screen-home" class="screen active u-padding-1-25rem">
+
+      <!-- CARRUSEL INTERACTIVO DE PROMOS Y DESTACADOS (PRIMERO EN HOME) -->
+      <div id="home-promo-banner-container" class="u-margin-bottom-1-25rem">
+        <!-- Generado dinámicamente -->
+      </div>
 
       <div id="table-service-actions" aria-label="Solicitudes de atención de mesa" class="u-display-none u-gap-0p6rem u-flex-wrap-wrap u-margin-0p75rem-0-1rem">
         <button class="btn-gold" type="button" onclick="sendTableServiceRequest('LLAMAR_MESERO')">🙋 Llamar al mesero</button>
@@ -99,11 +104,6 @@
         <div id="smart-recommendations-grid" class="u-display-flex u-gap-0-85rem u-overflow-x-auto u-padding-bottom-0-5rem">
           <!-- Creados dinámicamente -->
         </div>
-      </div>
-
-      <!-- CARRUSEL INTERACTIVO DE PROMOS Y DESTACADOS -->
-      <div id="home-promo-banner-container" class="u-margin-bottom-1-25rem u-margin-top-1-25rem">
-        <!-- Generado dinámicamente -->
       </div>
 
       <section id="home-guia-section" class="home-guia-section" hidden>
@@ -873,13 +873,13 @@
   <!-- Driver.js Library script para Tour Interactivo de Clientes -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
 
-  <script src="/static/js/auth.js?v=6.9"></script>
-  <script src="/static/js/websocket.js?v=6.9"></script>
-  <script src="/static/js/cliente-toon.js?v=6.9"></script>
-  <script src="/static/js/appShell.js?v=6.9"></script>
+  <script src="/static/js/auth.js?v=7.0"></script>
+  <script src="/static/js/websocket.js?v=7.0"></script>
+  <script src="/static/js/cliente-toon.js?v=7.0"></script>
+  <script src="/static/js/appShell.js?v=7.0"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("/static/sw.js?v=6.9", { scope: "/static/" })
+      navigator.serviceWorker.register("/static/sw.js?v=7.0", { scope: "/static/" })
         .then(reg => {
           reg.update();
         })
