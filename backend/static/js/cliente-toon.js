@@ -38,6 +38,107 @@ const CLIENT_SCREEN_IDS = new Set([
   "screen-historial",
   "screen-perfil"
 ]);
+const CLIENT_LUCIDE_ICONS = new Set([
+  "arrow-left", "arrow-right", "banknote", "bell", "bike", "camera",
+  "check", "circle-alert", "circle-check", "circle-help", "circle-x",
+  "clipboard-list", "credit-card", "film", "flame", "gift", "globe",
+  "hand", "heart", "home", "images", "key", "lightbulb", "lock",
+  "id-card", "log-out", "map", "map-pin", "minus", "package", "party-popper", "pen-line", "save",
+  "plus", "qr-code", "radio", "receipt", "refresh-cw", "rocket",
+  "search", "shopping-bag", "shopping-cart", "smartphone", "sparkles",
+  "star", "ticket", "trophy", "utensils", "user", "video", "wrench", "zap"
+]);
+let clientIconRenderPending = false;
+
+function clientIcon(name, className = "") {
+  if (!CLIENT_LUCIDE_ICONS.has(name)) {
+    throw new Error(`Icono Lucide no permitido en Cliente: ${name}`);
+  }
+  return `<i data-lucide="${name}" class="client-icon ${className}" aria-hidden="true"></i>`;
+}
+
+function showClientToast(message, ...options) {
+  const cleanMessage = String(message)
+    .replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]+\s*/u, "")
+    .replace(/\s+[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]+$/u, "");
+  showToast(cleanMessage, ...options);
+}
+
+function setClientIconLabel(element, name, label) {
+  if (!element) return;
+  if (!CLIENT_LUCIDE_ICONS.has(name)) {
+    throw new Error(`Icono Lucide no permitido en Cliente: ${name}`);
+  }
+  const icon = document.createElement("i");
+  icon.dataset.lucide = name;
+  icon.className = "client-icon";
+  icon.setAttribute("aria-hidden", "true");
+  const text = document.createElement("span");
+  text.textContent = label;
+  element.replaceChildren(icon, text);
+  scheduleClientIconRender();
+}
+
+function renderClientHeaderIcons() {
+  if (!window.location.pathname.includes("/cliente/")) return;
+  const nameBadge = document.getElementById("header-table-badge");
+  if (nameBadge && !nameBadge.querySelector("svg[data-lucide]")) {
+    const rawLabel = nameBadge.textContent.trim();
+    const prefix = rawLabel.match(/^(\u{1F464}|\u{1F511})\s*/u);
+    if (prefix) {
+      setClientIconLabel(nameBadge, prefix[1] === "\u{1F511}" ? "key" : "user", rawLabel.slice(prefix[0].length));
+    }
+  }
+  const mesaButton = document.getElementById("header-client-mesa-camera-btn");
+  if (mesaButton && !mesaButton.querySelector("svg[data-lucide]")) {
+    const rawLabel = mesaButton.textContent.trim();
+    const prefix = rawLabel.match(/^(\u{1F37D}\uFE0F?|\u{1F4F7})\s*/u);
+    if (prefix) {
+      setClientIconLabel(mesaButton, prefix[1].startsWith("\u{1F37D}") ? "utensils" : "camera", rawLabel.slice(prefix[0].length));
+    }
+  }
+  const rateBadge = document.querySelector("#app-header .bcv-rate-badge");
+  const rateText = rateBadge && Array.from(rateBadge.childNodes).find(node =>
+    node.nodeType === Node.TEXT_NODE && /^\s*\u{1F4B5}/u.test(node.textContent)
+  );
+  if (rateBadge && rateText) {
+    rateText.textContent = rateText.textContent.replace(/^\s*\u{1F4B5}\s*/u, "");
+    const icon = document.createElement("i");
+    icon.dataset.lucide = "banknote";
+    icon.className = "client-icon";
+    icon.setAttribute("aria-hidden", "true");
+    rateBadge.insertBefore(icon, document.getElementById("hdr-bcv-rate"));
+    scheduleClientIconRender();
+  }
+}
+
+function scheduleClientIconRender() {
+  if (clientIconRenderPending) return;
+  clientIconRenderPending = true;
+  requestAnimationFrame(() => {
+    clientIconRenderPending = false;
+    if (!window.lucide || typeof window.lucide.createIcons !== "function") {
+      console.error("No se pudo cargar Lucide; los iconos de Cliente no se renderizaron.");
+      return;
+    }
+    window.lucide.createIcons();
+  });
+}
+
+const clientIconObserver = new MutationObserver(records => {
+  const addedIcons = records.some(record => Array.from(record.addedNodes).some(node =>
+    node.nodeType === Node.ELEMENT_NODE
+      && (node.matches("i[data-lucide]") || node.querySelector("i[data-lucide]"))
+  ));
+  const headerChanged = records.some(record => {
+    const target = record.target.nodeType === Node.ELEMENT_NODE
+      ? record.target
+      : record.target.parentElement;
+    return Boolean(target && target.closest("#app-header"));
+  });
+  if (headerChanged) renderClientHeaderIcons();
+  if (addedIcons) scheduleClientIconRender();
+});
 
 function getClientNetworkStatusElement() {
   return document.getElementById("client-network-status");
@@ -243,8 +344,8 @@ function renderCachedTrackingProgress() {
   }
   if (progress && Array.isArray(cachedTrackingProgress.steps)) {
     const currentIndex = Number(cachedTrackingProgress.currentIndex);
-    progress.innerHTML = `<strong>Último seguimiento confirmado</strong><ol style="margin:.6rem 0 0;padding-left:1.25rem">${cachedTrackingProgress.steps.map((step, index) => `
-      <li style="padding:.2rem 0;color:${index <= currentIndex ? "var(--neon-green)" : "var(--text-muted)"}">${escapeClientHtml(step)}</li>
+    progress.innerHTML = `<strong>Último seguimiento confirmado</strong><ol class="client-tracking-steps">${cachedTrackingProgress.steps.map((step, index) => `
+      <li class="client-tracking-step ${index <= currentIndex ? "is-complete" : ""}">${escapeClientHtml(step)}</li>
     `).join("")}</ol>`;
   }
 }
@@ -316,7 +417,7 @@ function applyQrMesaSession(mesaVal) {
   const tableActions = document.getElementById("table-service-actions");
   if (tableActions) tableActions.style.display = "flex";
   if (document.getElementById("current-table-indicator")) {
-    document.getElementById("current-table-indicator").innerText = `🍽️ MESA #${currentDetectedMesa} (CONECTADA)`;
+    setClientIconLabel(document.getElementById("current-table-indicator"), "utensils", `MESA #${currentDetectedMesa} (CONECTADA)`);
   }
   if (document.getElementById("checkout-mesa-name")) {
     document.getElementById("checkout-mesa-name").innerText = `Mesa #${currentDetectedMesa} (QR validado)`;
@@ -355,7 +456,7 @@ async function loadPublicMesas() {
       if (typeof window.refreshClientHeaderPills === "function") {
         window.refreshClientHeaderPills();
       }
-      showToast(`La Mesa #${invalidNum} no existe en las mesas cargadas por el administrador.`, "warning");
+      showClientToast(`La Mesa #${invalidNum} no existe en las mesas cargadas por el administrador.`, "warning");
     }
   } catch (err) {
     console.warn("No se pudo cargar la lista pública de mesas:", err);
@@ -412,7 +513,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Entrar directamente al menú interactivo en modo mesa QR (sin forjar sesión de usuario)
     showScreen("screen-home");
     setTimeout(() => {
-      showToast(`🍽️ ¡Mesa #${currentDetectedMesa} conectada con éxito! Puedes ordenar directamente tus platos.`, "success");
+      showClientToast(`¡Mesa #${currentDetectedMesa} conectada con éxito! Puedes ordenar directamente tus platos.`, "success");
     }, 250);
   } else {
     currentDetectedMesa = null;
@@ -466,7 +567,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ⚡ PETICIONES PARALELAS Y OPTIMIZADAS (Promise.all)
+  // Peticiones paralelas para reducir el tiempo de carga.
   Promise.all([
     loadPublicMesas(),
     loadConfigPublica(),
@@ -481,7 +582,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } else if (Number.isInteger(productParam) && productParam > 0) {
       openProductGalleryFromCard(productParam);
     }
-    console.log("⚡ Carga paralela optimizada completada.");
+    console.log("Carga paralela completada.");
   }).catch(err => {
     console.error("Error en peticiones iniciales:", err);
     markClientNetworkFailure(err);
@@ -492,12 +593,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (Number(data.pedido_id) === Number(currentPendingOrderId)) refreshTrackedOrder();
     } else if (event === "PRODUCTOS_ACTUALIZADOS" || event === "NUEVO_PRODUCTO") {
       Promise.all([loadToonProducts(), loadToonCategories()]).then(() => renderPromoAndComboNotifications(false));
-      showToast("🍔 ¡Menú actualizado en tiempo real!", "info");
+      showClientToast("¡Menú actualizado en tiempo real!", "info");
     } else if (event === "PROMOCIONES_ACTUALIZADAS") {
       loadPromocionesToon().then(() => {
         renderPromoAndComboNotifications(true);
         if (data?.titulo && data?.activo !== false) {
-          showToast(`🔥 Promoción activa: ${data.titulo}`, "info");
+          showClientToast(`Promoción activa: ${data.titulo}`, "info");
         }
       });
     } else if (event === "CONFIGURACION_ACTUALIZADA") {
@@ -620,7 +721,7 @@ async function loadConfigPublica() {
 function formatPriceDual(usdAmount) {
   if (!Number.isFinite(tasaCambioBs) || tasaCambioBs <= 0) return `$${usdAmount.toFixed(2)}`;
   const bsAmount = (usdAmount * tasaCambioBs).toFixed(2);
-  return `$${usdAmount.toFixed(2)} <span style="font-size: 0.85rem; color: var(--gold-accent); font-weight: 700;">(Bs. ${bsAmount})</span>`;
+  return `$${usdAmount.toFixed(2)} <span class="client-inline-58c54d60">(Bs. ${bsAmount})</span>`;
 }
 
 async function loadPromocionesToon() {
@@ -636,7 +737,7 @@ async function loadPromocionesToon() {
     markClientNetworkFailure(err);
     const container = document.getElementById("home-promo-banner-container");
     if (container) {
-      container.innerHTML = `<div role="status" style="padding:1.25rem;border:1px dashed var(--toon-border);border-radius:16px;text-align:center;color:var(--text-muted)">No se pudieron cargar las promociones.</div>`;
+      container.innerHTML = `<div role="status" class="client-promo-empty">No se pudieron cargar las promociones.</div>`;
     }
   }
 }
@@ -672,14 +773,14 @@ function renderPromoAndComboNotifications(announceToast = false) {
         ? ` · $${gp.toFixed(2)}`
         : (Number(p.descuento_pct) > 0 ? ` (-${Number(p.descuento_pct)}%)` : "");
       return `
-      <button type="button" class="promo-notif-chip" onclick="openPromoGroupModal(${Number(p.id)})">
-        🔥 ${escapeClientHtml(p.titulo)}${priceTag}${Array.isArray(p.productos) && p.productos.length ? ` · ${p.productos.length} prod.` : ""}
+      <button type="button" class="promo-notif-chip" data-client-action="openPromoGroupModal" data-client-arg-1="${Number(p.id)}" data-client-arg-1-type="number">
+        ${clientIcon("flame")} ${escapeClientHtml(p.titulo)}${priceTag}${Array.isArray(p.productos) && p.productos.length ? ` · ${p.productos.length} prod.` : ""}
       </button>
     `;
     }),
     ...comboItems.slice(0, 4).map(item => `
-      <button type="button" class="promo-notif-chip" onclick="openProductModal(${Number(item.id)})">
-        🎁 ${escapeClientHtml(item.nombre)} · $${Number(item.precio_promocion || item.precio || 0).toFixed(2)}
+      <button type="button" class="promo-notif-chip" data-client-action="openProductModal" data-client-arg-1="${Number(item.id)}" data-client-arg-1-type="number">
+        ${clientIcon("gift")} ${escapeClientHtml(item.nombre)} · $${Number(item.precio_promocion || item.precio || 0).toFixed(2)}
       </button>
     `)
   ];
@@ -687,7 +788,7 @@ function renderPromoAndComboNotifications(announceToast = false) {
   container.classList.remove("u-display-none");
   container.innerHTML = `
     <div class="promo-notifications-header">
-      <span>🔔 PROMOCIONES Y COMBOS ACTIVOS (${activePromos.length + comboItems.length})</span>
+      <span>${clientIcon("bell")} PROMOCIONES Y COMBOS ACTIVOS (${activePromos.length + comboItems.length})</span>
       <small>Toca para ver o editar</small>
     </div>
     <div class="promo-notif-chips">${chips.join("")}</div>
@@ -698,7 +799,7 @@ function renderPromoAndComboNotifications(announceToast = false) {
     const summaryParts = [];
     if (activePromos.length) summaryParts.push(`${activePromos.length} promoción(es)`);
     if (comboItems.length) summaryParts.push(`${comboItems.length} combo(s) disponibles`);
-    showToast(`🔥 Activo hoy: ${summaryParts.join(" y ")}. Toca una oferta para ver el grupo.`, "info");
+    showClientToast(`Activo hoy: ${summaryParts.join(" y ")}. Toca una oferta para ver el grupo.`, "info");
   }
 }
 
@@ -711,7 +812,7 @@ function renderPromoBanner() {
 
   const list = toonPromos.filter(promo => promo && promo.activo !== false);
   if (!list.length) {
-    container.innerHTML = `<div role="status" style="padding:1.25rem;border:1px dashed var(--toon-border);border-radius:16px;text-align:center;color:var(--text-muted)">No hay promociones activas por ahora.</div>`;
+    container.innerHTML = `<div role="status" class="client-promo-empty">No hay promociones activas por ahora.</div>`;
     if (promoCarouselTimer) {
       clearInterval(promoCarouselTimer);
       promoCarouselTimer = null;
@@ -729,51 +830,51 @@ function renderPromoBanner() {
 
   // Puntos indicadores deslizantes
   let dotsHtml = list.map((_, idx) => `
-    <span class="carousel-dot ${idx === promoCurrentIndex ? 'active' : ''}" onclick="event.stopPropagation(); setCarouselSlide(${idx})" style="width: ${idx === promoCurrentIndex ? '22px' : '8px'}; height: 8px; border-radius: 10px; background: ${idx === promoCurrentIndex ? 'var(--gold-accent)' : 'rgba(255,255,255,0.4)'}; cursor: pointer; transition: all 0.3s ease; display: inline-block;"></span>
+    <button type="button" class="carousel-dot ${idx === promoCurrentIndex ? 'active' : ''}" data-client-action="setCarouselSlide" data-client-arg-1="${idx}" data-client-arg-1-type="number" aria-label="Ver promoción ${idx + 1}"></button>
   `).join('');
 
   container.innerHTML = `
-    <div style="position: relative; border-radius: 20px; overflow: hidden; height: 260px; border: 2px solid var(--gold-accent); box-shadow: 0 12px 35px rgba(255,183,3,0.35); cursor: pointer;" onclick="handleCarouselClick(${Number(p.id) || 0})">
+    <div class="client-promo-carousel-card" data-client-action="handleCarouselClick" data-client-arg-1="${Number(p.id) || 0}" data-client-arg-1-type="number">
       
       <!-- Fondo Multimedia Foto o Video HD -->
       ${isVideo ? `
-        <video src="${escapeClientHtml(mediaUrl)}" autoplay loop muted playsinline style="width: 100%; height: 100%; object-fit: cover; filter: brightness(0.85);"></video>
+        <video class="client-promo-carousel-media" src="${escapeClientHtml(mediaUrl)}" autoplay loop muted playsinline></video>
       ` : `
-        <img src="${escapeClientHtml(mediaUrl)}" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(0.85); transition: transform 0.6s ease;" alt="${safeTitle}">
+        <img class="client-promo-carousel-media client-promo-carousel-image" src="${escapeClientHtml(mediaUrl)}" alt="${safeTitle}">
       `}
 
       <!-- Capa de Información y Controles -->
-      <div style="position: absolute; inset: 0; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(0deg, rgba(8,12,20,0.92) 0%, rgba(8,12,20,0.2) 50%, rgba(0,0,0,0.4) 100%);">
+      <div class="client-promo-carousel-overlay">
         
         <!-- Badge de Descuento / Cupón Editable Admin -->
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.78rem; font-weight: 900; background: var(--neon-red); color: #fff; padding: 0.3rem 0.85rem; border-radius: 20px; box-shadow: 0 4px 15px rgba(255,71,87,0.4);">
-            ${Number(p.precio_global) > 0 ? `🔥 COMBO $${Number(p.precio_global).toFixed(2)}` : `🔥 PROMO DE LA CASA ${Number(p.descuento_pct) ? `(-${Number(p.descuento_pct)}% OFF)` : ''}`}
+        <div class="client-inline-c2bcea08">
+          <span class="client-promo-discount-badge">
+            ${Number(p.precio_global) > 0 ? `${clientIcon("flame")} COMBO $${Number(p.precio_global).toFixed(2)}` : `${clientIcon("flame")} PROMO DE LA CASA ${Number(p.descuento_pct) ? `(-${Number(p.descuento_pct)}% OFF)` : ''}`}
           </span>
-          <span style="font-size: 0.78rem; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); border: 1px solid var(--cyan-accent); color: var(--cyan-accent); padding: 0.3rem 0.75rem; border-radius: 20px; font-weight: 900;">
+          <span class="client-promo-coupon-badge">
             CÓDIGO: ${safeCoupon}
           </span>
         </div>
 
         <!-- Flechas de Navegación Manual -->
-        <button onclick="event.stopPropagation(); prevCarouselSlide(${list.length})" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.65); color: var(--gold-accent); border: 1px solid var(--gold-accent); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; font-weight: 900; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(6px); z-index: 10;">‹</button>
-        <button onclick="event.stopPropagation(); nextCarouselSlide(${list.length})" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.65); color: var(--gold-accent); border: 1px solid var(--gold-accent); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; font-weight: 900; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(6px); z-index: 10;">›</button>
+        <button type="button" class="client-promo-carousel-arrow is-previous" data-client-action="prevCarouselSlide" data-client-arg-1="${list.length}" data-client-arg-1-type="number" aria-label="Promoción anterior">‹</button>
+        <button type="button" class="client-promo-carousel-arrow is-next" data-client-action="nextCarouselSlide" data-client-arg-1="${list.length}" data-client-arg-1-type="number" aria-label="Siguiente promoción">›</button>
 
         <!-- Detalles del Banner y Puntos Indicadores -->
         <div>
-          <h3 style="font-size: 1.45rem; font-weight: 900; color: #fff; margin: 0 0 0.2rem 0; text-shadow: 0 3px 10px rgba(0,0,0,0.9); line-height: 1.1;">
+          <h3 class="client-promo-carousel-title">
             ${safeTitle}
           </h3>
-          <p style="font-size: 0.85rem; color: #cbd5e1; margin: 0 0 0.65rem 0; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 2px 6px rgba(0,0,0,0.9);">
+          <p class="client-promo-carousel-description">
             ${safeDescription}
           </p>
 
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div style="display: flex; gap: 0.4rem; align-items: center;">
+          <div class="client-inline-c2bcea08">
+            <div class="client-inline-4218474f">
               ${dotsHtml}
             </div>
-            <button class="btn-gold" style="padding: 0.45rem 1rem; font-size: 0.82rem; font-weight: 900; display: flex; align-items: center; gap: 0.4rem; box-shadow: 0 4px 15px rgba(255,188,13,0.4);">
-              <span>🛒 PEDIR ESTA PROMO</span>
+            <button class="btn-gold client-inline-5b725481" >
+              <span>${clientIcon("shopping-cart")} PEDIR ESTA PROMO</span>
             </button>
           </div>
         </div>
@@ -897,7 +998,7 @@ function updatePromoModalPricingSummary() {
   const hasGlobal = _promoHasGlobalPrice(activePromoGroup);
   if (pricingBar) pricingBar.hidden = !hasGlobal;
   if (!activePromoGroup || !hasGlobal) {
-    if (addAllBtn) addAllBtn.textContent = "🛒 AGREGAR GRUPO AL CARRITO";
+    if (addAllBtn) setClientIconLabel(addAllBtn, "shopping-cart", "AGREGAR GRUPO AL CARRITO");
     return;
   }
 
@@ -919,9 +1020,11 @@ function updatePromoModalPricingSummary() {
   }
   if (bundleQtyEl) bundleQtyEl.textContent = String(promoBundleQty);
   if (addAllBtn) {
-    addAllBtn.textContent = isCombo
-      ? `🛒 AGREGAR COMBO ($${bundleTotal.toFixed(2)})`
-      : `🛒 AGREGAR PROMO ($${bundleTotal.toFixed(2)})`;
+    setClientIconLabel(
+      addAllBtn,
+      "shopping-cart",
+      `${isCombo ? "AGREGAR COMBO" : "AGREGAR PROMO"} ($${bundleTotal.toFixed(2)})`
+    );
   }
 }
 
@@ -962,9 +1065,10 @@ function openPromoGroupModal(promoId) {
     banner.src = _isClientVideoUrl(bannerUrl) ? "/static/img/logo.png" : bannerUrl;
   }
   if (discount) {
-    discount.textContent = hasGlobal
-      ? `🔥 ${isCombo ? "COMBO" : "PROMO"} $${Number(promo.precio_global).toFixed(2)}`
-      : (Number(promo.descuento_pct) > 0 ? `🔥 -${Number(promo.descuento_pct)}% OFF` : "🔥 PROMO ACTIVA");
+    const discountLabel = hasGlobal
+      ? `${isCombo ? "COMBO" : "PROMO"} $${Number(promo.precio_global).toFixed(2)}`
+      : (Number(promo.descuento_pct) > 0 ? `-${Number(promo.descuento_pct)}% OFF` : "PROMO ACTIVA");
+    setClientIconLabel(discount, "flame", discountLabel);
   }
   if (title) title.textContent = promo.titulo || "Promoción Donde David";
   if (desc) desc.textContent = promo.descripcion || "Personaliza y agrega los productos de esta promoción.";
@@ -974,7 +1078,7 @@ function openPromoGroupModal(promoId) {
 
   if (!groupProducts.length) {
     if (listEl) {
-      listEl.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:1rem;">Esta promoción aún no tiene productos asignados.</div>`;
+      listEl.innerHTML = `<div class="client-inline-4accd7c6">Esta promoción aún no tiene productos asignados.</div>`;
     }
     if (addAllBtn) addAllBtn.style.display = "none";
     updatePromoModalPricingSummary();
@@ -1002,7 +1106,7 @@ function toggleClientPromoPick(productId, checked) {
   const pickLimit = _getPromoPickLimit(activePromoGroup, all);
   if (checked) {
     if (pickLimit && promoSelectedPickIds.size >= pickLimit) {
-      showToast(`Solo puedes elegir ${pickLimit} producto(s) en esta oferta.`, "warning");
+      showClientToast(`Solo puedes elegir ${pickLimit} producto(s) en esta oferta.`, "warning");
       renderPromoGroupProductsList(all);
       return;
     }
@@ -1021,8 +1125,8 @@ function renderPromoGroupProductsList(groupProducts) {
   const isCombo = _isComboPromo(activePromoGroup);
   const pickLimit = _getPromoPickLimit(activePromoGroup, groupProducts);
   const subsetHeaderHtml = pickLimit
-    ? `<div style="padding:0.55rem 0.75rem;margin-bottom:0.65rem;border-radius:10px;border:1px solid var(--cyan-accent);background:rgba(0,245,212,0.08);font-size:0.84rem;font-weight:800;color:var(--cyan-accent);">
-         🎯 Selecciona ${pickLimit} producto(s) (${promoSelectedPickIds.size}/${pickLimit} elegidos)
+    ? `<div class="client-inline-1749d3dd">
+         ${clientIcon("check")} Selecciona ${pickLimit} producto(s) (${promoSelectedPickIds.size}/${pickLimit} elegidos)
        </div>`
     : "";
 
@@ -1043,25 +1147,25 @@ function renderPromoGroupProductsList(groupProducts) {
     return `
       <div class="promo-group-item-card">
         <div class="promo-group-item-left">
-          ${pickLimit ? `<input type="checkbox" aria-label="Incluir ${escapeClientHtml(p.nombre)}" ${isPicked ? "checked" : ""} ${available ? "" : "disabled"} onchange="toggleClientPromoPick(${pid}, this.checked)">` : ""}
+          ${pickLimit ? `<input type="checkbox" aria-label="Incluir ${escapeClientHtml(p.nombre)}" ${isPicked ? "checked" : ""} ${available ? "" : "disabled"} data-client-change="toggleClientPromoPick" data-client-arg-1="${pid}" data-client-arg-1-type="number" data-client-arg-2="$checked" data-client-arg-2-type="special">` : ""}
           <img class="promo-group-item-img" src="${escapeClientHtml(imgUrl)}" alt="${escapeClientHtml(p.nombre)}">
           <div>
             <strong>${escapeClientHtml(p.nombre)}</strong>
-            <div style="font-size:0.82rem;color:var(--gold-accent);font-weight:800;">
+            <div class="client-inline-dcccd67c">
               ${priceDisplayHtml}
             </div>
             ${customLabel ? `<small class="promo-group-item-custom">${escapeClientHtml(customLabel)}</small>` : ""}
-            ${available ? "" : `<small style="color:var(--neon-red);font-weight:700;">Sin stock suficiente</small>`}
+            ${available ? "" : `<small class="client-inline-793b0207">Sin stock suficiente</small>`}
           </div>
         </div>
         <div class="promo-group-item-actions">
           ${hasGlobal ? "" : `
-            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.55rem;" onclick="adjustPromoGroupItemQty(${pid}, -1)">-</button>
+            <button type="button" class="btn btn-outline client-inline-b8af0fcc"  data-client-action="adjustPromoGroupItemQty" data-client-arg-1="${pid}" data-client-arg-1-type="number" data-client-arg-2="-1" data-client-arg-2-type="number">-</button>
             <strong id="promo-item-qty-${pid}">${qty}</strong>
-            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.55rem;" onclick="adjustPromoGroupItemQty(${pid}, 1)">+</button>
+            <button type="button" class="btn btn-outline client-inline-b8af0fcc"  data-client-action="adjustPromoGroupItemQty" data-client-arg-1="${pid}" data-client-arg-1-type="number" data-client-arg-2="1" data-client-arg-2-type="number">+</button>
           `}
-          <button type="button" class="btn btn-outline" style="padding:0.35rem 0.65rem;font-size:0.78rem;" onclick="editPromoGroupProduct(${pid})" ${available ? "" : "disabled"}>✏️ Editar</button>
-          ${hasGlobal ? "" : `<button type="button" class="btn-gold" style="padding:0.35rem 0.7rem;font-size:0.78rem;" onclick="addSinglePromoGroupItem(${pid})" ${available ? "" : "disabled"}>+ Agregar</button>`}
+          <button type="button" class="btn btn-outline client-inline-0ef46964"  data-client-action="editPromoGroupProduct" data-client-arg-1="${pid}" data-client-arg-1-type="number" ${available ? "" : "disabled"}>${clientIcon("pen-line")} Editar</button>
+          ${hasGlobal ? "" : `<button type="button" class="btn-gold client-inline-39ce0bc0"  data-client-action="addSinglePromoGroupItem" data-client-arg-1="${pid}" data-client-arg-1-type="number" ${available ? "" : "disabled"}>+ Agregar</button>`}
         </div>
       </div>
     `;
@@ -1111,12 +1215,12 @@ function addSinglePromoGroupItem(productId) {
   const promoList = (activePromoGroup?.productos || []).map(lp => (toonProducts || []).find(tp => Number(tp.id) === Number(lp.id)) || lp);
   const product = (toonProducts || []).find(p => Number(p.id) === pid) || promoList.find(p => Number(p.id) === pid);
   if (!product || !_pushPromoProductToCart(product, qty, promoBundleCustomizations[pid] || null)) {
-    showToast("Este producto no tiene existencias disponibles.", "warning");
+    showClientToast("Este producto no tiene existencias disponibles.", "warning");
     return;
   }
   updateCartNavBadge();
   renderToonCart();
-  showToast(`🛒 ${qty}x ${product.nombre} agregado al carrito.`, "success");
+  showClientToast(`${qty}x ${product.nombre} agregado al carrito.`, "success");
 }
 
 function addAllPromoGroupToCart() {
@@ -1125,13 +1229,13 @@ function addAllPromoGroupToCart() {
   const pickLimit = _getPromoPickLimit(activePromoGroup, allGroupProducts);
   const products = _getSelectedBundleProducts(activePromoGroup);
   if (pickLimit && products.length !== pickLimit) {
-    showToast(`Debes seleccionar exactamente ${pickLimit} producto(s) para esta promoción.`, "warning");
+    showClientToast(`Debes seleccionar exactamente ${pickLimit} producto(s) para esta promoción.`, "warning");
     return;
   }
   if (_promoHasGlobalPrice(activePromoGroup)) {
     const unavailable = products.find(p => p.disponible === false || Number(p.stock || 0) < promoBundleQty);
     if (!products.length || unavailable) {
-      showToast(
+      showClientToast(
         unavailable
           ? `"${unavailable.nombre}" no tiene existencias suficientes para el combo.`
           : "Esta promoción no tiene productos asignados.",
@@ -1165,7 +1269,7 @@ function addAllPromoGroupToCart() {
     updateCartNavBadge();
     renderToonCart();
     closeModal("promo-products-modal");
-    showToast(`🔥 Combo "${activePromoGroup.titulo}" agregado al carrito (×${promoBundleQty}).`, "success");
+    showClientToast(`Combo "${activePromoGroup.titulo}" agregado al carrito (×${promoBundleQty}).`, "success");
     return;
   }
 
@@ -1177,13 +1281,13 @@ function addAllPromoGroupToCart() {
     }
   });
   if (!addedCount) {
-    showToast("Selecciona al menos 1 producto disponible del grupo para agregar.", "warning");
+    showClientToast("Selecciona al menos 1 producto disponible del grupo para agregar.", "warning");
     return;
   }
   updateCartNavBadge();
   renderToonCart();
   closeModal("promo-products-modal");
-  showToast(`🔥 Grupo de promoción agregado al carrito (${addedCount} artículo(s)).`, "success");
+  showClientToast(`Grupo de promoción agregado al carrito (${addedCount} artículo(s)).`, "success");
 }
 
 function renderPhotoCategories() {
@@ -1191,33 +1295,33 @@ function renderPhotoCategories() {
   if (!container) return;
 
   const catIcons = {
-    "Hamburguesas": "🍔",
-    "Hot Dogs": "🌭",
-    "Papas": "🍟",
-    "Bebidas": "🥤",
-    "Postres": "🍰",
-    "Alitas": "🍗",
-    "Combos": "🎁"
+    "Hamburguesas": "utensils",
+    "Hot Dogs": "utensils",
+    "Papas": "utensils",
+    "Bebidas": "utensils",
+    "Postres": "utensils",
+    "Alitas": "utensils",
+    "Combos": "gift"
   };
 
   const isAllActive = !activeCategoryFilter;
 
   let html = `
-    <div style="display: flex; gap: 0.55rem; overflow-x: auto; padding-bottom: 0.35rem; -webkit-overflow-scrolling: touch; scrollbar-width: none;">
-      <div class="cat-pill-item ${isAllActive ? 'active' : ''}" style="background: ${isAllActive ? 'var(--gold-gradient)' : 'rgba(255,255,255,0.05)'}; color: ${isAllActive ? '#000000' : 'var(--text-muted)'}; border: 1px solid ${isAllActive ? 'var(--gold-accent)' : 'var(--toon-border)'}; padding: 0.45rem 0.95rem; border-radius: 25px; font-weight: 800; font-size: 0.8rem; white-space: nowrap; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; transition: all 0.2s ease;" onclick="filterCategoryToon(null)">
-        <span>🔥</span>
+    <div class="client-inline-6b169f3d">
+      <button type="button" class="cat-pill-item ${isAllActive ? 'active' : ''}" data-client-action="filterCategoryToon" data-client-arg-1="null" data-client-arg-1-type="null">
+        ${clientIcon("flame")}
         <span>TODOS</span>
-      </div>
+      </button>
   `;
 
   toonCategories.forEach(c => {
-    const icon = catIcons[c.nombre] || "🍽️";
+    const icon = catIcons[c.nombre] || "utensils";
     const isActive = activeCategoryFilter === c.id;
     html += `
-      <div class="cat-pill-item ${isActive ? 'active' : ''}" style="background: ${isActive ? 'var(--gold-gradient)' : 'rgba(255,255,255,0.05)'}; color: ${isActive ? '#000000' : 'var(--text-muted)'}; border: 1px solid ${isActive ? 'var(--gold-accent)' : 'var(--toon-border)'}; padding: 0.45rem 0.95rem; border-radius: 25px; font-weight: 800; font-size: 0.8rem; white-space: nowrap; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; transition: all 0.2s ease;" onclick="filterCategoryToon(${c.id})">
-        <span>${icon}</span>
-        <span>${c.nombre.toUpperCase()}</span>
-      </div>
+      <button type="button" class="cat-pill-item ${isActive ? 'active' : ''}" data-client-action="filterCategoryToon" data-client-arg-1="${Number(c.id)}" data-client-arg-1-type="number">
+        ${clientIcon(icon)}
+        <span>${escapeClientHtml(String(c.nombre || "").toUpperCase())}</span>
+      </button>
     `;
   });
 
@@ -1232,7 +1336,7 @@ function renderPhotoCategories() {
 let clientMenuModeFilter = "todos";
 let clientFavorites = new Set();
 let appliedCouponData = null;
-let selectedTipMode = "none";
+let selectedTipAmount = 0;
 
 async function loadClientFavorites() {
   if (typeof Auth === "undefined" || !Auth.isAuthenticated || !Auth.isAuthenticated()) {
@@ -1257,7 +1361,7 @@ async function toggleFavoriteProduct(prodId, evt) {
   if (evt) evt.stopPropagation();
   const pid = Number(prodId);
   if (typeof Auth === "undefined" || !Auth.isAuthenticated || !Auth.isAuthenticated()) {
-    showToast("Inicia sesión como cliente para guardar tus favoritos.", "warning");
+    showClientToast("Inicia sesión como cliente para guardar tus favoritos.", "warning");
     openModal("client-login-modal");
     return;
   }
@@ -1273,7 +1377,7 @@ async function toggleFavoriteProduct(prodId, evt) {
     renderToonProducts();
     filterMenuProducts();
   } catch (err) {
-    showToast(err.message, "danger");
+    showClientToast(err.message, "danger");
   }
 }
 
@@ -1331,7 +1435,7 @@ function renderToonProducts() {
   if (featured) {
     featured.innerHTML = homeFiltered.length
       ? renderProductCards(homeFiltered)
-      : `<div class="dd-empty-state"><span class="dd-empty-icon">🔍</span><h3 class="dd-empty-title">Sin resultados</h3><p class="dd-empty-sub">No encontramos platos con ese filtro. Prueba otra categoría o borra la búsqueda.</p></div>`;
+      : `<div class="dd-empty-state"><span class="dd-empty-icon">${clientIcon("search", "is-large")}</span><h3 class="dd-empty-title">Sin resultados</h3><p class="dd-empty-sub">No encontramos platos con ese filtro. Prueba otra categoría o borra la búsqueda.</p></div>`;
   }
   if (menu) menu.innerHTML = renderProductCards(_applyModeFilter(list));
 }
@@ -1348,7 +1452,7 @@ function filterMenuProducts() {
   if (container) {
     container.innerHTML = filtered.length
       ? renderProductCards(filtered)
-      : `<div style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:1.5rem;">No hay productos que coincidan con este filtro.</div>`;
+      : `<div class="client-inline-13915b4c">No hay productos que coincidan con este filtro.</div>`;
   }
 }
 
@@ -1393,16 +1497,16 @@ function renderProductCards(products) {
     const displayedPrice = promoPrice || regularPrice;
     const isFav = clientFavorites.has(pid);
     const pillLabel = cardMedia.tipo === "video"
-      ? (extraCount > 0 ? `🎥 ${galleryItems.length} archivos` : "🎥 Video")
-      : (extraCount > 0 ? `📸 ${galleryItems.length} fotos` : "🔍 Ver plato");
+      ? `${clientIcon("video")} ${extraCount > 0 ? `${galleryItems.length} archivos` : "Video"}`
+      : `${clientIcon(extraCount > 0 ? "images" : "search")} ${extraCount > 0 ? `${galleryItems.length} fotos` : "Ver plato"}`;
     return `
-      <div class="product-toon-card" onclick="openProductModal(${pid})">
-        <div class="product-img-container" onclick="event.stopPropagation(); openProductGalleryFromCard(${pid})" title="Toca la imagen para ver fotos y detalles del plato">
-          <button type="button" class="product-fav-btn ${isFav ? "is-fav" : ""}" aria-label="Favorito" onclick="toggleFavoriteProduct(${pid}, event)">${isFav ? "❤️" : "🤍"}</button>
+      <div class="product-toon-card" data-client-action="openProductModal" data-client-arg-1="${pid}" data-client-arg-1-type="number">
+        <div class="product-img-container" data-client-action="openProductGalleryFromCard" data-client-arg-1="${pid}" data-client-arg-1-type="number" title="Toca la imagen para ver fotos y detalles del plato">
+          <button type="button" class="product-fav-btn ${isFav ? "is-fav" : ""}" aria-label="${isFav ? "Quitar de favoritos" : "Agregar a favoritos"} ${escapeClientHtml(product.nombre)}" data-client-action="toggleFavoriteProduct" data-client-arg-1="${pid}" data-client-arg-1-type="number" data-client-arg-2="$event" data-client-arg-2-type="special">${clientIcon("heart")}</button>
           ${cardMedia.tipo === "video"
             ? `<video src="${mediaSrc}" muted loop autoplay playsinline preload="metadata"></video>`
-            : `<img src="${mediaSrc}" alt="${escapeClientHtml(product.nombre)}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';">`}
-          ${promoPrice ? `<span class="product-badge">🔥 PROMO</span>` : ""}
+            : `<img src="${mediaSrc}" alt="${escapeClientHtml(product.nombre)}" loading="lazy" data-client-image-fallback="logo">`}
+          ${promoPrice ? `<span class="product-badge">${clientIcon("flame")} PROMO</span>` : ""}
           <span class="product-gallery-pill">${pillLabel}</span>
         </div>
         <div class="product-info">
@@ -1437,7 +1541,7 @@ function openProductModal(prodId) {
   currentModalQty = 1;
   modalActiveHeroIndex = 0;
   const addButton = document.getElementById("modal-add-to-cart-btn");
-  if (addButton) addButton.textContent = "🛒 AGREGAR AL CARRITO";
+  if (addButton) setClientIconLabel(addButton, "shopping-cart", "AGREGAR AL CARRITO");
   document.getElementById("modal-qty-val").innerText = "1";
   const galleryItems = _getProductGalleryItems(currentSelectedModalProduct);
   const firstHero = galleryItems[0] || { tipo: "imagen", url: "/static/img/logo.png" };
@@ -1446,17 +1550,18 @@ function openProductModal(prodId) {
   setModalHeroMediaDisplay(modalImgEl, modalVideoEl, firstHero);
   const zoomBadge = document.getElementById("modal-hero-zoom-badge");
   if (zoomBadge) {
-    zoomBadge.textContent = galleryItems.length > 1
-      ? `📸 Ver galería (${galleryItems.length})`
-      : (firstHero.tipo === "video" ? "🎥 Ampliar video" : "🔍 Toca para ampliar");
+    const zoomLabel = galleryItems.length > 1
+      ? `Ver galería (${galleryItems.length})`
+      : (firstHero.tipo === "video" ? "Ampliar video" : "Toca para ampliar");
+    setClientIconLabel(zoomBadge, galleryItems.length > 1 ? "images" : firstHero.tipo === "video" ? "video" : "search", zoomLabel);
   }
   const thumbStrip = document.getElementById("modal-product-thumb-strip");
   if (thumbStrip) {
     if (galleryItems.length > 1) {
       thumbStrip.hidden = false;
       thumbStrip.innerHTML = galleryItems.map((item, idx) => `
-        <button type="button" class="dish-thumb-btn ${idx === 0 ? "is-active" : ""}" onclick="selectModalHeroSlide(${idx})" aria-label="Ver media ${idx + 1}">
-          ${item.tipo === "video" ? "🎥 Video" : `<img src="${escapeClientHtml(item.url)}" alt="" onerror="this.onerror=null;this.src='/static/img/logo.png';">`}
+        <button type="button" class="dish-thumb-btn ${idx === 0 ? "is-active" : ""}" data-client-action="selectModalHeroSlide" data-client-arg-1="${idx}" data-client-arg-1-type="number" aria-label="Ver media ${idx + 1}">
+          ${item.tipo === "video" ? `${clientIcon("video")} Video` : `<img src="${escapeClientHtml(item.url)}" alt="" data-client-image-fallback="logo">`}
         </button>
       `).join("");
     } else {
@@ -1473,7 +1578,8 @@ function openProductModal(prodId) {
   const loyaltyInfo = document.getElementById("modal-product-loyalty");
   if (loyaltyInfo) {
     const points = Math.max(0, Number(currentSelectedModalProduct.puntos_fidelidad) || 0);
-    loyaltyInfo.textContent = points ? `🎁 Acumula ${points} puntos por unidad al confirmar el pago.` : "Este plato no acumula puntos.";
+    if (points) setClientIconLabel(loyaltyInfo, "gift", `Acumula ${points} puntos por unidad al confirmar el pago.`);
+    else loyaltyInfo.textContent = "Este plato no acumula puntos.";
   }
   const mediaContainer = document.getElementById("modal-product-media");
   if (mediaContainer) {
@@ -1492,8 +1598,8 @@ function openProductModal(prodId) {
       const isVid = _isClientVideoUrl(cleanUrl, item.tipo);
       const lbIdx = galleryItems.findIndex(g => g.url === cleanUrl);
       return isVid
-        ? `<video src="${url}" controls playsinline preload="metadata" style="width:100%;max-height:260px;border-radius:12px;margin:.4rem 0"></video>`
-        : `<img src="${url}" alt="${escapeClientHtml(currentSelectedModalProduct.nombre)}" loading="lazy" onclick="openDishLightbox(${lbIdx >= 0 ? lbIdx : idx})" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin:.4rem 0;cursor:zoom-in;">`;
+        ? `<video src="${url}" controls playsinline preload="metadata" class="client-inline-cab2d861"></video>`
+        : `<img src="${url}" alt="${escapeClientHtml(currentSelectedModalProduct.nombre)}" loading="lazy" data-client-action="openDishLightbox" data-client-arg-1="${lbIdx >= 0 ? lbIdx : idx}" data-client-arg-1-type="number" data-client-image-fallback="logo" class="client-inline-b52e33cf">`;
     }).join("");
   }
   const allergenInfo = document.getElementById("modal-product-allergens");
@@ -1526,8 +1632,8 @@ function openProductModal(prodId) {
     defaultIngredients.forEach((ing, i) => {
       ingHtml += `
         <label class="ing-toggle-item">
-          <span>✔️ Con ${escapeClientHtml(ing)}</span>
-          <input type="checkbox" class="dyn-ing-check" data-name="${escapeClientHtml(ing)}" checked onchange="handleIngredientChange()">
+          <span>${clientIcon("check")} Con ${escapeClientHtml(ing)}</span>
+          <input type="checkbox" class="dyn-ing-check" data-name="${escapeClientHtml(ing)}" checked data-client-change="handleIngredientChange">
         </label>
       `;
     });
@@ -1538,13 +1644,13 @@ function openProductModal(prodId) {
   const extContainer = document.getElementById("modal-extras-list");
   const catExtras = getProductExtras(currentSelectedModalProduct);
   if (extContainer) {
-    let extHtml = catExtras.length ? "" : '<small style="color:var(--text-muted)">No hay extras configurados para este plato.</small>';
+    let extHtml = catExtras.length ? "" : '<small class="client-inline-5872de20">No hay extras configurados para este plato.</small>';
     catExtras.forEach(ext => {
       const price = Number(ext.precio);
       const priceTxt = price > 0 ? `(${formatPriceDual(price)})` : '(GRATIS)';
       extHtml += `
         <label class="extra-item-row">
-          <span>➕ ${escapeClientHtml(ext.nombre)} <small style="color: var(--gold-accent); font-weight:800;">${priceTxt}</small></span>
+          <span>${clientIcon("plus")} ${escapeClientHtml(ext.nombre)} <small class="client-inline-3bda4082">${priceTxt}</small></span>
           <input type="checkbox" class="dyn-extra-check" data-name="${escapeClientHtml(ext.nombre)}" data-price="${price}">
         </label>
       `;
@@ -1577,7 +1683,7 @@ function openProductModal(prodId) {
     const notesInput = document.getElementById("modal-product-notes");
     if (notesInput) notesInput.value = note ? note.slice(6) : "";
     if (addButton) {
-      addButton.textContent = promoCustomItem ? "💾 GUARDAR EN PROMO" : "💾 GUARDAR CAMBIOS";
+      setClientIconLabel(addButton, "save", promoCustomItem ? "GUARDAR EN PROMO" : "GUARDAR CAMBIOS");
     }
   }
 
@@ -1606,7 +1712,7 @@ function setModalHeroMediaDisplay(modalImgEl, modalVideoEl, item, autoplayVideo 
     if (modalImgEl) {
       modalImgEl.hidden = false;
       modalImgEl.style.display = "block";
-      modalImgEl.onerror = () => { modalImgEl.onerror = null; modalImgEl.src = "/static/img/logo.png"; };
+      modalImgEl.dataset.clientImageFallback = "logo";
       modalImgEl.src = item?.url || "/static/img/logo.png";
     }
   }
@@ -1659,10 +1765,10 @@ function openDishLightbox(startIndex = null, productOverride = null) {
     } catch (e) {}
     const allergens = getDeclaredAllergens(targetProduct);
     metaEl.innerHTML = `
-      <div>⏱️ Preparación estimada: <strong>${Number(targetProduct.tiempo_preparacion) || 15} min</strong></div>
-      ${Number(targetProduct.puntos_fidelidad) > 0 ? `<div>🎁 Acumula <strong>${Number(targetProduct.puntos_fidelidad)} pts</strong> por unidad</div>` : ""}
+      <div>Preparación estimada: <strong>${Number(targetProduct.tiempo_preparacion) || 15} min</strong></div>
+      ${Number(targetProduct.puntos_fidelidad) > 0 ? `<div>${clientIcon("gift")} Acumula <strong>${Number(targetProduct.puntos_fidelidad)} pts</strong> por unidad</div>` : ""}
       ${ingredients.length ? `<div><strong>Ingredientes:</strong><div class="dish-lightbox-ing-chips">${ingredients.map(ing => `<span class="dish-lightbox-ing-chip">${escapeClientHtml(ing)}</span>`).join("")}</div></div>` : ""}
-      ${allergens.length ? `<div>⚠️ Alérgenos: <strong>${allergens.map(escapeClientHtml).join(", ")}</strong></div>` : ""}
+      ${allergens.length ? `<div>${clientIcon("circle-alert")} Alérgenos: <strong>${allergens.map(escapeClientHtml).join(", ")}</strong></div>` : ""}
     `;
   }
 
@@ -1683,7 +1789,7 @@ function renderDishLightboxSlide() {
   const safeUrl = escapeClientHtml(item.url);
   canvas.innerHTML = item.tipo === "video"
     ? `<video src="${safeUrl}" controls autoplay playsinline></video>`
-    : `<img src="${safeUrl}" alt="${escapeClientHtml(dishLightboxProduct?.nombre || "Plato")}" onerror="this.onerror=null;this.src='/static/img/logo.png';">`;
+    : `<img src="${safeUrl}" alt="${escapeClientHtml(dishLightboxProduct?.nombre || "Plato")}" data-client-image-fallback="logo">`;
 
   if (counter) counter.textContent = `${dishLightboxIndex + 1} / ${dishLightboxItems.length}`;
   const hasMultiple = dishLightboxItems.length > 1;
@@ -1692,8 +1798,8 @@ function renderDishLightboxSlide() {
   if (thumbs) {
     thumbs.innerHTML = hasMultiple
       ? dishLightboxItems.map((entry, idx) => `
-          <button type="button" class="dish-thumb-btn ${idx === dishLightboxIndex ? "is-active" : ""}" onclick="selectDishLightboxSlide(${idx})" aria-label="Foto ${idx + 1}">
-            ${entry.tipo === "video" ? "🎥 Video" : `<img src="${escapeClientHtml(entry.url)}" alt="" onerror="this.onerror=null;this.src='/static/img/logo.png';">`}
+          <button type="button" class="dish-thumb-btn ${idx === dishLightboxIndex ? "is-active" : ""}" data-client-action="selectDishLightboxSlide" data-client-arg-1="${idx}" data-client-arg-1-type="number" aria-label="Foto ${idx + 1}">
+            ${entry.tipo === "video" ? `${clientIcon("video")} Video` : `<img src="${escapeClientHtml(entry.url)}" alt="" data-client-image-fallback="logo">`}
           </button>
         `).join("")
       : "";
@@ -1738,7 +1844,7 @@ function closeProductModal() {
   const reopenPromo = editingPromoProductId !== null && Boolean(activePromoGroup);
   editingPromoProductId = null;
   const addButton = document.getElementById("modal-add-to-cart-btn");
-  if (addButton) addButton.textContent = "🛒 AGREGAR AL CARRITO";
+  if (addButton) setClientIconLabel(addButton, "shopping-cart", "AGREGAR AL CARRITO");
   if (reopenPromo) {
     openModal("promo-products-modal");
   }
@@ -1774,7 +1880,7 @@ function addModalProductToCart() {
   const masterCheck = document.getElementById("modal-con-todo-check");
   const uncheckedIngs = Array.from(document.querySelectorAll(".dyn-ing-check:not(:checked)"));
   if (masterCheck && masterCheck.checked && uncheckedIngs.length === 0) {
-    opts.push("🔥 ¡CON TODO!");
+    opts.push("¡CON TODO!");
   } else {
     uncheckedIngs.forEach(cb => {
       const ingName = cb.getAttribute("data-name");
@@ -1805,11 +1911,11 @@ function addModalProductToCart() {
     editingPromoProductId = null;
     document.getElementById("product-detail-modal").classList.remove("open");
     const addButton = document.getElementById("modal-add-to-cart-btn");
-    if (addButton) addButton.textContent = "🛒 AGREGAR AL CARRITO";
+    if (addButton) setClientIconLabel(addButton, "shopping-cart", "AGREGAR AL CARRITO");
     renderPromoGroupProductsList(_getActivePromoProducts(activePromoGroup));
     updatePromoModalPricingSummary();
     openModal("promo-products-modal");
-    showToast(`Personalización aplicada en combo: ${currentSelectedModalProduct.nombre}.`, "success");
+    showClientToast(`Personalización aplicada en combo: ${currentSelectedModalProduct.nombre}.`, "success");
     return;
   }
 
@@ -1855,7 +1961,7 @@ function addModalProductToCart() {
 
   updateCartNavBadge();
   closeProductModal();
-  showToast(wasEditing
+  showClientToast(wasEditing
     ? `Pedido actualizado: ${currentSelectedModalProduct.nombre}.`
     : `¡Agregado al carrito: ${currentSelectedModalProduct.nombre}!`, "success");
   renderToonCart();
@@ -1875,12 +1981,12 @@ function updateCartNavBadge() {
   if (floatWidget) {
     if (totalCount > 0) {
       floatWidget.innerHTML = `
-        <div style="display:flex; align-items:center; gap:0.6rem;">
-          <span style="font-size:1.15rem;">🛒</span>
+        <div class="client-inline-9a740d0a">
+          <span class="client-inline-002349da">${clientIcon("shopping-cart")}</span>
           <span>VER PEDIDO</span>
           <span class="floating-cart-badge">${totalCount} ${totalCount === 1 ? 'ítem' : 'ítems'}</span>
         </div>
-        <div style="font-size:1.1rem; font-weight:900; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.6);">$${totalSum.toFixed(2)}</div>
+        <div class="client-inline-11742086">$${totalSum.toFixed(2)}</div>
       `;
     }
     syncFloatingCartVisibility();
@@ -1893,10 +1999,10 @@ function renderToonCart() {
   if (toonCart.length === 0) {
     container.innerHTML = `
       <div class="dd-empty-state">
-        <span class="dd-empty-icon">🛒</span>
+        <span class="dd-empty-icon">${clientIcon("shopping-cart", "is-large")}</span>
         <h3 class="dd-empty-title">Tu carrito está vacío</h3>
         <p class="dd-empty-sub">Explora nuestras hamburguesas, combos y promociones para armar tu pedido.</p>
-        <button class="btn-gold" onclick="showScreen('screen-home')">🍔 IR AL MENÚ</button>
+        <button class="btn-gold" data-client-action="showScreen" data-client-arg-1="screen-home">${clientIcon("utensils")} IR AL MENÚ</button>
       </div>
     `;
     document.getElementById("cart-subtotal").innerText = "$0.00 (Bs. 0.00)";
@@ -1916,22 +2022,22 @@ function renderToonCart() {
     const customizations = [...item.opciones, ...(item.extras || []).map(extra => `Extra: ${extra}`)];
     html += `
       <article class="client-cart-item">
-        <img class="client-cart-item-image" src="${image}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';">
+        <img class="client-cart-item-image" src="${image}" alt="" loading="lazy" data-client-image-fallback="logo">
         <div class="client-cart-item-content">
           <div class="client-cart-item-heading">
             <strong>${escapeClientHtml(item.nombre)}</strong>
             <span class="client-cart-item-price">${formatPriceDual(item.subtotal)}</span>
           </div>
-          ${item.promo_bundle_seq ? `<span class="client-cart-promo-badge">🎁 ${escapeClientHtml(item.promo_titulo || "Combo")}</span>` : ""}
+          ${item.promo_bundle_seq ? `<span class="client-cart-promo-badge">${clientIcon("gift")} ${escapeClientHtml(item.promo_titulo || "Combo")}</span>` : ""}
           ${customizations.length ? `<ul class="client-cart-item-options">${customizations.map(option => `<li>${escapeClientHtml(option)}</li>`).join("")}</ul>` : '<small class="client-cart-item-options">Preparación estándar</small>'}
           <div class="client-cart-item-actions">
             <div class="client-cart-quantity" aria-label="Cantidad">
-              <button type="button" aria-label="Disminuir cantidad" onclick="adjustToonCartQuantity(${idx}, -1)">−</button>
+              <button type="button" aria-label="Disminuir cantidad" data-client-action="adjustToonCartQuantity" data-client-arg-1="${idx}" data-client-arg-1-type="number" data-client-arg-2="-1" data-client-arg-2-type="number">−</button>
               <strong>${item.cantidad}</strong>
-              <button type="button" aria-label="Aumentar cantidad" onclick="adjustToonCartQuantity(${idx}, 1)">+</button>
+              <button type="button" aria-label="Aumentar cantidad" data-client-action="adjustToonCartQuantity" data-client-arg-1="${idx}" data-client-arg-1-type="number" data-client-arg-2="1" data-client-arg-2-type="number">+</button>
             </div>
-            <button type="button" class="client-cart-action" onclick="editToonCartItem(${idx})">Editar</button>
-            <button type="button" class="client-cart-action remove" onclick="removeToonCartItem(${idx})">${item.promo_bundle_seq ? "Quitar combo" : "Quitar"}</button>
+            <button type="button" class="client-cart-action" data-client-action="editToonCartItem" data-client-arg-1="${idx}" data-client-arg-1-type="number">Editar</button>
+            <button type="button" class="client-cart-action remove" data-client-action="removeToonCartItem" data-client-arg-1="${idx}" data-client-arg-1-type="number">${item.promo_bundle_seq ? "Quitar combo" : "Quitar"}</button>
           </div>
         </div>
       </article>
@@ -1975,19 +2081,66 @@ function computeCartPricingSnapshot() {
   const type = document.getElementById("checkout-type")?.value || "mesa";
   const delivCost = type === "delivery" ? checkoutDeliveryFee : 0.0;
   const empaqueCost = type === "llevar" ? checkoutPackageFee : 0.0;
-  let tipAmount = 0.0;
-  if (selectedTipMode === "5pct") tipAmount = Math.round(netSubtotal * 0.05 * 100) / 100;
-  else if (selectedTipMode === "10pct") tipAmount = Math.round(netSubtotal * 0.10 * 100) / 100;
-  else if (selectedTipMode === "2usd") tipAmount = 2.0;
+  const tipAmount = Math.round(selectedTipAmount * 100) / 100;
   const total = Math.round((netSubtotal + tax + delivCost + empaqueCost + tipAmount) * 100) / 100;
   return { rawSubtotal, couponDiscount, netSubtotal, tax, delivCost, empaqueCost, tipAmount, total };
 }
 
-function setCheckoutTipMode(mode) {
-  selectedTipMode = mode || "none";
+function syncCheckoutTipControls() {
   document.querySelectorAll("#cart-tip-pills .tip-pill-btn").forEach(btn => {
-    btn.classList.toggle("is-active", btn.getAttribute("data-tip-mode") === selectedTipMode);
+    btn.classList.toggle("is-active", Number(btn.dataset.tipAmount) === selectedTipAmount);
   });
+}
+
+function setCheckoutTipAmount(amount) {
+  const value = Number(amount);
+  if (!Number.isFinite(value) || value < 0) {
+    throw new TypeError("El monto de propina debe ser un número igual o mayor a cero.");
+  }
+  selectedTipAmount = Math.round(value * 100) / 100;
+  const input = document.getElementById("checkout-tip-amount");
+  if (input) {
+    input.value = selectedTipAmount ? selectedTipAmount.toFixed(2) : "";
+    input.setCustomValidity("");
+    input.removeAttribute("aria-invalid");
+  }
+  const status = document.getElementById("checkout-tip-status");
+  if (status) status.textContent = "Escribe un monto o selecciona uno sugerido.";
+  syncCheckoutTipControls();
+  renderToonCart();
+  updateCheckoutAmountHint();
+}
+
+function updateCheckoutTipAmountFromInput(rawAmount) {
+  const input = document.getElementById("checkout-tip-amount");
+  const status = document.getElementById("checkout-tip-status");
+  const value = String(rawAmount || "").trim();
+  if (!value) {
+    selectedTipAmount = 0;
+    if (input) {
+      input.setCustomValidity("");
+      input.removeAttribute("aria-invalid");
+    }
+    if (status) status.textContent = "Escribe un monto o selecciona uno sugerido.";
+  } else {
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount < 0) {
+      selectedTipAmount = 0;
+      if (input) {
+        input.setCustomValidity("Ingresa un monto de propina igual o mayor a cero.");
+        input.setAttribute("aria-invalid", "true");
+      }
+      if (status) status.textContent = "El monto debe ser igual o mayor a cero.";
+    } else {
+      selectedTipAmount = Math.round(amount * 100) / 100;
+      if (input) {
+        input.setCustomValidity("");
+        input.removeAttribute("aria-invalid");
+      }
+      if (status) status.textContent = "Escribe un monto o selecciona uno sugerido.";
+    }
+  }
+  syncCheckoutTipControls();
   renderToonCart();
   updateCheckoutAmountHint();
 }
@@ -2016,13 +2169,13 @@ async function applyCheckoutCoupon() {
     if (!res.ok) throw new Error(data.detail || "Cupón inválido.");
     appliedCouponData = data;
     if (statusEl) {
-      statusEl.textContent = `✅ Cupón ${data.codigo_cupon} aplicado (-${Number(data.descuento_pct)}% OFF)`;
+      setClientIconLabel(statusEl, "circle-check", `Cupón ${data.codigo_cupon} aplicado (-${Number(data.descuento_pct)}% OFF)`);
     }
-    showToast(`🎟️ Cupón ${data.codigo_cupon} aplicado (-${Number(data.descuento_pct)}%).`, "success");
+    showClientToast(`Cupón ${data.codigo_cupon} aplicado (-${Number(data.descuento_pct)}%).`, "success");
   } catch (err) {
     appliedCouponData = null;
-    if (statusEl) statusEl.textContent = `❌ ${err.message}`;
-    showToast(err.message, "warning");
+    if (statusEl) setClientIconLabel(statusEl, "circle-x", err.message);
+    showClientToast(err.message, "warning");
   }
   renderToonCart();
   updateCheckoutAmountHint();
@@ -2061,10 +2214,10 @@ function renderCartUpsell() {
     const img = _getProductCardThumb(p).url;
     return `
       <div class="cart-upsell-card">
-        <img src="${escapeClientHtml(img)}" alt="${escapeClientHtml(p.nombre)}" onerror="this.onerror=null;this.src='/static/img/logo.png';">
-        <strong style="font-size:0.82rem;">${escapeClientHtml(p.nombre)}</strong>
-        <span style="color:var(--gold-accent);font-weight:900;font-size:0.82rem;">$${price.toFixed(2)}</span>
-        <button type="button" class="btn-gold" style="padding:0.3rem 0.5rem;font-size:0.75rem;" onclick="addUpsellProduct(${Number(p.id)})">+ Agregar</button>
+        <img src="${escapeClientHtml(img)}" alt="${escapeClientHtml(p.nombre)}" data-client-image-fallback="logo">
+        <strong class="client-inline-b5b85336">${escapeClientHtml(p.nombre)}</strong>
+        <span class="client-inline-548c3e0d">$${price.toFixed(2)}</span>
+        <button type="button" class="btn-gold client-inline-1523c99e"  data-client-action="addUpsellProduct" data-client-arg-1="${Number(p.id)}" data-client-arg-1-type="number">+ Agregar</button>
       </div>
     `;
   }).join("");
@@ -2088,7 +2241,7 @@ function addUpsellProduct(prodId) {
   });
   updateCartNavBadge();
   renderToonCart();
-  showToast(`➕ ${prod.nombre} agregado al pedido.`, "success");
+  showClientToast(`${prod.nombre} agregado al pedido.`, "success");
 }
 
 function removeToonCartItem(idx) {
@@ -2096,7 +2249,7 @@ function removeToonCartItem(idx) {
   if (!target) return;
   if (target.promo_bundle_seq) {
     toonCart = toonCart.filter(item => item.promo_bundle_seq !== target.promo_bundle_seq);
-    showToast("Combo promocional eliminado del carrito.", "info");
+    showClientToast("Combo promocional eliminado del carrito.", "info");
   } else {
     toonCart.splice(idx, 1);
   }
@@ -2163,7 +2316,7 @@ function editToonCartItem(index) {
   if (!item) return;
   const product = toonProducts.find(candidate => candidate.id === item.producto_id);
   if (!product || !product.activo || !product.disponible) {
-    showToast("Este producto ya no está disponible para editar; puedes quitarlo del pedido.", "warning");
+    showClientToast("Este producto ya no está disponible para editar; puedes quitarlo del pedido.", "warning");
     return;
   }
   editingCartIndex = index;
@@ -2256,7 +2409,7 @@ function updateCheckoutPaymentFields() {
   const bankInfo = document.getElementById("checkout-payment-bank-details");
   const methodGroup = document.getElementById("checkout-payment-method-group");
   const instructions = document.getElementById("checkout-payment-instructions");
-  const submitButton = document.querySelector('#screen-checkout button[onclick="submitFinalOrder()"]');
+  const submitButton = document.querySelector('#screen-checkout button[data-client-action="submitFinalOrder"]');
   if (!currencyGroup || !referenceGroup || !currencySelect || !referenceInput) return;
 
   const isMobilePay = method === "Pago Móvil";
@@ -2374,10 +2527,10 @@ async function copyCheckoutValue(value, label) {
       input.remove();
       if (!copied) throw new Error("El navegador no permitió copiar el dato.");
     }
-    showToast(`${label} copiado.`, "success");
+    showClientToast(`${label} copiado.`, "success");
   } catch (error) {
     console.error("No se pudo copiar el dato de Pago Móvil.", error);
-    showToast("No se pudo copiar. Mantén presionado el dato para seleccionarlo.", "warning");
+    showClientToast("No se pudo copiar. Mantén presionado el dato para seleccionarlo.", "warning");
   }
 }
 
@@ -2391,13 +2544,14 @@ function updateCheckoutOrderSummary() {
   const total = snap.total;
   const destinationSummary = document.getElementById("checkout-summary-destination");
   if (destinationSummary) {
+    const destinationIcon = type === "mesa" ? "utensils" : type === "delivery" ? "bike" : "shopping-bag";
     const destination = type === "mesa"
-      ? `🍽️ Pedido en mesa · ${document.getElementById("checkout-mesa-name")?.textContent.trim() || `Mesa #${currentDetectedMesa || 1}`}`
+      ? `Pedido en mesa · ${document.getElementById("checkout-mesa-name")?.textContent.trim() || `Mesa #${currentDetectedMesa || 1}`}`
       : type === "delivery"
-        ? `🛵 Delivery · ${document.getElementById("deliv-direccion")?.value.trim() || "Dirección pendiente"}`
-        : "🛍️ Retiro en mostrador";
+        ? `Delivery · ${document.getElementById("deliv-direccion")?.value.trim() || "Dirección pendiente"}`
+        : "Retiro en mostrador";
     const paymentMode = document.querySelector('input[name="modo_pago"]:checked')?.value;
-    destinationSummary.innerHTML = `<strong>${escapeClientHtml(destination)}</strong>${
+    destinationSummary.innerHTML = `${clientIcon(destinationIcon)} <strong>${escapeClientHtml(destination)}</strong>${
       type === "delivery" && document.getElementById("deliv-nombre")?.value.trim()
         ? `<small>Recibe: ${escapeClientHtml(document.getElementById("deliv-nombre").value.trim())}</small>`
         : ""
@@ -2461,7 +2615,7 @@ async function uploadMobilePaymentScreenshot(event) {
   const previewEl = document.getElementById("checkout-pm-screenshot-preview");
   if (ocrStatusEl) {
     ocrStatusEl.hidden = false;
-    ocrStatusEl.textContent = "⏳ Subiendo captura y analizando comprobante con OCR...";
+    ocrStatusEl.textContent = "Subiendo captura y analizando comprobante con OCR...";
   }
   const formData = new FormData();
   formData.append("file", file);
@@ -2495,12 +2649,14 @@ async function uploadMobilePaymentScreenshot(event) {
       if (ocr.banco_detectado) parts.push(`Banco detectado: ${ocr.banco_detectado}`);
       if (ocr.referencia_4_digitos) parts.push(`Ref. (últimos 4): ${ocr.referencia_4_digitos}`);
       if (ocr.monto_detectado) parts.push(`Monto: Bs. ${ocr.monto_detectado}`);
-      ocrStatusEl.textContent = parts.length
-        ? `✅ OCR: ${parts.join(" · ")}`
-        : `✅ Captura cargada (${ocr.mensaje || "lista para revisión en Caja"}).`;
+      setClientIconLabel(
+        ocrStatusEl,
+        "circle-check",
+        parts.length ? `OCR: ${parts.join(" · ")}` : `Captura cargada (${ocr.mensaje || "lista para revisión en Caja"}).`
+      );
     }
     persistClientProgress();
-    showToast("Captura de Pago Móvil cargada correctamente.", "success");
+    showClientToast("Captura de Pago Móvil cargada correctamente.", "success");
   } catch (err) {
     mobilePayScreenshotUrl = "";
     mobilePayOcrResult = null;
@@ -2510,16 +2666,16 @@ async function uploadMobilePaymentScreenshot(event) {
     }
     if (ocrStatusEl) {
       ocrStatusEl.hidden = false;
-      ocrStatusEl.textContent = `⚠️ ${err.message || "Error al procesar la captura."}`;
+      setClientIconLabel(ocrStatusEl, "circle-alert", err.message || "Error al procesar la captura.");
     }
-    showToast(err.message || "Error subiendo captura.", "danger");
+    showClientToast(err.message || "Error subiendo captura.", "danger");
   }
 }
 
 async function submitFinalOrder() {
   if (isSubmittingClientOrder) return;
   if (toonCart.length === 0) {
-    showToast("Tu carrito está vacío. Agrega productos primero.", "warning");
+    showClientToast("Tu carrito está vacío. Agrega productos primero.", "warning");
     return;
   }
 
@@ -2540,32 +2696,32 @@ async function submitFinalOrder() {
 
   if (!deferredPayment && paymentMethod === "Pago Móvil") {
     if (!Number.isFinite(tasaCambioBs)) {
-      showToast("Pago Móvil requiere una tasa BCV disponible.", "warning");
+      showClientToast("Pago Móvil requiere una tasa BCV disponible.", "warning");
       return;
     }
     if (!bankOrigin) {
-      showToast("Selecciona el banco origen de tu Pago Móvil.", "warning");
+      showClientToast("Selecciona el banco origen de tu Pago Móvil.", "warning");
       bankSelect?.focus();
       return;
     }
     if (!/^\d{4}$/.test(paymentReference)) {
-      showToast("Ingresa exactamente los últimos 4 números de la referencia bancaria.", "warning");
+      showClientToast("Ingresa exactamente los últimos 4 números de la referencia bancaria.", "warning");
       document.getElementById("checkout-payment-reference")?.focus();
       return;
     }
     if (!mobilePayScreenshotUrl) {
-      showToast("Adjunta la captura de pantalla de tu Pago Móvil.", "warning");
+      showClientToast("Adjunta la captura de pantalla de tu Pago Móvil.", "warning");
       document.getElementById("checkout-payment-screenshot")?.focus();
       return;
     }
   }
   if (!deferredPayment && paymentMethod === "Pago Móvil" && !(pagoMovilConfig.banco && pagoMovilConfig.telefono && pagoMovilConfig.rif && pagoMovilConfig.titular)) {
-    showToast("Pago Móvil no está configurado por el restaurante. Elige otro método o consulta con caja.", "warning");
+    showClientToast("Pago Móvil no está configurado por el restaurante. Elige otro método o consulta con caja.", "warning");
     return;
   }
 
   if (orderType === "mesa" && !currentDetectedMesa) {
-    showToast("Escanea el código QR de una mesa registrada antes de enviar tu pedido.", "warning");
+    showClientToast("Escanea el código QR de una mesa registrada antes de enviar tu pedido.", "warning");
     openQrScannerModal();
     return;
   }
@@ -2582,7 +2738,7 @@ async function submitFinalOrder() {
     delivDir = document.getElementById("deliv-direccion").value.trim();
 
     if (!delivNombre || !delivDir || !delivTel) {
-      showToast("Por favor completa los datos obligatorios de entrega para Delivery.", "danger");
+      showClientToast("Por favor completa los datos obligatorios de entrega para Delivery.", "danger");
       return;
     }
     mesaName = "Delivery";
@@ -2632,12 +2788,12 @@ async function submitFinalOrder() {
 
   if (!navigator.onLine) {
     updateClientNetworkStatus(false);
-    showToast("No hay conexión. El pedido permanece guardado en este dispositivo; vuelve a enviarlo cuando recuperes internet.", "warning");
+    showClientToast("No hay conexión. El pedido permanece guardado en este dispositivo; vuelve a enviarlo cuando recuperes internet.", "warning");
     return;
   }
 
   isSubmittingClientOrder = true;
-  const submitButton = document.querySelector('#screen-checkout button[onclick="submitFinalOrder()"]');
+  const submitButton = document.querySelector('#screen-checkout button[data-client-action="submitFinalOrder"]');
   const originalSubmitLabel = submitButton?.textContent;
   if (submitButton) {
     submitButton.disabled = true;
@@ -2668,7 +2824,7 @@ async function submitFinalOrder() {
     cachedTrackingProgress = null;
     toonCart = [];
     appliedCouponData = null;
-    selectedTipMode = "none";
+    selectedTipAmount = 0;
     mobilePayScreenshotUrl = "";
     mobilePayOcrResult = null;
     if (document.getElementById("checkout-payment-reference")) document.getElementById("checkout-payment-reference").value = "";
@@ -2682,9 +2838,9 @@ async function submitFinalOrder() {
     const couponStatusEl = document.getElementById("checkout-coupon-status");
     if (couponInputEl) couponInputEl.value = "";
     if (couponStatusEl) couponStatusEl.textContent = "";
-    document.querySelectorAll("#cart-tip-pills .tip-pill-btn").forEach(btn => {
-      btn.classList.toggle("is-active", btn.getAttribute("data-tip-mode") === "none");
-    });
+    const tipInput = document.getElementById("checkout-tip-amount");
+    if (tipInput) tipInput.value = "";
+    syncCheckoutTipControls();
     updateCartNavBadge();
 
     document.getElementById("track-order-num").innerText = `PEDIDO #${order.id}`;
@@ -2706,14 +2862,14 @@ async function submitFinalOrder() {
         : `${order.tipo === "delivery" ? `Entrega solicitada en: ${order.direccion_delivery}` : `Procesando para ${order.numero_mesa}`}.${preparationNotice}`;
     updateAsyncPaymentStatus(order.estado_pago, order.metodo_pago, order.modo_pago);
 
-    showToast("¡Pedido emitido! Sigue el estado y el pago desde esta pantalla.", "success");
+    showClientToast("¡Pedido emitido! Sigue el estado y el pago desde esta pantalla.", "success");
     showScreen("screen-tracking");
   } catch (err) {
     if (!navigator.onLine || err instanceof TypeError) {
       updateClientNetworkStatus(false);
-      showToast("Se interrumpió la conexión y no podemos confirmar si el servidor recibió el pedido. Conservé el borrador; revisa «Pedidos» antes de reenviarlo para evitar duplicados.", "warning");
+      showClientToast("Se interrumpió la conexión y no podemos confirmar si el servidor recibió el pedido. Conservé el borrador; revisa «Pedidos» antes de reenviarlo para evitar duplicados.", "warning");
     } else {
-      showToast(err.message, "danger");
+      showClientToast(err.message, "danger");
     }
   } finally {
     isSubmittingClientOrder = false;
@@ -2739,7 +2895,7 @@ function openOtpModal(orderId, code) {
 async function submitOtpVerification() {
   const codeInput = document.getElementById("otp-input-code")?.value;
   if (!codeInput) {
-    showToast("Ingresa el código OTP de 6 dígitos", "warning");
+    showClientToast("Ingresa el código OTP de 6 dígitos", "warning");
     return;
   }
 
@@ -2762,11 +2918,11 @@ async function submitOtpVerification() {
       throw new Error(err.detail || "Código OTP incorrecto");
     }
 
-    showToast("✅ Teléfono verificado con éxito por OTP", "success");
+    showClientToast("Teléfono verificado con éxito por OTP", "success");
     document.getElementById("otp-modal")?.classList.remove("open");
     showScreen("screen-tracking");
   } catch (err) {
-    showToast(err.message, "danger");
+    showClientToast(err.message, "danger");
   }
 }
 
@@ -2783,20 +2939,20 @@ async function loadHistorialPedidos() {
     
     let html = "";
     if (!clientHistoryOrdersCache.length) {
-      html = `<p style="color: var(--text-muted); text-align: center;">No tienes pedidos anteriores registrados.</p>`;
+      html = `<p class="client-inline-e1a7948f">No tienes pedidos anteriores registrados.</p>`;
     } else {
       clientHistoryOrdersCache.forEach(p => {
         const isActive = !["ENTREGADO", "CANCELADO"].includes(p.estado);
         html += `
-          <div style="background: var(--toon-card); border: 1px solid var(--toon-border); padding: 1rem; border-radius: var(--radius-sm); margin-bottom: 0.85rem;">
-            <div style="display: flex; justify-content: space-between; font-weight: 800;">
+          <div class="client-inline-d56697d6">
+            <div class="client-inline-01d94c06">
               <span>PEDIDO #${p.id} (${escapeClientHtml(p.numero_mesa)})</span>
               <span>${formatPriceDual(p.total)}</span>
             </div>
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.3rem;">Estado: <strong style="color: var(--neon-green);">${escapeClientHtml(p.estado_delivery || p.estado)}</strong></div>
+            <div class="client-inline-1588a911">Estado: <strong class="client-inline-28267ccc">${escapeClientHtml(p.estado_delivery || p.estado)}</strong></div>
             <div class="historial-actions-row">
-              ${isActive ? `<button type="button" class="btn-gold" onclick="trackOrderById(${Number(p.id)})">📍 Seguir pedido</button>` : ""}
-              ${Array.isArray(p.detalles) && p.detalles.length ? `<button type="button" class="btn btn-outline" onclick="reorderHistoryOrder(${Number(p.id)})">⚡ Volver a pedir</button>` : ""}
+              ${isActive ? `<button type="button" class="btn-gold" data-client-action="trackOrderById" data-client-arg-1="${Number(p.id)}" data-client-arg-1-type="number">${clientIcon("map-pin")} Seguir pedido</button>` : ""}
+              ${Array.isArray(p.detalles) && p.detalles.length ? `<button type="button" class="btn btn-outline" data-client-action="reorderHistoryOrder" data-client-arg-1="${Number(p.id)}" data-client-arg-1-type="number">${clientIcon("zap")} Volver a pedir</button>` : ""}
             </div>
           </div>
         `;
@@ -2833,13 +2989,13 @@ function reorderHistoryOrder(orderId) {
     added += Number(d.cantidad || 1);
   });
   if (!added) {
-    showToast("Ninguno de los productos de ese pedido está disponible ahora.", "warning");
+    showClientToast("Ninguno de los productos de ese pedido está disponible ahora.", "warning");
     return;
   }
   updateCartNavBadge();
   renderToonCart();
   showScreen("screen-carrito");
-  showToast(`⚡ Se cargaron ${added} producto(s) del pedido #${orderId} al carrito.`, "success");
+  showClientToast(`Se cargaron ${added} producto(s) del pedido #${orderId} al carrito.`, "success");
 }
 
 function trackOrderById(orderId) {
@@ -3010,9 +3166,9 @@ async function refreshTrackedOrder() {
         ].map(value => value.toFixed(6)).join(",");
         const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${riderLat.toFixed(6)},${riderLng.toFixed(6)}`;
         const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${riderLat},${riderLng}`)}`;
-        mapContainer.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.5rem"><strong>🛵 Repartidor en ruta</strong><small style="color:var(--neon-green)">Ubicación actualizada</small></div><iframe title="Ubicación en vivo del repartidor" src="${mapUrl}" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:240px;border:0;border-radius:12px"></iframe><a class="btn btn-outline" style="display:inline-flex;margin-top:.5rem" href="${directionsUrl}" target="_blank" rel="noopener noreferrer">Abrir ubicación en Google Maps</a></div>`;
+        mapContainer.innerHTML = `<div class="client-inline-8e1c8fc9"><strong>${clientIcon("bike")} Repartidor en ruta</strong><small class="client-inline-2b7a4b64">Ubicación actualizada</small></div><iframe title="Ubicación en vivo del repartidor" src="${mapUrl}" loading="lazy" referrerpolicy="no-referrer" class="client-inline-ccc2a03d"></iframe><a class="btn btn-outline client-inline-11ddef84"  href="${directionsUrl}" target="_blank" rel="noopener noreferrer">Abrir ubicación en Google Maps</a></div>`;
       } else if (result.tipo === "delivery" && result.estado_delivery === "EN_CAMINO") {
-        mapContainer.innerHTML = '<p role="status" style="color:var(--text-muted)">El repartidor está en camino. Esperando la primera actualización de ubicación del dispositivo.</p>';
+        mapContainer.innerHTML = '<p role="status" class="client-inline-5872de20">El repartidor está en camino. Esperando la primera actualización de ubicación del dispositivo.</p>';
       } else {
         mapContainer.innerHTML = "";
       }
@@ -3045,8 +3201,8 @@ async function refreshTrackedOrder() {
         ? result.estado_delivery
         : result.estado;
       const currentIndex = steps.indexOf(currentState);
-      progress.innerHTML = `<strong>Seguimiento</strong><ol style="margin:.6rem 0 0;padding-left:1.25rem">${steps.map((step, index) => `
-        <li style="padding:.2rem 0;color:${index <= currentIndex ? "var(--neon-green)" : "var(--text-muted)"}">${escapeClientHtml(statusLabels[step] || deliveryLabels[step] || step)}</li>
+      progress.innerHTML = `<strong>Seguimiento</strong><ol class="client-tracking-steps">${steps.map((step, index) => `
+        <li class="client-tracking-step ${index <= currentIndex ? "is-complete" : ""}">${escapeClientHtml(statusLabels[step] || deliveryLabels[step] || step)}</li>
       `).join("")}</ol>`;
       cachedTrackingProgress = {
         orderId: currentPendingOrderId,
@@ -3132,10 +3288,10 @@ function renderHomeGuiaSection() {
       <article class="home-guia-card">
         ${isVid
           ? `<video src="${safeUrl}" controls playsinline preload="metadata"></video>`
-          : `<img src="${safeUrl}" alt="${escapeClientHtml(g.titulo)}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';">`}
+          : `<img src="${safeUrl}" alt="${escapeClientHtml(g.titulo)}" loading="lazy" data-client-image-fallback="logo">`}
         <div class="home-guia-card-body">
-          <strong style="color:#fff;font-size:0.9rem;display:block;margin-bottom:0.25rem;">${escapeClientHtml(g.titulo)}</strong>
-          ${g.descripcion ? `<small style="color:var(--text-muted);display:block;line-height:1.35;">${escapeClientHtml(g.descripcion)}</small>` : ""}
+          <strong class="client-inline-4800ab42">${escapeClientHtml(g.titulo)}</strong>
+          ${g.descripcion ? `<small class="client-inline-6a4d9f72">${escapeClientHtml(g.descripcion)}</small>` : ""}
         </div>
       </article>
     `;
@@ -3178,7 +3334,7 @@ function updateCheckoutProgress(screenId = document.querySelector(".screen.activ
 
 function startCheckoutFlow() {
   if (!toonCart.length) {
-    showToast("Agrega productos al carrito antes de continuar.", "warning");
+    showClientToast("Agrega productos al carrito antes de continuar.", "warning");
     return;
   }
   const preferredModality = isTableQrSession && currentDetectedMesa
@@ -3190,12 +3346,12 @@ function startCheckoutFlow() {
 function validateCheckoutDelivery() {
   const type = document.getElementById("checkout-type")?.value;
   if (!["mesa", "delivery", "llevar"].includes(type)) {
-    showToast("Selecciona cómo recibirás tu pedido.", "warning");
+    showClientToast("Selecciona cómo recibirás tu pedido.", "warning");
     return false;
   }
   if (type === "mesa") {
     if (!currentDetectedMesa || !isAdminConfiguredTable(currentDetectedMesa)) {
-      showToast("Escanea el código QR de una mesa registrada por el restaurante.", "warning");
+      showClientToast("Escanea el código QR de una mesa registrada por el restaurante.", "warning");
       openQrScannerModal();
       return false;
     }
@@ -3212,7 +3368,7 @@ function validateCheckoutDelivery() {
         showScreen("screen-checkout-delivery");
       }
       firstInvalidField.reportValidity();
-      showToast("Completa los datos de contacto y entrega para continuar.", "warning");
+      showClientToast("Completa los datos de contacto y entrega para continuar.", "warning");
       return false;
     }
   }
@@ -3221,7 +3377,7 @@ function validateCheckoutDelivery() {
 
 function continueToOrderSummary() {
   if (!toonCart.length) {
-    showToast("Tu carrito está vacío. Agrega productos antes de continuar.", "warning");
+    showClientToast("Tu carrito está vacío. Agrega productos antes de continuar.", "warning");
     showScreen("screen-carrito");
     return;
   }
@@ -3232,7 +3388,7 @@ function continueToOrderSummary() {
 
 function continueToPayment() {
   if (!toonCart.length) {
-    showToast("Tu carrito está vacío. Agrega productos antes de continuar.", "warning");
+    showClientToast("Tu carrito está vacío. Agrega productos antes de continuar.", "warning");
     showScreen("screen-carrito");
     return;
   }
@@ -3252,7 +3408,7 @@ function selectOrderModality(modality) {
   if (modality === "mesa") {
     selectedMesaPaymentMode = "PAGAR_ANTES";
     if (!currentDetectedMesa) {
-      showToast("Por favor escanea el código QR de tu mesa", "info");
+      showClientToast("Por favor escanea el código QR de tu mesa", "info");
       openQrScannerModal();
       return;
     }
@@ -3263,7 +3419,7 @@ function selectOrderModality(modality) {
   } else if (modality === "delivery") {
     const u = Auth.getUser();
     if (!u) {
-      showToast("Puedes continuar como invitado; inicia sesión si quieres acumular puntos.", "info");
+      showClientToast("Puedes continuar como invitado; inicia sesión si quieres acumular puntos.", "info");
     }
     enterCheckout(modality);
   }
@@ -3313,7 +3469,7 @@ function initDeliveryLocationMap() {
       .then(() => initGoogleDeliveryMap(container))
       .catch(error => {
         console.error("No se pudo cargar Google Maps; se mostrará el mapa alternativo.", error);
-        showToast("Google Maps no está disponible. Se usará el mapa alternativo.", "warning");
+        showClientToast("Google Maps no está disponible. Se usará el mapa alternativo.", "warning");
         initLeafletDeliveryMap(container);
       });
     return;
@@ -3334,11 +3490,11 @@ function loadGoogleMapsApi() {
     };
     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(googleMapsApiKey)}&callback=${callbackName}`;
     script.async = true;
-    script.onerror = () => {
+    script.addEventListener("error", () => {
       delete window[callbackName];
       googleMapsApiPromise = null;
       reject(new Error("No se pudo cargar la API de Google Maps."));
-    };
+    }, { once: true });
     document.head.appendChild(script);
   });
   return googleMapsApiPromise;
@@ -3369,7 +3525,7 @@ function initGoogleDeliveryMap(container) {
 
 function initLeafletDeliveryMap(container = document.getElementById("leaflet-map-container")) {
   if (!container || typeof L === "undefined") {
-    showToast("No se pudo cargar el mapa. Puedes continuar ingresando la dirección manualmente.", "warning");
+    showClientToast("No se pudo cargar el mapa. Puedes continuar ingresando la dirección manualmente.", "warning");
     return;
   }
   const initialPosition = selectedDeliveryCoords || { lat: 10.4806, lng: -66.9036 };
@@ -3410,7 +3566,7 @@ function updateCustomerDeliveryLocation(lat, lng) {
   const badge = document.getElementById("gps-status-badge");
   if (badge) {
     badge.style.display = "block";
-    badge.innerHTML = `📍 Ubicación seleccionada · ${selectedDeliveryCoords.lat.toFixed(6)}, ${selectedDeliveryCoords.lng.toFixed(6)} · <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--gold-accent);font-weight:800">Ver en Google Maps</a>`;
+    badge.innerHTML = `${clientIcon("map-pin")} Ubicación seleccionada · ${selectedDeliveryCoords.lat.toFixed(6)}, ${selectedDeliveryCoords.lng.toFixed(6)} · <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="client-inline-3101815e">Ver en Google Maps</a>`;
   }
   persistClientProgress();
 }
@@ -3418,7 +3574,7 @@ function updateCustomerDeliveryLocation(lat, lng) {
 function confirmDeliveryMapLocation() {
   const address = document.getElementById("map-address-input")?.value.trim() || "";
   if (!address && !selectedDeliveryCoords) {
-    showToast("Selecciona un punto en el mapa o escribe una dirección.", "warning");
+    showClientToast("Selecciona un punto en el mapa o escribe una dirección.", "warning");
     return;
   }
   const coordinates = selectedDeliveryCoords
@@ -3455,7 +3611,7 @@ function initDeliveryInteractiveMap(initialLat = 10.4806, initialLng = -66.9036)
 
   const customIcon = L.divIcon({
     className: 'custom-gps-pin',
-    html: '<div style="font-size: 2.4rem; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.7)); transform: translate(-50%, -100%);">📍</div>',
+    html: `<div class="client-inline-c54f2282">${clientIcon("map-pin")}</div>`,
     iconSize: [36, 36],
     iconAnchor: [18, 36]
   });
@@ -3470,14 +3626,14 @@ function initDeliveryInteractiveMap(initialLat = 10.4806, initialLng = -66.9036)
     const mapsUrl = `https://www.google.com/maps?q=${numLat.toFixed(6)},${numLng.toFixed(6)}`;
     
     const input = document.getElementById("deliv-direccion");
-    if (input && (!input.value.trim() || input.value.startsWith("Ubicación GPS") || input.value.startsWith("📍"))) {
+    if (input && (!input.value.trim() || input.value.startsWith("Ubicación GPS") || input.value.startsWith("\u{1F4CD}"))) {
       input.value = `Ubicación GPS seleccionada (${numLat.toFixed(5)}, ${numLng.toFixed(5)})`;
     }
 
     const badge = document.getElementById("gps-status-badge");
     if (badge) {
       badge.style.display = "block";
-      badge.innerHTML = `🌐 <strong>GPS Google Maps:</strong> ${numLat.toFixed(6)}, ${numLng.toFixed(6)} • <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="color: var(--gold-accent); text-decoration: underline; font-weight: 800;">📍 Abrir en Google Maps</a>`;
+      badge.innerHTML = `${clientIcon("globe")} <strong>GPS Google Maps:</strong> ${numLat.toFixed(6)}, ${numLng.toFixed(6)} • <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="client-inline-01ddef1a">${clientIcon("map-pin")} Abrir en Google Maps</a>`;
     }
     persistClientProgress();
   }
@@ -3498,11 +3654,11 @@ function initDeliveryInteractiveMap(initialLat = 10.4806, initialLng = -66.9036)
 
 function getDeviceGPSLocation() {
   if (!navigator.geolocation) {
-    showToast("Tu navegador o celular no soporta geolocalización GPS", "warning");
+    showClientToast("Tu navegador o celular no soporta geolocalización GPS", "warning");
     return;
   }
 
-  showToast("📡 Obteniendo tu ubicación actual...", "info");
+  showClientToast("Obteniendo tu ubicación actual...", "info");
 
   navigator.geolocation.getCurrentPosition(
     (position) => {
@@ -3513,7 +3669,7 @@ function getDeviceGPSLocation() {
       updateCustomerDeliveryLocation(lat, lng);
 
       const dirInput = document.getElementById("deliv-direccion");
-      if (dirInput && (!dirInput.value.trim() || dirInput.value.startsWith("Ubicación GPS") || dirInput.value.startsWith("📍"))) {
+      if (dirInput && (!dirInput.value.trim() || dirInput.value.startsWith("Ubicación GPS") || dirInput.value.startsWith("\u{1F4CD}"))) {
         dirInput.value = `Ubicación GPS actual (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
       }
 
@@ -3521,7 +3677,7 @@ function getDeviceGPSLocation() {
       const badge = document.getElementById("gps-status-badge");
       if (badge) {
         badge.style.display = "block";
-        badge.innerHTML = `✅ <strong>Ubicación GPS obtenida:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} • <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="color: var(--gold-accent); text-decoration: underline; font-weight: 800;">📍 Abrir en Google Maps</a>`;
+        badge.innerHTML = `${clientIcon("circle-check")} <strong>Ubicación GPS obtenida:</strong> ${lat.toFixed(6)}, ${lng.toFixed(6)} • <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="client-inline-01ddef1a">${clientIcon("map-pin")} Abrir en Google Maps</a>`;
       }
 
       if (leafletMap && leafletMarker) {
@@ -3535,14 +3691,14 @@ function getDeviceGPSLocation() {
         googleMapMarker.setPosition(point);
       }
 
-      showToast("📍 ¡Ubicación obtenida exitosamente!", "success");
+      showClientToast("¡Ubicación obtenida exitosamente!", "success");
     },
     (error) => {
       let errMsg = "No se pudo obtener la ubicación GPS.";
       if (error.code === error.PERMISSION_DENIED) {
         errMsg = "Permiso de ubicación denegado en tu celular.";
       }
-      showToast(errMsg, "danger");
+      showClientToast(errMsg, "danger");
     },
     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
   );
@@ -3593,7 +3749,7 @@ async function submitServiceRating() {
         })
       });
     }
-    showToast("🌟 ¡Gracias por calificar nuestro servicio!", "success");
+    showClientToast("¡Gracias por calificar nuestro servicio!", "success");
     closeModal("service-rating-modal");
     showScreen("screen-tracking");
   } catch (e) {
@@ -3611,7 +3767,7 @@ async function submitClientUserRegistration() {
   const pass = document.getElementById("reg-pass")?.value;
 
   if (!nombre || !email || !username || !pass) {
-    showToast("Por favor completa los campos obligatorios de registro.", "warning");
+    showClientToast("Por favor completa los campos obligatorios de registro.", "warning");
     return;
   }
 
@@ -3639,12 +3795,12 @@ async function submitClientUserRegistration() {
       Auth.setAuth(data.access_token, data.usuario);
     }
 
-    showToast("🎉 ¡Registro completado con éxito! Ganaste 50 Puntos de Bienvenida 🏆", "success");
+    showClientToast("¡Registro completado con éxito! Ganaste 50 Puntos de Bienvenida.", "success");
     closeModal("client-register-modal");
     updateProfileUI();
     showCreativeClientWelcomeNotification(true);
   } catch (err) {
-    showToast(err.message, "danger");
+    showClientToast(err.message, "danger");
   }
 }
 
@@ -3664,21 +3820,21 @@ function _pickCreativeClientGreeting(user) {
     const firstName = String(user.nombre).trim().split(/\s+/)[0];
     const pts = Number(user.puntos_fidelidad || 0);
     const greetings = [
-      `🔥 ¡Qué gusto verte por aquí, ${firstName}! La parrilla está en su punto.`,
-      `🍔 ¡A disfrutar, ${firstName}! Tus antojos recién hechos te esperan.`,
-      `⚡ ¡Buenas ${moment}, ${firstName}! Pide al instante y acumula puntos (${pts} pts).`,
-      `✨ ¡Bienvenido de vuelta, ${firstName}! ¿Hamburguesa artesanal, perro o combo hoy?`,
-      `🎯 ¡Todo listo para ti, ${firstName}! Hoy puedes armar tu pedido en segundos.`,
-      `🚀 ¡Llegaste al mejor sabor de la ciudad, ${firstName}! Que comience el festín.`
+      `¡Qué gusto verte por aquí, ${firstName}! La parrilla está en su punto.`,
+      `¡A disfrutar, ${firstName}! Tus antojos recién hechos te esperan.`,
+      `¡Buenas ${moment}, ${firstName}! Pide al instante y acumula puntos (${pts} pts).`,
+      `¡Bienvenido de vuelta, ${firstName}! ¿Hamburguesa artesanal, perro o combo hoy?`,
+      `¡Todo listo para ti, ${firstName}! Hoy puedes armar tu pedido en segundos.`,
+      `¡Llegaste al mejor sabor de la ciudad, ${firstName}! Que comience el festín.`
     ];
     return greetings[seed % greetings.length];
   }
   const guestGreetings = [
-    `🍔 ¡Buenas ${moment}! El sabor recién hecho de Donde David te espera.`,
-    `🔥 ¡Antojo activado! Descubre hamburguesas artesanales, combos y promos del día.`,
-    `⚡ ¡Pide fácil, rápido y sin filas! Tu mesa o delivery en pocos toques.`,
-    `✨ ¡Qué bueno tenerte aquí! Arma tu pedido ideal o escanea tu mesa con la cámara QR.`,
-    `🎁 ¡Bienvenido a Donde David! Regístrate gratis y recibe +50 puntos de bienvenida.`
+    `¡Buenas ${moment}! El sabor recién hecho de Donde David te espera.`,
+    `¡Antojo activado! Descubre hamburguesas artesanales, combos y promos del día.`,
+    `¡Pide fácil, rápido y sin filas! Tu mesa o delivery en pocos toques.`,
+    `¡Qué bueno tenerte aquí! Arma tu pedido ideal o escanea tu mesa con la cámara QR.`,
+    `¡Bienvenido a Donde David! Regístrate gratis y recibe +50 puntos de bienvenida.`
   ];
   return guestGreetings[seed % guestGreetings.length];
 }
@@ -3689,7 +3845,8 @@ function showCreativeClientWelcomeNotification(force = false) {
   _clientWelcomeShown = true;
 
   const user = Auth.getUser();
-  const title = _pickCreativeClientGreeting(user);
+  const title = _pickCreativeClientGreeting(user)
+    .replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]+\s*/u, "");
   const summary = user
     ? `Tienes ${Number(user.puntos_fidelidad || 0)} pts • Explora el menú, arma combos sin filas, conecta tu mesa con QR o pide delivery, aplica cupones, paga con Pago Móvil y sigue tu pedido en vivo.`
     : "Explora el menú, escanea el QR de tu mesa con la cámara o pide delivery/retiro, arma combos con precio único, paga por Pago Móvil y sigue tu orden en tiempo real.";
@@ -3716,8 +3873,20 @@ function updateProfileUI() {
   if (u) {
     const clientCode = `CLI-${String(u.id).padStart(4, '0')}`;
     if (document.getElementById("profile-name")) document.getElementById("profile-name").innerText = `${u.nombre} ${u.apellido || ''}`;
-    if (document.getElementById("profile-email")) document.getElementById("profile-email").innerHTML = `<span style="color: var(--cyan-accent); font-weight: 900; background: rgba(0,245,212,0.1); padding: 0.2rem 0.65rem; border-radius: 14px; border: 1px solid var(--cyan-accent); font-size: 0.82rem; display: inline-block; margin-bottom: 0.3rem;">🆔 CÓDIGO CLIENTE: ${clientCode}</span><br><span style="font-size: 0.8rem;">${u.email}</span>`;
-    if (document.getElementById("profile-points-display")) document.getElementById("profile-points-display").innerText = `${u.puntos_fidelidad || 0} Puntos 🏆`;
+    const profileEmail = document.getElementById("profile-email");
+    if (profileEmail) {
+      profileEmail.textContent = "";
+      const codeBadge = document.createElement("span");
+      codeBadge.className = "client-profile-code";
+      setClientIconLabel(codeBadge, "id-card", `CÓDIGO CLIENTE: ${clientCode}`);
+      const email = document.createElement("span");
+      email.className = "client-profile-email";
+      email.textContent = String(u.email || "");
+      profileEmail.append(codeBadge, document.createElement("br"), email);
+    }
+    if (document.getElementById("profile-points-display")) {
+      setClientIconLabel(document.getElementById("profile-points-display"), "trophy", `${u.puntos_fidelidad || 0} Puntos`);
+    }
     if (document.getElementById("profile-avatar")) {
       const initials = (u.nombre[0] + (u.apellido ? u.apellido[0] : '')).toUpperCase();
       document.getElementById("profile-avatar").innerText = initials;
@@ -3725,11 +3894,11 @@ function updateProfileUI() {
 
     if (actionsContainer) {
       actionsContainer.innerHTML = `
-        <button class="btn-gold" style="width: 100%; font-size: 1rem;" onclick="showScreen('screen-historial')">
-          📋 VER MI HISTORIAL COMPLETO DE PEDIDOS
+        <button class="btn-gold client-profile-action" data-client-action="showScreen" data-client-arg-1="screen-historial">
+          ${clientIcon("clipboard-list")} VER MI HISTORIAL COMPLETO DE PEDIDOS
         </button>
-        <button class="btn-gold" style="width: 100%; background: rgba(255, 71, 87, 0.2); color: var(--neon-red); border: 1px solid var(--neon-red);" onclick="Auth.logout()">
-          🚪 Cerrar Sesión
+        <button class="btn-gold client-profile-action client-profile-logout" data-client-action="logout">
+          ${clientIcon("log-out")} Cerrar Sesión
         </button>
       `;
     }
@@ -3739,11 +3908,11 @@ function updateProfileUI() {
   } else {
     if (actionsContainer) {
       actionsContainer.innerHTML = `
-        <button class="btn-gold" style="width: 100%; font-size: 1rem;" onclick="openModal('client-login-modal')">
-          🔑 INICIAR SESIÓN EN MI CUENTA
+        <button class="btn-gold client-profile-action" data-client-action="openModal" data-client-arg-1="client-login-modal">
+          ${clientIcon("key")} INICIAR SESIÓN EN MI CUENTA
         </button>
-        <button class="btn-gold" style="width: 100%; background: linear-gradient(135deg, #00f5d4, #00b4d8); color: #000;" onclick="openModal('client-register-modal')">
-          📝 REGISTRARME COMO NUEVO CLIENTE (+50 PTS)
+        <button class="btn-gold client-profile-action client-profile-register" data-client-action="openModal" data-client-arg-1="client-register-modal">
+          ${clientIcon("pen-line")} REGISTRARME COMO NUEVO CLIENTE (+50 PTS)
         </button>
       `;
     }
@@ -3769,7 +3938,7 @@ async function loadLoyaltyPanel() {
     return;
   }
 
-  historyContainer.innerHTML = '<small style="color:var(--text-muted)">Cargando movimientos…</small>';
+  historyContainer.innerHTML = '<small class="client-inline-5872de20">Cargando movimientos…</small>';
   try {
     const response = await fetch("/api/v1/cliente/puntos/historial", { headers: Auth.getHeaders() });
     if (!response.ok) {
@@ -3786,29 +3955,30 @@ async function loadLoyaltyPanel() {
       const progressPercent = Math.min(100, Math.round(
         ((points - floor) / (nextReward.cost - floor)) * 100
       ));
-      progress.innerHTML = `<strong>${points} puntos</strong> · te faltan ${nextReward.cost - points} para ${escapeClientHtml(nextReward.name)}<div role="progressbar" aria-valuenow="${progressPercent}" aria-valuemin="0" aria-valuemax="100" style="height:8px;margin-top:.5rem;border-radius:8px;background:var(--toon-border);overflow:hidden"><span style="display:block;width:${progressPercent}%;height:100%;background:var(--gold-accent)"></span></div>`;
+      const progressBucket = Math.round(progressPercent / 5) * 5;
+      progress.innerHTML = `<strong>${points} puntos</strong> · te faltan ${nextReward.cost - points} para ${escapeClientHtml(nextReward.name)}<div role="progressbar" aria-valuenow="${progressPercent}" aria-valuemin="0" aria-valuemax="100" class="client-loyalty-progress-track"><span class="client-loyalty-progress-fill" data-progress="${progressBucket}"></span></div>`;
     } else {
       progress.innerHTML = `<strong>${points} puntos</strong> · ya puedes canjear todas las recompensas disponibles.`;
     }
     const pointsDisplay = document.getElementById("profile-points-display");
-    if (pointsDisplay) pointsDisplay.textContent = `${points} Puntos 🏆`;
+    if (pointsDisplay) setClientIconLabel(pointsDisplay, "trophy", `${points} Puntos`);
     rewardsContainer.innerHTML = loyaltyRewards.map(reward => `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.55rem;border:1px solid var(--toon-border);border-radius:10px">
+      <div class="client-inline-57f5e8f2">
         <span>${escapeClientHtml(reward.name)} · ${reward.cost} pts</span>
-        <button class="btn-gold" type="button" ${points < reward.cost ? "disabled" : ""} onclick="redeemLoyaltyReward('${escapeClientHtml(reward.name)}')">Canjear</button>
+        <button class="btn-gold" type="button" ${points < reward.cost ? "disabled" : ""} data-client-action="redeemLoyaltyReward" data-client-arg-1="${escapeClientHtml(reward.name)}">Canjear</button>
       </div>
     `).join("");
     const history = Array.isArray(data.historial) ? data.historial : [];
     historyContainer.innerHTML = history.length
-      ? `<h4 style="margin:.25rem 0">Movimientos recientes</h4>${history.slice(0, 10).map(item => {
+      ? `<h4 class="client-inline-b00e0724">Movimientos recientes</h4>${history.slice(0, 10).map(item => {
         const date = new Date(item.fecha);
         const dateText = Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString();
         const pointsText = `${Number(item.puntos) > 0 ? "+" : ""}${Number(item.puntos) || 0}`;
-        return `<div style="display:flex;justify-content:space-between;gap:.5rem;font-size:.83rem;border-bottom:1px solid var(--toon-border);padding:.35rem 0"><span>${escapeClientHtml(item.concepto)}<small style="display:block;color:var(--text-muted)">${escapeClientHtml(dateText)}</small></span><strong>${escapeClientHtml(pointsText)}</strong></div>`;
+        return `<div class="client-loyalty-history-row"><span>${escapeClientHtml(item.concepto)}<small class="client-loyalty-history-date">${escapeClientHtml(dateText)}</small></span><strong>${escapeClientHtml(pointsText)}</strong></div>`;
       }).join("")}`
-      : '<small style="color:var(--text-muted)">Aún no tienes movimientos de puntos.</small>';
+      : '<small class="client-inline-5872de20">Aún no tienes movimientos de puntos.</small>';
   } catch (error) {
-    historyContainer.innerHTML = `<small role="alert" style="color:var(--neon-red)">${escapeClientHtml(error.message)}</small>`;
+    historyContainer.innerHTML = `<small role="alert" class="client-inline-f51c9d53">${escapeClientHtml(error.message)}</small>`;
     console.error("No se pudo cargar el historial de fidelidad.", error);
   }
 }
@@ -3821,10 +3991,10 @@ async function redeemLoyaltyReward(rewardName) {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || "No se pudo canjear la recompensa.");
-    showToast(`${result.mensaje}. Puntos restantes: ${result.puntos_restantes}.`, "success");
+    showClientToast(`${result.mensaje}. Puntos restantes: ${result.puntos_restantes}.`, "success");
     await loadLoyaltyPanel();
   } catch (error) {
-    showToast(error.message || "No se pudo canjear la recompensa.", "danger");
+    showClientToast(error.message || "No se pudo canjear la recompensa.", "danger");
   }
 }
 
@@ -3834,7 +4004,7 @@ async function submitClientLogin() {
   const rememberCb = document.getElementById("client-remember-credentials");
 
   if (!username || !pass) {
-    showToast("Ingresa tu usuario y contraseña", "warning");
+    showClientToast("Ingresa tu usuario y contraseña", "warning");
     return;
   }
 
@@ -3867,12 +4037,12 @@ async function submitClientLogin() {
     const data = await res.json();
     Auth.setAuth(data.access_token, data.usuario);
 
-    showToast(`🔑 ¡Bienvenido de nuevo, ${data.usuario.nombre}!`, "success");
+    showClientToast(`¡Bienvenido de nuevo, ${data.usuario.nombre}!`, "success");
     closeModal("client-login-modal");
     updateProfileUI();
     showCreativeClientWelcomeNotification(true);
   } catch (err) {
-    showToast(err.message, "danger");
+    showClientToast(err.message, "danger");
   }
 }
 
@@ -3938,15 +4108,15 @@ function renderSmartRecommendations(products = personalizedProducts) {
     const imageUrl = escapeClientHtml(thumb.url);
     const price = Number(p.precio);
     html += `
-      <div style="min-width: 200px; max-width: 220px; background: var(--toon-card); border: 1px solid var(--toon-border); border-radius: 14px; padding: 0.85rem; flex-shrink: 0; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+      <div class="client-inline-b9dd9179">
         ${thumb.tipo === "video"
-          ? `<video src="${imageUrl}" muted loop autoplay playsinline preload="metadata" style="width: 100%; height: 95px; object-fit: cover; border-radius: 10px; margin-bottom: 0.5rem; background:#000;"></video>`
-          : `<img src="${imageUrl}" style="width: 100%; height: 95px; object-fit: cover; border-radius: 10px; margin-bottom: 0.5rem;" alt="${escapeClientHtml(p.nombre)}" onerror="this.onerror=null;this.src='/static/img/logo.png';">`}
-        <div style="font-weight: 800; font-size: 0.85rem; color: #fff; line-height: 1.2; height: 2.2rem; overflow: hidden;">${escapeClientHtml(p.nombre)}</div>
-        <small style="color:var(--text-muted)">${escapeClientHtml(p.motivo || "")}</small>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem;">
-          <span style="font-weight: 900; color: var(--gold-accent); font-size: 0.95rem;">$${Number.isFinite(price) ? price.toFixed(2) : "0.00"}</span>
-          <button class="btn-gold" style="padding: 0.25rem 0.65rem; font-size: 0.75rem;" onclick="addQuickProductToCart(${p.id})">⚡ Agregar</button>
+          ? `<video src="${imageUrl}" muted loop autoplay playsinline preload="metadata" class="client-inline-4b7b8b01"></video>`
+          : `<img src="${imageUrl}" class="client-inline-62efc438" alt="${escapeClientHtml(p.nombre)}" data-client-image-fallback="logo">`}
+        <div class="client-inline-085c2b83">${escapeClientHtml(p.nombre)}</div>
+        <small class="client-inline-5872de20">${escapeClientHtml(p.motivo || "")}</small>
+        <div class="client-inline-2862df9d">
+          <span class="client-inline-e22bc61d">$${Number.isFinite(price) ? price.toFixed(2) : "0.00"}</span>
+          <button class="btn-gold client-inline-4b0f9f01" data-client-action="addQuickProductToCart" data-client-arg-1="${Number(p.id)}" data-client-arg-1-type="number">${clientIcon("zap")} Agregar</button>
         </div>
       </div>
     `;
@@ -3967,7 +4137,7 @@ function addQuickProductToCart(prodId) {
     || personalizedProducts.find(item => Number(item.id) === Number(prodId));
   if (!p) return;
   if (Number(p.stock) < 1) {
-    showToast("Este producto no tiene existencias disponibles.", "warning");
+    showClientToast("Este producto no tiene existencias disponibles.", "warning");
     return;
   }
   const price = Number(p.precio_promocion || p.precio || 0);
@@ -3985,12 +4155,12 @@ function addQuickProductToCart(prodId) {
     tiempo_preparacion: Number(p.tiempo_preparacion) || 15
   });
   updateCartNavBadge();
-  showToast(`⚡ ${p.nombre} agregado al carrito`, "success");
+  showClientToast(`${p.nombre} agregado al carrito`, "success");
 }
 
 async function repeatLastOrderOneClick() {
   if (!lastUserOrderItems || lastUserOrderItems.length === 0) {
-    showToast("Todavía no tienes pedidos anteriores para repetir.", "info");
+    showClientToast("Todavía no tienes pedidos anteriores para repetir.", "info");
     return;
   }
 
@@ -3999,7 +4169,7 @@ async function repeatLastOrderOneClick() {
   for (const previousItem of lastUserOrderItems) {
     const product = toonProducts.find(item => item.id === previousItem.producto_id);
     if (!product || !product.activo || !product.disponible || product.stock < previousItem.cantidad) {
-      showToast(`${previousItem.nombre} ya no está disponible en la cantidad solicitada. No se agregó ningún artículo.`, "warning");
+      showClientToast(`${previousItem.nombre} ya no está disponible en la cantidad solicitada. No se agregó ningún artículo.`, "warning");
       return;
     }
     let options = [];
@@ -4015,7 +4185,7 @@ async function repeatLastOrderOneClick() {
     }
     const currentExtras = getProductExtras(product);
     if (extras.some(name => !currentExtras.some(extra => extra.nombre === name))) {
-      showToast(`${previousItem.nombre} ya no tiene todos los extras del pedido anterior. No se agregó ningún artículo.`, "warning");
+      showClientToast(`${previousItem.nombre} ya no tiene todos los extras del pedido anterior. No se agregó ningún artículo.`, "warning");
       return;
     }
     const extraPrice = extras.reduce((total, name) => total + Number(currentExtras.find(extra => extra.nombre === name).precio), 0);
@@ -4035,13 +4205,13 @@ async function repeatLastOrderOneClick() {
   }
   toonCart.push(...items);
   updateCartNavBadge();
-  showToast(`Pedido #${lastUserOrderId} cargado. Revisa precios y modalidad antes de confirmar.`, "success");
+  showClientToast(`Pedido #${lastUserOrderId} cargado. Revisa precios y modalidad antes de confirmar.`, "success");
   openOrderModalityModal();
 }
 
 async function sendTableServiceRequest(type) {
   if (!isTableQrSession || !currentDetectedMesa) {
-    showToast("Abre el menú con el QR de tu mesa para solicitar atención.", "warning");
+    showClientToast("Abre el menú con el QR de tu mesa para solicitar atención.", "warning");
     return;
   }
   try {
@@ -4056,13 +4226,161 @@ async function sendTableServiceRequest(type) {
     });
     const body = await response.json();
     if (!response.ok) throw new Error(body.detail || "No se pudo enviar la solicitud.");
-    showToast(body.mensaje || "Solicitud enviada al equipo de sala.", "success");
+    showClientToast(body.mensaje || "Solicitud enviada al equipo de sala.", "success");
   } catch (error) {
-    showToast(error.message || "No se pudo enviar la solicitud.", "danger");
+    showClientToast(error.message || "No se pudo enviar la solicitud.", "danger");
   }
 }
 
+const CLIENT_DELEGATED_ACTIONS = new Set([
+  "addAllPromoGroupToCart", "addModalProductToCart", "addQuickProductToCart",
+  "addSinglePromoGroupItem", "addUpsellProduct", "adjustModalQty",
+  "adjustPromoBundleQty", "adjustPromoGroupItemQty", "adjustToonCartQuantity",
+  "applyCheckoutCoupon", "chooseMesaPaymentMode", "closeDishLightbox",
+  "closeModal", "closeProductModal", "closeQrScannerModal",
+  "confirmDeliveryMapLocation", "continueToOrderSummary", "continueToPayment",
+  "editPromoGroupProduct", "editToonCartItem", "filterCategoryToon",
+  "filterHomeProducts", "filterMenuProducts", "getDeviceGPSLocation",
+  "handleCarouselClick", "handleIngredientChange", "openDeliveryMapModal",
+  "openDishLightbox", "openModal", "openProductGalleryFromCard",
+  "openProductModal", "openPromoGroupModal", "openQrScannerModal",
+  "openServiceRatingModal", "orderFromDishLightbox", "prevCarouselSlide",
+  "nextCarouselSlide", "refreshTrackedOrder", "redeemLoyaltyReward",
+  "removeToonCartItem", "reorderHistoryOrder", "repeatLastOrderOneClick",
+  "sanitizeFourDigitRef", "selectDishLightboxSlide", "selectModalHeroSlide",
+  "selectOrderModality", "sendTableServiceRequest", "setCarouselSlide",
+  "setCheckoutModalityQuick", "setCheckoutTipAmount", "setMenuModeFilter",
+  "setRatingStars", "showScreen", "startCheckoutFlow", "startClientTour",
+  "startRealCameraQrScanner", "stepDishLightbox", "submitClientLogin",
+  "submitClientUserRegistration", "submitFinalOrder", "submitServiceRating",
+  "syncMesaPaymentMode", "toggleCheckoutFields", "toggleClientPasswordVisibility",
+  "toggleClientPromoPick", "toggleConTodoIngredients", "toggleFavoriteProduct",
+  "trackOrderById", "updateCheckoutAmountHint", "updateCheckoutPaymentFields",
+  "updateCheckoutTipAmountFromInput", "uploadMobilePaymentScreenshot"
+]);
+
+function getClientDelegatedArgs(element, event) {
+  const args = [];
+  for (let index = 1; element.hasAttribute(`data-client-arg-${index}`); index += 1) {
+    const rawValue = element.getAttribute(`data-client-arg-${index}`);
+    const type = element.getAttribute(`data-client-arg-${index}-type`) || "string";
+    if (type === "special") {
+      const specialArgs = {
+        "$value": element.value,
+        "$checked": element.checked,
+        "$element": element,
+        "$event": event
+      };
+      if (!Object.prototype.hasOwnProperty.call(specialArgs, rawValue)) {
+        throw new Error(`Argumento de evento de cliente no reconocido: ${rawValue}`);
+      }
+      args.push(specialArgs[rawValue]);
+    } else if (type === "number") {
+      const value = Number(rawValue);
+      if (!Number.isFinite(value)) throw new TypeError(`Argumento numérico inválido: ${rawValue}`);
+      args.push(value);
+    } else if (type === "boolean") {
+      if (rawValue !== "true" && rawValue !== "false") {
+        throw new TypeError(`Argumento booleano inválido: ${rawValue}`);
+      }
+      args.push(rawValue === "true");
+    } else if (type === "null") {
+      if (rawValue !== "null") throw new TypeError(`Argumento nulo inválido: ${rawValue}`);
+      args.push(null);
+    } else if (type === "string") {
+      args.push(rawValue);
+    } else {
+      throw new TypeError(`Tipo de argumento de evento desconocido: ${type}`);
+    }
+  }
+  return args;
+}
+
+function runClientDelegatedAction(element, event) {
+  const action = element.dataset.clientAction;
+  if (action === "reload-page") {
+    event.preventDefault();
+    window.location.reload();
+    return;
+  }
+  if (action === "close-lightbox-backdrop") {
+    if (event.target === element) closeDishLightbox();
+    return;
+  }
+  if (action === "switch-register-to-login") {
+    closeModal("client-register-modal");
+    openModal("client-login-modal");
+    return;
+  }
+  if (action === "switch-login-to-register") {
+    closeModal("client-login-modal");
+    openModal("client-register-modal");
+    return;
+  }
+  if (action === "logout") {
+    Auth.logout();
+    return;
+  }
+  if (!CLIENT_DELEGATED_ACTIONS.has(action)) {
+    throw new Error(`Acción de interfaz de cliente no permitida: ${action}`);
+  }
+  const handler = window[action];
+  if (typeof handler !== "function") {
+    throw new Error(`No se encontró el controlador de interfaz de cliente: ${action}`);
+  }
+  handler(...getClientDelegatedArgs(element, event));
+}
+
+document.addEventListener("click", event => {
+  if (!(event.target instanceof Element)) return;
+  const control = event.target.closest("[data-client-action]");
+  if (!control) return;
+  if (control instanceof HTMLAnchorElement) event.preventDefault();
+  runClientDelegatedAction(control, event);
+});
+
+document.addEventListener("input", event => {
+  if (!(event.target instanceof Element)) return;
+  const control = event.target.closest("[data-client-input]");
+  if (!control) return;
+  const action = control.dataset.clientInput;
+  if (!CLIENT_DELEGATED_ACTIONS.has(action)) throw new Error(`Acción de entrada de cliente no permitida: ${action}`);
+  const handler = window[action];
+  if (typeof handler !== "function") throw new Error(`No se encontró el controlador de entrada de cliente: ${action}`);
+  handler(...getClientDelegatedArgs(control, event));
+});
+
+document.addEventListener("change", event => {
+  if (!(event.target instanceof Element)) return;
+  const control = event.target.closest("[data-client-change]");
+  if (!control) return;
+  const action = control.dataset.clientChange;
+  if (!CLIENT_DELEGATED_ACTIONS.has(action)) throw new Error(`Acción de cambio de cliente no permitida: ${action}`);
+  const handler = window[action];
+  if (typeof handler !== "function") throw new Error(`No se encontró el controlador de cambio de cliente: ${action}`);
+  handler(...getClientDelegatedArgs(control, event));
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  if (!(event.target instanceof Element)) return;
+  const control = event.target.closest('[data-client-action][role="button"]');
+  if (!control || control instanceof HTMLButtonElement
+    || (control instanceof HTMLAnchorElement && control.hasAttribute("href"))) return;
+  event.preventDefault();
+  runClientDelegatedAction(control, event);
+});
+
+document.addEventListener("error", event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.dataset.clientImageFallback) return;
+  delete image.dataset.clientImageFallback;
+  image.src = "/static/img/logo.png";
+}, true);
+
 document.addEventListener("DOMContentLoaded", () => {
+  clientIconObserver.observe(document.body, { childList: true, subtree: true });
+  scheduleClientIconRender();
   loadClientFavorites();
   const homeCarousel = document.getElementById("home-promo-banner-container");
   if (homeCarousel) {

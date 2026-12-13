@@ -15,7 +15,112 @@ function escapeMeseroHtml(value) {
   })[character]);
 }
 
+const meseroIconNames = new Set([
+  "bell", "utensils", "clipboard-list", "refresh-cw", "log-out", "globe-2", "map-pin",
+  "sun", "cup-soda", "check", "notebook-pen", "flame", "user-round", "sparkles",
+  "clock-3", "circle-check", "circle-alert", "plus", "minus", "banknote", "menu"
+]);
+
+function meseroIcon(name) {
+  if (!meseroIconNames.has(name)) throw new Error(`Icono de mesero no permitido: ${name}`);
+  return `<i data-lucide="${name}" aria-hidden="true"></i>`;
+}
+
+function renderMeseroIcons(root = document) {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons({ root });
+  }
+}
+
+function renderMeseroShellIcons() {
+  const roleBadge = document.querySelector("#app-header .universal-role-badge.mesero");
+  if (roleBadge && !roleBadge.querySelector("[data-lucide], svg.lucide")) {
+    const icon = document.createElement("i");
+    icon.dataset.lucide = "user-round";
+    icon.setAttribute("aria-hidden", "true");
+    roleBadge.replaceChildren(icon, document.createTextNode(" MESERO"));
+  }
+
+  const rateBadge = document.querySelector("#app-header .bcv-rate-badge");
+  if (rateBadge && !rateBadge.querySelector("[data-lucide], svg.lucide")) {
+    const rateText = Array.from(rateBadge.childNodes).find(node =>
+      node.nodeType === Node.TEXT_NODE && /\p{Extended_Pictographic}/u.test(node.textContent)
+    );
+    if (rateText) {
+      rateText.textContent = rateText.textContent.replace(/\p{Extended_Pictographic}/gu, "").trim();
+      const icon = document.createElement("i");
+      icon.dataset.lucide = "banknote";
+      icon.setAttribute("aria-hidden", "true");
+      rateBadge.insertBefore(icon, rateBadge.firstChild);
+    }
+  }
+
+  const menuGlyph = document.querySelector('#app-header button[aria-label="Abrir menú"] > span');
+  if (menuGlyph && !menuGlyph.querySelector("[data-lucide], svg.lucide")) {
+    const icon = document.createElement("i");
+    icon.dataset.lucide = "menu";
+    icon.setAttribute("aria-hidden", "true");
+    menuGlyph.replaceChildren(icon);
+  }
+  renderMeseroIcons(document.getElementById("app-header") || document);
+}
+
+const meseroActions = {
+  loadMeseroData,
+  setMeseroZoneFilter,
+  openWaiterOrderModal,
+  actualizarLimpiezaMesa,
+  adjustWaiterProductQty,
+  resolveTableRequest,
+  openCambiarMesaModal,
+  marcarPedidoEntregado,
+  submitCambiarMesa,
+  submitWaiterTableOrder,
+  closeModal,
+  logout: () => Auth.logout(),
+  scrollReadyOrders: () => document.getElementById("mesero-pedidos-list")?.scrollIntoView({ behavior: "smooth" })
+};
+
+document.addEventListener("click", event => {
+  const trigger = event.target.closest("[data-mesero-action]");
+  if (!trigger) return;
+  const action = meseroActions[trigger.dataset.meseroAction];
+  if (!action) return;
+  let args = [];
+  if (trigger.dataset.meseroArgs) {
+    try {
+      args = JSON.parse(trigger.dataset.meseroArgs);
+    } catch (error) {
+      console.error("Argumentos de acción de mesero inválidos:", error);
+      return;
+    }
+  }
+  action(...args);
+});
+
+document.addEventListener("input", event => {
+  const input = event.target.closest("[data-mesero-input]");
+  if (input && input.dataset.meseroInput === "renderWaiterProductsPicker") renderWaiterProductsPicker();
+});
+
+document.addEventListener("change", event => {
+  const input = event.target.closest("[data-mesero-change]");
+  if (input && input.dataset.meseroChange === "renderMesas") renderMesas();
+});
+
 document.addEventListener("DOMContentLoaded", () => {
+  renderMeseroShellIcons();
+  renderMeseroIcons();
+  const iconObserver = new MutationObserver(records => {
+    records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.nodeType === Node.ELEMENT_NODE
+          && (node.matches("i[data-lucide]") || node.querySelector("i[data-lucide]"))) {
+        renderMeseroIcons(node);
+      }
+    }));
+  });
+  iconObserver.observe(document.body, { childList: true, subtree: true });
+
   if (!Auth.requireRole("mesero")) return;
 
   loadConfigPublica();
@@ -114,10 +219,10 @@ function renderMesas() {
     const limpiezaCount = meseroMesas.filter(m => m.estado === "PENDIENTE_LIMPIEZA" || m.estado === "EN_LIMPIEZA").length;
     const reqCount = meseroMesas.reduce((acc, m) => acc + Number(m.solicitudes_pendientes || 0), 0);
     summaryEl.innerHTML = `
-      <div class="mesero-summary-pill"><span>🟢 Libres</span><strong>${libresCount}</strong></div>
-      <div class="mesero-summary-pill"><span>🔴 Ocupadas</span><strong>${ocupadasCount}</strong></div>
-      <div class="mesero-summary-pill"><span>🧹 Por limpiar</span><strong>${limpiezaCount}</strong></div>
-      <div class="mesero-summary-pill"><span>🔔 Solicitudes</span><strong>${reqCount}</strong></div>
+      <div class="mesero-summary-pill mesero-summary-free"><span>${meseroIcon("circle-check")} Libres</span><strong>${libresCount}</strong></div>
+      <div class="mesero-summary-pill mesero-summary-occupied"><span>${meseroIcon("user-round")} Ocupadas</span><strong>${ocupadasCount}</strong></div>
+      <div class="mesero-summary-pill mesero-summary-cleaning"><span>${meseroIcon("sparkles")} Por limpiar</span><strong>${limpiezaCount}</strong></div>
+      <div class="mesero-summary-pill mesero-summary-requests"><span>${meseroIcon("bell")} Solicitudes</span><strong>${reqCount}</strong></div>
     `;
   }
   const readyByTable = new Map();
@@ -136,28 +241,38 @@ function renderMesas() {
   let html = "";
   filtered.forEach(m => {
     const readyCount = readyByTable.get(Number(m.numero_mesa)) || 0;
+    const statusClass = ({
+      LIBRE: "free",
+      OCUPADA: "occupied",
+      PENDIENTE_LIMPIEZA: "pending-cleaning",
+      EN_LIMPIEZA: "cleaning"
+    })[m.estado] || "unknown";
+    const statusIcon = m.estado === "LIBRE" ? "circle-check"
+      : m.estado === "OCUPADA" ? "user-round"
+        : m.estado === "EN_LIMPIEZA" ? "sparkles" : "clock-3";
+    const mesaId = Number(m.id) || 0;
     html += `
-      <div class="mesa-card-mesero ${escapeMeseroHtml(m.estado)}">
-        <strong style="font-size: 1.2rem; color: #fff;">Mesa #${Number(m.numero_mesa)}</strong>
-        <div style="font-size:0.72rem;color:var(--cyan-accent);font-weight:800;">📍 ${escapeMeseroHtml(m.zona || "Salón")}</div>
-        <div style="font-size: 0.8rem; color: var(--text-muted); margin: 0.3rem 0;">${escapeMeseroHtml(m.cliente_actual || 'Disponible')}</div>
-        <span class="badge" style="background: ${m.estado === 'OCUPADA' ? 'var(--neon-red)' : m.estado === 'LIBRE' ? 'var(--neon-green)' : 'var(--gold-accent)'}; color: ${m.estado === 'PENDIENTE_LIMPIEZA' || m.estado === 'EN_LIMPIEZA' ? '#000' : '#fff'}; font-size: 0.7rem; padding: 0.2rem 0.5rem; border-radius: 6px;">
-          ${escapeMeseroHtml(m.estado)}
+      <div class="mesa-card-mesero mesa-state-${statusClass}">
+        <strong class="mesa-number">Mesa #${Number(m.numero_mesa)}</strong>
+        <div class="mesa-zone">${meseroIcon("map-pin")} ${escapeMeseroHtml(m.zona || "Salón")}</div>
+        <div class="mesa-client">${escapeMeseroHtml(m.cliente_actual || "Disponible")}</div>
+        <span class="badge mesa-status mesa-status-${statusClass}">
+          ${meseroIcon(statusIcon)} ${escapeMeseroHtml(m.estado)}
         </span>
         ${m.estado === 'OCUPADA' ? `
-          <div style="font-size: 0.78rem; color: var(--gold-accent); margin-top: 0.55rem;">
-            ${m.tiempo_ocupacion_min || 0} min · ${m.pedidos_activos || 0} pedido(s) activo(s)
+          <div class="mesa-occupancy">
+            ${Number(m.tiempo_ocupacion_min) || 0} min · ${Number(m.pedidos_activos) || 0} pedido(s) activo(s)
           </div>
         ` : ''}
-        ${readyCount > 0 ? `<div class="mesa-ready-pill">✅ ${readyCount} plato(s) listo(s) en cocina</div>` : ""}
-        ${m.solicitudes_pendientes ? `<div style="margin-top:.55rem;color:var(--color-yellow);font-weight:800">🔔 ${m.solicitudes_pendientes} solicitud(es) pendiente(s)</div>` : ''}
-        ${m.estado === "LIBRE" || m.estado === "OCUPADA" ? `<button type="button" class="btn btn-outline" style="width:100%;margin-top:.65rem;font-size:0.78rem;" onclick="openWaiterOrderModal(${Number(m.numero_mesa)})">📝 Tomar pedido</button>` : ""}
-        ${m.estado === "PENDIENTE_LIMPIEZA" ? `<button class="btn btn-cta" style="width:100%;margin-top:.75rem" onclick="actualizarLimpiezaMesa(${m.id}, 'INICIAR')">🧹 Iniciar limpieza</button>` : ""}
-        ${m.estado === "EN_LIMPIEZA" ? `<button class="btn btn-success" style="width:100%;margin-top:.75rem" onclick="actualizarLimpiezaMesa(${m.id}, 'FINALIZAR')">✅ Marcar limpia y liberar</button>` : ""}
+        ${readyCount > 0 ? `<div class="mesa-ready-pill">${meseroIcon("circle-check")} ${readyCount} plato(s) listo(s) en cocina</div>` : ""}
+        ${m.solicitudes_pendientes ? `<div class="mesa-pending-requests">${meseroIcon("bell")} ${Number(m.solicitudes_pendientes)} solicitud(es) pendiente(s)</div>` : ""}
+        ${m.estado === "LIBRE" || m.estado === "OCUPADA" ? `<button type="button" class="btn btn-outline mesa-action" data-mesero-action="openWaiterOrderModal" data-mesero-args='[${Number(m.numero_mesa)}]'>${meseroIcon("notebook-pen")} Tomar pedido</button>` : ""}
+        ${m.estado === "PENDIENTE_LIMPIEZA" ? `<button class="btn btn-cta mesa-action" data-mesero-action="actualizarLimpiezaMesa" data-mesero-args='[${mesaId},"INICIAR"]'>${meseroIcon("sparkles")} Iniciar limpieza</button>` : ""}
+        ${m.estado === "EN_LIMPIEZA" ? `<button class="btn btn-success mesa-action" data-mesero-action="actualizarLimpiezaMesa" data-mesero-args='[${mesaId},"FINALIZAR"]'>${meseroIcon("circle-check")} Marcar limpia y liberar</button>` : ""}
       </div>
     `;
   });
-  container.innerHTML = html || `<div class="dd-empty-state"><span class="dd-empty-icon">🪑</span><h3 class="dd-empty-title">Sin mesas para este filtro</h3><p class="dd-empty-sub">Prueba otra zona o cambia el filtro de estado.</p></div>`;
+  container.innerHTML = html || `<div class="dd-empty-state"><span class="dd-empty-icon">${meseroIcon("utensils")}</span><h3 class="dd-empty-title">Sin mesas para este filtro</h3><p class="dd-empty-sub">Prueba otra zona o cambia el filtro de estado.</p></div>`;
 }
 
 async function openWaiterOrderModal(numMesa) {
@@ -187,18 +302,18 @@ function renderWaiterProductsPicker() {
     const price = Number(p.precio_promocion || p.precio || 0).toFixed(2);
     return `
       <div class="waiter-product-row">
-        <div>
+        <div class="waiter-product-info">
           <strong>${escapeMeseroHtml(p.nombre)}</strong>
-          <small style="display:block;color:var(--gold-accent);">$${price} (Stock: ${Number(p.stock || 0)})</small>
+          <small class="waiter-product-stock">$${price} (Stock: ${Number(p.stock || 0)})</small>
         </div>
-        <div style="display:flex;align-items:center;gap:0.4rem;">
-          <button type="button" class="btn btn-outline" style="padding:0.2rem 0.5rem;" onclick="adjustWaiterProductQty(${pid}, -1)">-</button>
+        <div class="waiter-product-quantity">
+          <button type="button" class="btn btn-outline waiter-quantity-button" aria-label="Quitar una unidad de ${escapeMeseroHtml(p.nombre)}" data-mesero-action="adjustWaiterProductQty" data-mesero-args='[${pid},-1]'>${meseroIcon("minus")}</button>
           <strong id="waiter-prod-qty-${pid}">${qty}</strong>
-          <button type="button" class="btn btn-outline" style="padding:0.2rem 0.5rem;" onclick="adjustWaiterProductQty(${pid}, 1)">+</button>
+          <button type="button" class="btn btn-outline waiter-quantity-button" aria-label="Agregar una unidad de ${escapeMeseroHtml(p.nombre)}" data-mesero-action="adjustWaiterProductQty" data-mesero-args='[${pid},1]'>${meseroIcon("plus")}</button>
         </div>
       </div>
     `;
-  }).join("") || `<div style="text-align:center;color:var(--text-muted);padding:1rem;">Sin productos disponibles.</div>`;
+  }).join("") || `<div class="waiter-products-empty">Sin productos disponibles.</div>`;
 }
 
 function adjustWaiterProductQty(prodId, delta) {
@@ -271,18 +386,18 @@ function renderSolicitudesMesa() {
   const container = document.getElementById("mesero-solicitudes-list");
   if (!container) return;
   if (meseroSolicitudes.length === 0) {
-    container.innerHTML = `<p style="color:var(--text-muted);margin:.25rem">No hay solicitudes pendientes.</p>`;
+    container.innerHTML = `<p class="mesero-requests-empty">No hay solicitudes pendientes.</p>`;
     return;
   }
   container.innerHTML = meseroSolicitudes.map(item => {
     const label = item.tipo === "SOLICITAR_CUENTA" ? "Solicita la cuenta" : "Llama al mesero";
     const created = item.fecha_creacion ? new Date(item.fecha_creacion).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-    return `<article style="border:1px solid var(--toon-border);border-radius:10px;padding:.85rem">
-      <strong>Mesa #${item.mesa} · ${label}</strong>
+    return `<article class="mesero-request-card">
+      <strong>${meseroIcon("bell")} Mesa #${Number(item.mesa)} · ${label}</strong>
       ${item.nota ? `<p>${escapeMeseroHtml(item.nota)}</p>` : ""}
-      <small style="display:block;color:var(--text-muted);margin:.35rem 0">${created}</small>
-      <button class="btn btn-cta" onclick="resolveTableRequest(${item.id}, 'ATENDIDA')">Marcar atendida</button>
-      <button class="btn btn-outline" onclick="resolveTableRequest(${item.id}, 'CANCELADA')">Descartar</button>
+      <small class="mesero-request-time">${escapeMeseroHtml(created)}</small>
+      <button class="btn btn-cta" data-mesero-action="resolveTableRequest" data-mesero-args='[${Number(item.id)},"ATENDIDA"]'>Marcar atendida</button>
+      <button class="btn btn-outline" data-mesero-action="resolveTableRequest" data-mesero-args='[${Number(item.id)},"CANCELADA"]'>Descartar</button>
     </article>`;
   }).join("");
 }
@@ -321,13 +436,13 @@ function renderPedidosActivos() {
   if (readyJump) {
     if (readyOrdersCount > 0) {
       readyJump.classList.remove("u-display-none");
-      readyJump.textContent = `📋 ${readyOrdersCount} listo(s) para servir ↓`;
+      readyJump.innerHTML = `${meseroIcon("clipboard-list")} ${readyOrdersCount} listo(s) para servir <span aria-hidden="true">↓</span>`;
     } else {
       readyJump.classList.add("u-display-none");
     }
   }
   if (meseroPedidos.length === 0) {
-    container.innerHTML = `<div style="color: var(--text-muted); text-align: center; padding: 2rem; background: var(--toon-card); border-radius: var(--radius-md); grid-column: 1 / -1;">No hay pedidos pendientes de entrega en mesa.</div>`;
+    container.innerHTML = `<div class="mesero-orders-empty">No hay pedidos pendientes de entrega en mesa.</div>`;
     return;
   }
 
@@ -354,36 +469,37 @@ function renderPedidosActivos() {
     const elapsedMinutes = p.fecha_creacion
       ? Math.max(0, Math.floor((Date.now() - new Date(p.fecha_creacion).getTime()) / 60000))
       : 0;
+    const pedidoId = Number(p.id) || 0;
 
     html += `
-      <div style="background: var(--toon-card); border: 1px solid ${isListo ? 'var(--neon-green)' : 'var(--toon-border)'}; border-radius: var(--radius-md); padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="mesero-order-card ${isListo ? "is-ready" : ""}">
         <div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <strong style="font-size: 1.2rem; color: #fff;">#${p.id} - ${escapeMeseroHtml(p.numero_mesa)}</strong>
-            <span class="badge" style="background: ${isListo ? 'var(--neon-green)' : 'var(--gold-accent)'}; color: #000; font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.6rem; border-radius: 6px;">
-              ${escapeMeseroHtml(p.estado)}
+          <div class="mesero-order-header">
+            <strong class="mesero-order-title">#${pedidoId} - ${escapeMeseroHtml(p.numero_mesa)}</strong>
+            <span class="badge mesero-order-status ${isListo ? "is-ready" : "is-preparing"}">
+              ${meseroIcon(isListo ? "circle-check" : "clock-3")} ${escapeMeseroHtml(p.estado)}
             </span>
           </div>
-          <div style="font-size: 0.78rem; color: ${elapsedMinutes >= 15 ? 'var(--neon-red)' : 'var(--text-muted)'}; font-weight: 800; margin-top: 0.35rem;">
-            ${elapsedMinutes >= 15 ? 'Prioridad · ' : ''}${elapsedMinutes} min transcurridos
+          <div class="mesero-order-elapsed ${elapsedMinutes >= 15 ? "is-urgent" : ""}">
+            ${elapsedMinutes >= 15 ? `${meseroIcon("circle-alert")} Prioridad · ` : `${meseroIcon("clock-3")} `}${elapsedMinutes} min transcurridos
           </div>
-          <div style="font-size: 0.85rem; color: #fff; margin-top: 0.3rem;">Cliente: <strong>${escapeMeseroHtml(p.nombre_factura || p.nombre_cliente_delivery || 'Comensal')}</strong></div>
-          <div style="font-size: 0.85rem; color: var(--gold-accent); font-weight: 800;">Total: ${formatPriceDual(p.total)}</div>
+          <div class="mesero-order-customer">Cliente: <strong>${escapeMeseroHtml(p.nombre_factura || p.nombre_cliente_delivery || "Comensal")}</strong></div>
+          <div class="mesero-order-total">Total: ${formatPriceDual(p.total)}</div>
           
           <!-- Bloque de Destacado de BEBIDAS para Entregas Rápidas en Mesa -->
           ${bebidas.length > 0 ? `
-            <div style="background: rgba(0,245,212,0.1); border: 1px solid var(--cyan-accent); border-radius: 8px; padding: 0.5rem 0.75rem; margin: 0.6rem 0;">
-              <strong style="color: var(--cyan-accent); font-size: 0.78rem; display: block;">🥤 BEBIDAS (ENTREGA INMEDIATA):</strong>
-              <div style="color: #fff; font-size: 0.82rem; font-weight: 700;">${bebidas.join(', ')}</div>
+            <div class="mesero-order-drinks">
+              <strong>${meseroIcon("cup-soda")} BEBIDAS (ENTREGA INMEDIATA):</strong>
+              <div>${bebidas.join(", ")}</div>
             </div>
           ` : ''}
 
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.4rem 0;"><strong>🍽️ Platos:</strong> ${comidas.join(', ') || 'Sin comida'}</p>
+          <p class="mesero-order-dishes"><strong>${meseroIcon("utensils")} Platos:</strong> ${comidas.join(", ") || "Sin comida"}</p>
         </div>
 
-        <div style="display: flex; flex-wrap:wrap; gap: 0.5rem; margin-top: 1rem; border-top: 1px dashed var(--toon-border); padding-top: 0.75rem;">
-          <button class="btn-gold" ${hasFreeTable ? "" : "disabled"} style="flex: 1; min-width:9rem; padding: 0.4rem 0.6rem; font-size: 0.75rem; background: transparent; border: 1px solid var(--gold-accent); color: var(--gold-accent);" onclick="openCambiarMesaModal(${p.id})">🔄 Cambiar Mesa</button>
-          ${isListo ? `<button class="btn-gold" style="flex: 1; min-width:9rem; padding: 0.4rem 0.6rem; font-size: 0.75rem;" onclick="marcarPedidoEntregado(${p.id})">✅ Entregado</button>` : `<span style="flex:1;align-self:center;color:var(--text-muted);font-size:.8rem">Esperando a que cocina termine</span>`}
+        <div class="mesero-order-actions">
+          <button class="btn-gold mesero-order-action" ${hasFreeTable ? "" : "disabled"} data-mesero-action="openCambiarMesaModal" data-mesero-args='[${pedidoId}]'>${meseroIcon("refresh-cw")} Cambiar Mesa</button>
+          ${isListo ? `<button class="btn-gold mesero-order-action" data-mesero-action="marcarPedidoEntregado" data-mesero-args='[${pedidoId}]'>${meseroIcon("circle-check")} Entregado</button>` : `<span class="mesero-order-waiting">Esperando a que cocina termine</span>`}
         </div>
       </div>
     `;

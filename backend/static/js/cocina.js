@@ -14,6 +14,98 @@ function escapeKdsHtml(value) {
   })[ch]);
 }
 
+const kdsIconNames = new Set([
+  "utensils", "settings-2", "log-out", "search", "scale", "zoom-in", "layout-grid",
+  "volume-2", "volume-x", "monitor", "check", "circle-check", "clock-3", "circle-alert",
+  "truck", "shopping-bag", "printer", "flame", "package", "sparkles", "clipboard-list",
+  "banknote", "menu"
+]);
+
+function kdsIcon(name) {
+  if (!kdsIconNames.has(name)) throw new Error(`Icono KDS no permitido: ${name}`);
+  return `<i data-lucide="${name}" aria-hidden="true"></i>`;
+}
+
+function renderKdsIcons(root = document) {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons({ root });
+  }
+}
+
+function renderKdsShellIcons() {
+  const roleBadge = document.querySelector("#app-header .universal-role-badge.cocina");
+  if (roleBadge && !roleBadge.querySelector("[data-lucide], svg.lucide")) {
+    const icon = document.createElement("i");
+    icon.dataset.lucide = "utensils";
+    icon.setAttribute("aria-hidden", "true");
+    roleBadge.replaceChildren(icon, document.createTextNode(" COCINA"));
+  }
+
+  const rateBadge = document.querySelector("#app-header .bcv-rate-badge");
+  if (rateBadge && !rateBadge.querySelector("[data-lucide], svg.lucide")) {
+    const rateText = Array.from(rateBadge.childNodes).find(node =>
+      node.nodeType === Node.TEXT_NODE && /\p{Extended_Pictographic}/u.test(node.textContent)
+    );
+    if (rateText) {
+      rateText.textContent = rateText.textContent.replace(/\p{Extended_Pictographic}/gu, "").trim();
+      const icon = document.createElement("i");
+      icon.dataset.lucide = "banknote";
+      icon.setAttribute("aria-hidden", "true");
+      rateBadge.insertBefore(icon, rateBadge.firstChild);
+    }
+  }
+
+  const menuGlyph = document.querySelector('#app-header button[aria-label="Abrir menú"] > span');
+  if (menuGlyph && !menuGlyph.querySelector("[data-lucide], svg.lucide")) {
+    const icon = document.createElement("i");
+    icon.dataset.lucide = "menu";
+    icon.setAttribute("aria-hidden", "true");
+    menuGlyph.replaceChildren(icon);
+  }
+  renderKdsIcons(document.getElementById("app-header") || document);
+}
+
+const kdsActions = {
+  toggleKDSOptionsPanel: trigger => toggleKDSOptionsPanel(trigger),
+  setKDSGridScale,
+  toggleKDSLayout,
+  toggleKDSSound,
+  toggleKDSFullscreenWake,
+  closeModal,
+  updateItemStatus,
+  printKdsComanda,
+  updateOrderStatus,
+  logout: () => Auth.logout()
+};
+
+document.addEventListener("click", event => {
+  const trigger = event.target.closest("[data-kds-action]");
+  if (!trigger) return;
+  const action = kdsActions[trigger.dataset.kdsAction];
+  if (!action) return;
+  let args = [];
+  if (trigger.dataset.kdsArgs) {
+    try {
+      args = JSON.parse(trigger.dataset.kdsArgs);
+    } catch (error) {
+      console.error("Argumentos de acción KDS inválidos:", error);
+      return;
+    }
+  }
+  if (trigger.dataset.kdsPassTrigger === "true") args.unshift(trigger);
+  action(...args);
+});
+
+document.addEventListener("input", event => {
+  const input = event.target.closest("[data-kds-input]");
+  if (input && input.dataset.kdsInput === "setKDSSearch") setKDSSearch(input.value);
+});
+
+document.addEventListener("change", event => {
+  const input = event.target.closest("[data-kds-change]");
+  if (input && input.dataset.kdsChange === "setKDSModeFilter") setKDSModeFilter(input.value);
+});
+
 function toggleKDSOptionsPanel(triggerBtn) {
   const panel = document.getElementById("kds-options-panel");
   if (!panel) return;
@@ -22,6 +114,18 @@ function toggleKDSOptionsPanel(triggerBtn) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  renderKdsShellIcons();
+  renderKdsIcons();
+  const iconObserver = new MutationObserver(records => {
+    records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.nodeType === Node.ELEMENT_NODE
+          && (node.matches("i[data-lucide]") || node.querySelector("i[data-lucide]"))) {
+        renderKdsIcons(node);
+      }
+    }));
+  });
+  iconObserver.observe(document.body, { childList: true, subtree: true });
+
   // Check auth
   if (!Auth.requireRole("cocina")) return;
 
@@ -104,7 +208,7 @@ function renderKDSOrders() {
     });
     if (countsByItem.size) {
       alldayEl.hidden = false;
-      alldayEl.innerHTML = `<strong style="color:var(--gold-accent);font-size:0.8rem;">🔥 RESUMEN EN COLA:</strong>`
+      alldayEl.innerHTML = `<strong class="kds-allday-title">${kdsIcon("flame")} RESUMEN EN COLA:</strong>`
         + Array.from(countsByItem.entries())
           .sort((a, b) => b[1] - a[1])
           .map(([name, qty]) => `<span class="kds-allday-chip">${qty}× ${escapeKdsHtml(name)}</span>`)
@@ -117,10 +221,10 @@ function renderKDSOrders() {
 
   if (visibleOrders.length === 0) {
     container.innerHTML = `
-      <div style="grid-column: 1/-1; text-align: center; padding: 4rem; color: var(--color-text-secondary);">
-        <span style="font-size: 3.5rem;">✨</span>
-        <h2 style="margin-top: 1rem; color: #FFFFFF; font-weight: 800;">${kdsOrders.length ? "No hay resultados para este filtro" : "No hay comandas pendientes"}</h2>
-        <p style="color: var(--color-text-secondary);">${kdsOrders.length ? "Prueba otra modalidad o búsqueda." : "¡Excelente trabajo! La cocina está al día."}</p>
+      <div class="kds-empty-state">
+        <span class="kds-empty-icon">${kdsIcon("sparkles")}</span>
+        <h2>${kdsOrders.length ? "No hay resultados para este filtro" : "No hay comandas pendientes"}</h2>
+        <p>${kdsOrders.length ? "Prueba otra modalidad o búsqueda." : "¡Excelente trabajo! La cocina está al día."}</p>
       </div>
     `;
     return;
@@ -134,7 +238,7 @@ function renderKDSOrders() {
   function buildColumnHtml(title, icon, ordersList, bgBadge, nextStatus, nextBtnLabel, btnClass) {
     let orderCardsHtml = "";
     if (ordersList.length === 0) {
-      orderCardsHtml = `<div style="text-align: center; padding: 2rem; color: var(--color-text-secondary); font-size: 0.85rem; border: 1px dashed var(--color-border); border-radius: var(--radius-sm);">Sin comandas</div>`;
+      orderCardsHtml = `<div class="kds-empty-column">Sin comandas</div>`;
     } else {
       ordersList.forEach(order => {
         const elapsedMinutes = getElapsedMinutes(order.fecha_creacion);
@@ -142,7 +246,9 @@ function renderKDSOrders() {
         const slaClass = isUrgent ? "timer-badge timer-urgent" : elapsedMinutes >= 8 ? "timer-badge sla-warn" : "timer-badge sla-ok";
         const urgentBorder = isUrgent ? 'urgent' : '';
         const modeRaw = String(order.tipo || "mesa").toLowerCase();
-        const modeTag = modeRaw === "delivery" ? "🛵 Delivery" : modeRaw === "llevar" ? "🛍️ Para llevar" : "🍽️ Mesa";
+        const modeTag = modeRaw === "delivery"
+          ? `${kdsIcon("truck")} Delivery`
+          : modeRaw === "llevar" ? `${kdsIcon("shopping-bag")} Para llevar` : `${kdsIcon("utensils")} Mesa`;
 
         let itemsHtml = "";
         order.detalles.forEach(d => {
@@ -154,13 +260,13 @@ function renderKDSOrders() {
                 ? JSON.parse(d.producto.ingredientes_json) 
                 : d.producto.ingredientes_json;
               if (Array.isArray(ingList) && ingList.length > 0) {
-                customText += `<br><small style="color: #94A3B8; font-size: 0.78rem;">🥩 <em>Ingredientes: ${ingList.map(escapeKdsHtml).join(', ')}</em></small>`;
+                customText += `<br><small class="kds-item-note kds-ingredients">${kdsIcon("utensils")} <em>Ingredientes: ${ingList.map(escapeKdsHtml).join(', ')}</em></small>`;
               } else if (typeof ingList === 'string' && ingList.trim()) {
-                customText += `<br><small style="color: #94A3B8; font-size: 0.78rem;">🥩 <em>Ingredientes: ${escapeKdsHtml(ingList)}</em></small>`;
+                customText += `<br><small class="kds-item-note kds-ingredients">${kdsIcon("utensils")} <em>Ingredientes: ${escapeKdsHtml(ingList)}</em></small>`;
               }
             } catch(e) {
               if (typeof d.producto.ingredientes_json === 'string' && d.producto.ingredientes_json.trim()) {
-                customText += `<br><small style="color: #94A3B8; font-size: 0.78rem;">🥩 <em>Ingredientes: ${escapeKdsHtml(d.producto.ingredientes_json)}</em></small>`;
+                customText += `<br><small class="kds-item-note kds-ingredients">${kdsIcon("utensils")} <em>Ingredientes: ${escapeKdsHtml(d.producto.ingredientes_json)}</em></small>`;
               }
             }
           }
@@ -168,51 +274,51 @@ function renderKDSOrders() {
             try {
               const parsed = JSON.parse(d.personalizaciones);
               if (parsed.opciones && parsed.opciones.length > 0) {
-                customText += `<br><small style="color: var(--brand-orange); font-weight: 800;">✨ Modificaciones: ${parsed.opciones.map(escapeKdsHtml).join(', ')}</small>`;
+                customText += `<br><small class="kds-item-note kds-modifications">${kdsIcon("sparkles")} Modificaciones: ${parsed.opciones.map(escapeKdsHtml).join(', ')}</small>`;
               }
             } catch(e) {}
           }
           if (d.observaciones) {
-            customText += `<br><small style="color: var(--brand-red); font-weight: 800;">⚠️ Nota Cliente: ${escapeKdsHtml(d.observaciones)}</small>`;
+            customText += `<br><small class="kds-item-note kds-customer-note">${kdsIcon("circle-alert")} Nota Cliente: ${escapeKdsHtml(d.observaciones)}</small>`;
           }
 
           itemsHtml += `
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.45rem 0; border-bottom: 1px dashed rgba(226, 232, 240, 0.15);">
+            <div class="kds-item-row">
               <div>
-                <strong style="color: #FFFFFF; font-size: 0.95rem;">${Number(d.cantidad) || 0}x ${escapeKdsHtml(d.producto ? d.producto.nombre : 'Producto')}</strong>
+                <strong class="kds-item-name">${Number(d.cantidad) || 0}x ${escapeKdsHtml(d.producto ? d.producto.nombre : 'Producto')}</strong>
                 ${customText}
               </div>
-              <button class="btn btn-outline" style="min-height: 32px; padding: 0.2rem 0.5rem; font-size: 0.72rem;" onclick="updateItemStatus(${Number(d.id)}, '${d.estado === 'LISTO' ? 'PENDIENTE' : 'LISTO'}')">
-                ${d.estado === 'LISTO' ? '✅ Listo' : '⏳ Pendiente'}
+              <button class="btn btn-outline kds-item-status" data-kds-action="updateItemStatus" data-kds-args='[${Number(d.id)},"${d.estado === 'LISTO' ? 'PENDIENTE' : 'LISTO'}"]'>
+                ${d.estado === 'LISTO' ? `${kdsIcon("circle-check")} Listo` : `${kdsIcon("clock-3")} Pendiente`}
               </button>
             </div>
           `;
         });
 
         orderCardsHtml += `
-          <div class="kds-card status-${escapeKdsHtml(order.estado)} ${urgentBorder}" data-kds-mode="${escapeKdsHtml(modeRaw)}" style="margin-bottom: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;">
+          <div class="kds-card status-${escapeKdsHtml(order.estado)} ${urgentBorder}" data-kds-mode="${escapeKdsHtml(modeRaw)}">
+            <div class="kds-card-header">
               <div>
-                <h3 style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; margin: 0 0 0.25rem;">#${Number(order.id)} - ${escapeKdsHtml(order.numero_mesa)}</h3>
+                <h3 class="kds-card-title">#${Number(order.id)} - ${escapeKdsHtml(order.numero_mesa)}</h3>
                 <span class="kds-mode-pill">${modeTag}</span>
               </div>
-              <div style="display:flex;align-items:center;gap:0.35rem;">
-                <button type="button" class="btn btn-outline" style="padding:0.2rem 0.45rem;font-size:0.74rem;" onclick="printKdsComanda(${Number(order.id)})" title="Imprimir comanda">🖨️</button>
-                <span class="${slaClass}" aria-label="${isUrgent ? "Comanda urgente" : "Tiempo transcurrido"}">⏱️ ${isUrgent ? "URGENTE · " : ""}${elapsedMinutes} min</span>
+              <div class="kds-card-meta">
+                <button type="button" class="btn btn-outline kds-print-button" data-kds-action="printKdsComanda" data-kds-args='[${Number(order.id)}]' title="Imprimir comanda" aria-label="Imprimir comanda ${Number(order.id)}">${kdsIcon("printer")}</button>
+                <span class="${slaClass}" aria-label="${isUrgent ? "Comanda urgente" : "Tiempo transcurrido"}">${kdsIcon(isUrgent ? "circle-alert" : "clock-3")} ${isUrgent ? "URGENTE · " : ""}${elapsedMinutes} min</span>
               </div>
             </div>
 
-            <div style="background: rgba(0,0,0,0.3); padding: 0.75rem; border-radius: var(--radius-sm); margin: 0.5rem 0;">
+            <div class="kds-items">
               ${itemsHtml}
             </div>
 
             ${nextStatus ? `
-              <button class="btn ${btnClass}" style="width: 100%; margin-top: auto;" onclick="updateOrderStatus(${order.id}, '${nextStatus}')">
+              <button class="btn ${btnClass} kds-order-action" data-kds-action="updateOrderStatus" data-kds-args='[${Number(order.id)},"${nextStatus}"]'>
                 ${nextBtnLabel}
               </button>
             ` : `
-              <div style="text-align: center; font-size: 0.8rem; color: var(--color-success); font-weight: 800; padding: 0.4rem; background: rgba(34, 197, 94, 0.1); border-radius: 8px;">
-                ${order.tipo === "llevar" ? "📦 LISTO PARA RETIRAR · Validación en caja" : order.tipo === "delivery" ? "🛵 LISTO PARA DESPACHO" : "✅ LISTO · ESPERANDO MESERO"}
+              <div class="kds-ready-state">
+                ${order.tipo === "llevar" ? `${kdsIcon("package")} LISTO PARA RETIRAR · Validación en caja` : order.tipo === "delivery" ? `${kdsIcon("truck")} LISTO PARA DESPACHO` : `${kdsIcon("circle-check")} LISTO · ESPERANDO MESERO`}
               </div>
             `}
           </div>
@@ -221,12 +327,12 @@ function renderKDSOrders() {
     }
 
     return `
-      <div style="background: rgba(7, 26, 61, 0.6); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1rem; display: flex; flex-direction: column;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 2px solid var(--color-border); padding-bottom: 0.6rem;">
-          <h2 style="font-size: 1.1rem; font-weight: 900; color: #FFFFFF; display: flex; align-items: center; gap: 0.5rem;">
-            <span>${icon}</span> <span>${title}</span>
+      <div class="kds-column">
+        <div class="kds-column-header">
+          <h2>
+            ${kdsIcon(icon)} <span>${title}</span>
           </h2>
-          <span style="background: ${bgBadge}; color: #000; font-weight: 900; font-size: 0.8rem; padding: 0.2rem 0.65rem; border-radius: 20px;">${ordersList.length}</span>
+          <span class="kds-column-count kds-column-count-${bgBadge}">${ordersList.length}</span>
         </div>
         <div>
           ${orderCardsHtml}
@@ -237,19 +343,19 @@ function renderKDSOrders() {
 
   if (kdsLayoutMode === "compact") {
     const allCardsHtml = [
-      buildColumnHtml("RECIBIDOS", "📥", pendientes, "var(--color-yellow)", "EN_PREPARACION", "🔥 INICIAR PREPARACIÓN", "btn-cta"),
-      buildColumnHtml("PREPARANDO", "👨‍🍳", preparando, "var(--color-primary)", "LISTO", "✅ MARCAR PEDIDO LISTO", "btn-success"),
-      buildColumnHtml("LISTOS", "🏁", listos, "var(--color-success)", null, null, null)
+      buildColumnHtml("RECIBIDOS", "clipboard-list", pendientes, "received", "EN_PREPARACION", `${kdsIcon("flame")} INICIAR PREPARACIÓN`, "btn-cta"),
+      buildColumnHtml("PREPARANDO", "utensils", preparando, "preparing", "LISTO", `${kdsIcon("circle-check")} MARCAR PEDIDO LISTO`, "btn-success"),
+      buildColumnHtml("LISTOS", "circle-check", listos, "ready", null, null, null)
     ].join("");
     container.innerHTML = `<div class="kds-compact-grid">${allCardsHtml}</div>`;
     return;
   }
 
   const htmlHtml = `
-    <div class="kds-columns-layout" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem;">
-      ${buildColumnHtml("RECIBIDOS", "📥", pendientes, "var(--color-yellow)", "EN_PREPARACION", "🔥 INICIAR PREPARACIÓN", "btn-cta")}
-      ${buildColumnHtml("PREPARANDO", "👨‍🍳", preparando, "var(--color-primary)", "LISTO", "✅ MARCAR PEDIDO LISTO", "btn-success")}
-      ${buildColumnHtml("LISTOS", "🏁", listos, "var(--color-success)", null, null, null)}
+    <div class="kds-columns-layout">
+      ${buildColumnHtml("RECIBIDOS", "clipboard-list", pendientes, "received", "EN_PREPARACION", `${kdsIcon("flame")} INICIAR PREPARACIÓN`, "btn-cta")}
+      ${buildColumnHtml("PREPARANDO", "utensils", preparando, "preparing", "LISTO", `${kdsIcon("circle-check")} MARCAR PEDIDO LISTO`, "btn-success")}
+      ${buildColumnHtml("LISTOS", "circle-check", listos, "ready", null, null, null)}
     </div>
   `;
 
@@ -269,14 +375,14 @@ function setKDSSearch(value) {
 function toggleKDSLayout() {
   kdsLayoutMode = kdsLayoutMode === "kanban" ? "compact" : "kanban";
   const btn = document.getElementById("kds-layout-btn");
-  if (btn) btn.textContent = kdsLayoutMode === "kanban" ? "🧱 Kanban" : "📋 Compacta";
+  if (btn) btn.innerHTML = `${kdsIcon("layout-grid")} ${kdsLayoutMode === "kanban" ? "Kanban" : "Compacta"}`;
   renderKDSOrders();
 }
 
 function toggleKDSSound() {
   kdsSoundEnabled = !kdsSoundEnabled;
   const btn = document.getElementById("kds-sound-btn");
-  if (btn) btn.textContent = kdsSoundEnabled ? "🔊 Alarma ON" : "🔇 Silencio";
+  if (btn) btn.innerHTML = `${kdsIcon(kdsSoundEnabled ? "volume-2" : "volume-x")} ${kdsSoundEnabled ? "Alarma ON" : "Silencio"}`;
   if (kdsSoundEnabled) playChimeSound();
 }
 
@@ -294,7 +400,7 @@ async function toggleKDSFullscreenWake() {
       kdsWakeLockSentinel = await navigator.wakeLock.request("screen");
     }
   } catch (err) {}
-  if (btn) btn.textContent = document.fullscreenElement ? "🗗 Salir Pantalla" : "🖥️ Pantalla";
+  if (btn) btn.innerHTML = `${kdsIcon("monitor")} ${document.fullscreenElement ? "Salir Pantalla" : "Pantalla"}`;
 }
 
 function printKdsComanda(orderId) {
@@ -302,7 +408,7 @@ function printKdsComanda(orderId) {
   if (!order || typeof window.printThermalDocument !== "function") return;
   const rows = (order.detalles || []).map(d => `
     <div class="dd-thermal-row"><span><strong>${Number(d.cantidad) || 1}x</strong> ${escapeKdsHtml(d.producto?.nombre || "Producto")}</span></div>
-    ${d.observaciones ? `<div style="font-size:10px;">Nota: ${escapeKdsHtml(d.observaciones)}</div>` : ""}
+    ${d.observaciones ? `<div class="kds-print-note">Nota: ${escapeKdsHtml(d.observaciones)}</div>` : ""}
   `).join("");
   window.printThermalDocument(
     `<div class="dd-thermal-row"><span>Comanda #${order.id}</span><span>${escapeKdsHtml(order.numero_mesa)}</span></div><hr>${rows}`,
@@ -389,5 +495,5 @@ function setKDSGridScale(scaleClass) {
   if (!grid) return;
   grid.classList.remove("scale-sm", "scale-md", "scale-lg");
   grid.classList.add(scaleClass);
-  showToast(`📐 Escala de pantalla KDS fijada`, "info");
+  showToast("Escala de pantalla KDS fijada", "info");
 }

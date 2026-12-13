@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DONDE DAVID - Touch POS Registradora</title>
+  <title>Touch POS Registradora</title>
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
   <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=7.0">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="pos-body">
 <nav id="app-sidebar"></nav>
@@ -18,19 +19,19 @@
 
     <!-- Switcher de Vistas Completo -->
     <div class="pos-tabs-strip">
-      <button class="mc-mode-btn active" id="view-btn-pos" onclick="switchPosMainView('pos')">🖥️ Caja Rápida</button>
-      <button class="mc-mode-btn" id="view-btn-queue" onclick="switchPosMainView('queue')">🧾 Por Cobrar</button>
-      <button class="mc-mode-btn" id="view-btn-app-payments" onclick="switchPosMainView('app-payments')">📱 Pagos Móviles (0)</button>
-      <button class="mc-mode-btn" id="view-btn-pickup" onclick="switchPosMainView('pickup')">📦 Retiros</button>
-      <button class="mc-mode-btn" id="view-btn-postres" onclick="switchPosMainView('postres')">🍰 Postres</button>
-      <button class="mc-mode-btn" id="view-btn-deliverys" onclick="switchPosMainView('deliverys')">🛵 Deliverys</button>
-      <button class="mc-mode-btn" id="view-btn-history" onclick="switchPosMainView('history')">📄 Facturas</button>
+      <button class="mc-mode-btn active" id="view-btn-pos" data-caja-action="switchPosMainView" data-caja-args='["pos"]'><i data-lucide="monitor" aria-hidden="true"></i> Caja Rápida</button>
+      <button class="mc-mode-btn" id="view-btn-queue" data-caja-action="switchPosMainView" data-caja-args='["queue"]'><i data-lucide="receipt" aria-hidden="true"></i> Por Cobrar</button>
+      <button class="mc-mode-btn" id="view-btn-app-payments" data-caja-action="switchPosMainView" data-caja-args='["app-payments"]'><i data-lucide="smartphone" aria-hidden="true"></i> Pagos Móviles (0)</button>
+      <button class="mc-mode-btn" id="view-btn-pickup" data-caja-action="switchPosMainView" data-caja-args='["pickup"]'><i data-lucide="package-check" aria-hidden="true"></i> Retiros</button>
+      <button class="mc-mode-btn" id="view-btn-postres" data-caja-action="switchPosMainView" data-caja-args='["postres"]'><i data-lucide="cake-slice" aria-hidden="true"></i> Postres</button>
+      <button class="mc-mode-btn" id="view-btn-deliverys" data-caja-action="switchPosMainView" data-caja-args='["deliverys"]'><i data-lucide="bike" aria-hidden="true"></i> Deliverys</button>
+      <button class="mc-mode-btn" id="view-btn-history" data-caja-action="switchPosMainView" data-caja-args='["history"]'><i data-lucide="file-text" aria-hidden="true"></i> Facturas</button>
     </div>
 
     <div id="view-pickup-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-gap-0p75rem u-flex-wrap-wrap u-margin-bottom-1rem">
         <div>
-          <h2 class="u-margin-0 u-color-token-color-yellow">📦 Pedidos listos para retirar</h2>
+          <h2 class="u-margin-0 u-color-token-color-yellow"><i data-lucide="package-check" aria-hidden="true"></i> Pedidos listos para retirar</h2>
           <p class="u-color-token-text-muted u-margin-0p4rem-0-0">Confirma la entrega validando el código de seis dígitos del cliente.</p>
         </div>
         <span class="badge" id="pickup-count">0 listos</span>
@@ -46,7 +47,7 @@
       </div>
       <div id="shift-actions" class="pos-shift-actions-row"></div>
       <div class="pos-iva-bar">
-        <span id="pos-iva-status-badge" class="badge">🧾 IVA: 16% Activo</span>
+        <span id="pos-iva-status-badge" class="badge"><i data-lucide="receipt" aria-hidden="true"></i> IVA: 16% Activo</span>
       </div>
     </div>
 
@@ -55,10 +56,10 @@
     
     <!-- Izquierda: Categorías con Iconos -->
     <div class="mc-categories-bar" id="mc-cat-sidebar">
-      <div class="mc-cat-btn active" onclick="filterCategoryPos(null)">
-        <span class="icon">🔥</span>
+      <button type="button" class="mc-cat-btn active" data-caja-action="filterCategoryPos" data-caja-args="[null]">
+        <span class="icon"><i data-lucide="flame" aria-hidden="true"></i></span>
         <span>TODOS</span>
-      </div>
+      </button>
       <!-- Categorías cargadas dinámicamente -->
     </div>
 
@@ -69,7 +70,10 @@
         <div id="pos-frequent-products-list" class="u-display-flex u-gap-0p5rem u-overflow-x-auto"></div>
       </section>
       <div class="u-margin-bottom-1rem u-display-flex u-justify-content-space-between u-align-items-center">
-        <input type="text" id="mc-search-input" class="form-control u-max-width-320px" placeholder="🔍 Buscar producto rápido..." oninput="filterProductsPos()">
+        <label class="pos-search-field">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <input type="text" id="mc-search-input" class="form-control u-max-width-320px" placeholder="Buscar producto rápido..." aria-label="Buscar producto" data-caja-input="filterProductsPos">
+        </label>
         <span id="mc-cat-title-label" class="u-font-size-0-85rem u-color-token-color-text-secondary">Mostrando Menú Completo</span>
       </div>
 
@@ -81,18 +85,21 @@
     <!-- Derecha: Ticket Activo y Cobro POS -->
     <div id="pos-ticket-panel" class="mc-ticket-panel">
       <div>
-        <h3 class="u-font-size-1-1rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0 u-margin-bottom-0-75rem">🛒 PEDIDO PRESENCIAL CAJA</h3>
+        <h3 class="u-font-size-1-1rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0 u-margin-bottom-0-75rem"><i data-lucide="shopping-cart" aria-hidden="true"></i> PEDIDO PRESENCIAL CAJA</h3>
         
         <!-- Modalidad Order Tabs -->
         <div class="mc-mode-tabs u-margin-bottom-0-75rem">
-          <button class="mc-mode-btn active" id="type-btn-llevar" onclick="setPosOrderType('llevar')">🛍️ Para Llevar</button>
-          <button class="mc-mode-btn" id="type-btn-mesa" onclick="setPosOrderType('mesa')">🍽️ Comer Aquí</button>
-          <button class="mc-mode-btn" id="type-btn-delivery" onclick="setPosOrderType('delivery')">🛵 Delivery</button>
+          <button class="mc-mode-btn active" id="type-btn-llevar" data-caja-action="setPosOrderType" data-caja-args='["llevar"]'><i data-lucide="shopping-bag" aria-hidden="true"></i> Para Llevar</button>
+          <button class="mc-mode-btn" id="type-btn-mesa" data-caja-action="setPosOrderType" data-caja-args='["mesa"]'><i data-lucide="utensils" aria-hidden="true"></i> Comer Aquí</button>
+          <button class="mc-mode-btn" id="type-btn-delivery" data-caja-action="setPosOrderType" data-caja-args='["delivery"]'><i data-lucide="bike" aria-hidden="true"></i> Delivery</button>
         </div>
 
         <!-- BÚSQUEDA DE CLIENTE REGISTRADO POR ID O NOMBRE (REQUERIMIENTO OFICIAL) -->
         <div class="u-position-relative u-margin-bottom-0-6rem">
-          <input type="text" id="pos-customer-search-input" class="form-control u-font-size-0-85rem u-padding-0-45rem u-border-color-token-cyan-accent u-color-token-cyan-accent u-font-weight-800" placeholder="🔍 Buscar Cliente por ID (ej. CLI-0042) o Nombre..." oninput="searchCustomerPosLive()">
+          <label class="pos-search-field pos-search-field--overlay">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <input type="text" id="pos-customer-search-input" class="form-control u-font-size-0-85rem u-padding-0-45rem u-border-color-token-cyan-accent u-color-token-cyan-accent u-font-weight-800" placeholder="Buscar cliente por ID (ej. CLI-0042) o nombre..." aria-label="Buscar cliente por ID o nombre" data-caja-input="searchCustomerPosLive">
+          </label>
           <div id="pos-customer-results-dropdown" class="u-position-absolute u-top-100 u-left-0 u-right-0 u-background-token-toon-card u-border-1px-solid-token-cyan-accent u-border-radius-10px u-z-index-100 u-max-height-200px u-overflow-y-auto u-display-none u-box-shadow-0-10px-25px-rgba-0-0-0-0-85"></div>
         </div>
 
@@ -121,9 +128,11 @@
         </div>
 
         <div class="pos-tip-row" aria-label="Propina rápida POS">
-          <button type="button" class="pos-quick-bill-btn" onclick="setPosTipPct(0)">Sin propina</button>
-          <button type="button" class="pos-quick-bill-btn" onclick="setPosTipPct(5)">+5% Prop.</button>
-          <button type="button" class="pos-quick-bill-btn" onclick="setPosTipPct(10)">+10% Prop.</button>
+          <label class="pos-tip-amount-label" for="pos-tip-amount">Propina en USD</label>
+          <input type="number" id="pos-tip-amount" class="form-control pos-tip-amount-input" min="0" step="0.01" value="0.00" aria-label="Monto de propina en dólares" data-caja-input="setPosTipAmountFromInput" data-caja-change="normalizePosTipAmount">
+          <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosTipAmount" data-caja-args="[1]">$1</button>
+          <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosTipAmount" data-caja-args="[2]">$2</button>
+          <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosTipAmount" data-caja-args="[5]">$5</button>
         </div>
 
         <div class="u-background-rgba-255-196-0-0-15 u-border-1px-solid-token-color-yellow u-border-radius-10px u-padding-0-75rem u-text-align-center u-margin-0-6rem-0">
@@ -133,14 +142,14 @@
 
         <!-- Forma de Pago -->
         <div class="mc-pay-btn-grid">
-          <button class="mc-pay-btn active" id="pay-btn-Efectivo" onclick="setPosPaymentMethod('Efectivo')">💵 Efectivo</button>
-          <button class="mc-pay-btn" id="pay-btn-Tarjeta" onclick="setPosPaymentMethod('Tarjeta')">💳 Tarjeta</button>
-          <button class="mc-pay-btn" id="pay-btn-Pago Móvil" onclick="setPosPaymentMethod('Pago Móvil')">📱 Móvil</button>
+          <button class="mc-pay-btn active" id="pay-btn-Efectivo" data-caja-action="setPosPaymentMethod" data-caja-args='["Efectivo"]'><i data-lucide="banknote" aria-hidden="true"></i> Efectivo</button>
+          <button class="mc-pay-btn" id="pay-btn-Tarjeta" data-caja-action="setPosPaymentMethod" data-caja-args='["Tarjeta"]'><i data-lucide="credit-card" aria-hidden="true"></i> Tarjeta</button>
+          <button class="mc-pay-btn" id="pay-btn-Pago Móvil" data-caja-action="setPosPaymentMethod" data-caja-args='["Pago Móvil"]'><i data-lucide="smartphone" aria-hidden="true"></i> Móvil</button>
         </div>
 
         <div class="form-group u-margin-top-0p6rem u-margin-bottom-0p6rem">
           <label for="pos-currency-select">Moneda recibida</label>
-          <select id="pos-currency-select" class="form-control" onchange="calcPosChange()">
+          <select id="pos-currency-select" class="form-control" data-caja-change="calcPosChange">
             <option value="USD">Dólares (USD)</option>
             <option value="VES">Bolívares (Bs.)</option>
           </select>
@@ -152,32 +161,32 @@
             <span id="pos-received-label">Monto Recibido (USD):</span>
             <span id="pos-change-lbl" class="u-color-token-color-success u-font-weight-800">Cambio: $0.00</span>
           </div>
-          <input type="number" step="0.01" id="pos-received-input" class="form-control u-font-size-1rem u-font-weight-800" placeholder="0.00" oninput="calcPosChange()">
+          <input type="number" step="0.01" id="pos-received-input" class="form-control u-font-size-1rem u-font-weight-800" placeholder="0.00" data-caja-input="calcPosChange">
           <div class="pos-quick-bills-row">
-            <button type="button" class="pos-quick-bill-btn" onclick="setPosExactCash()">Exacto</button>
-            <button type="button" class="pos-quick-bill-btn" onclick="setPosQuickCash(5)">$5</button>
-            <button type="button" class="pos-quick-bill-btn" onclick="setPosQuickCash(10)">$10</button>
-            <button type="button" class="pos-quick-bill-btn" onclick="setPosQuickCash(20)">$20</button>
-            <button type="button" class="pos-quick-bill-btn" onclick="setPosQuickCash(50)">$50</button>
+            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosExactCash">Exacto</button>
+            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[5]">$5</button>
+            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[10]">$10</button>
+            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[20]">$20</button>
+            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[50]">$50</button>
           </div>
         </div>
 
         <div class="u-display-flex u-gap-0-5rem">
-          <button class="btn btn-danger u-flex-1 u-font-size-0-85rem" onclick="clearPosCart()">🗑️ Vaciar</button>
-          <button class="btn btn-cta u-flex-2 u-font-size-0-95rem u-font-weight-900" onclick="submitPosOrderFast()">⚡ COBRAR Y FACTURAR</button>
+          <button class="btn btn-danger u-flex-1 u-font-size-0-85rem" data-caja-action="clearPosCart"><i data-lucide="trash-2" aria-hidden="true"></i> Vaciar</button>
+          <button class="btn btn-cta u-flex-2 u-font-size-0-95rem u-font-weight-900" data-caja-action="submitPosOrderFast"><i data-lucide="zap" aria-hidden="true"></i> COBRAR Y FACTURAR</button>
         </div>
       </div>
 
     </div>
 
-    <button type="button" id="pos-mobile-ticket-jump" class="btn-gold pos-mobile-ticket-jump" onclick="jumpToPosTicket()">🧾 Ver Ticket (<span id="pos-mobile-ticket-count">0</span>)</button>
+    <button type="button" id="pos-mobile-ticket-jump" class="btn-gold pos-mobile-ticket-jump" data-caja-action="jumpToPosTicket"><i data-lucide="receipt" aria-hidden="true"></i> Ver Ticket (<span id="pos-mobile-ticket-count">0</span>)</button>
   </div>
 
   <!-- CONTENIDO 2: MAESTRO UNIFICADO DE CUENTAS, MESAS Y PAGOS DIGITALES POR COBRAR -->
   <div id="view-queue-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
     <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1rem u-flex-wrap-wrap u-gap-0-85rem">
       <div>
-        <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-0">🧾 CUENTAS, PAGOS Y PEDIDOS EN ESPERA DE COBRO</h2>
+        <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-0"><i data-lucide="receipt" aria-hidden="true"></i> CUENTAS, PAGOS Y PEDIDOS EN ESPERA DE COBRO</h2>
         <p class="u-color-token-color-text-secondary u-font-size-0-85rem u-margin-0-2rem-0-0-0">Visualización unificada de comandas de salón, pagos digitales y búsqueda por ID.</p>
       </div>
       <span class="badge u-background-token-color-yellow u-color-hex-000 u-font-size-0-9rem u-padding-0-4rem-0-85rem u-border-radius-20px u-font-weight-900" id="pending-count">0 En Espera</span>
@@ -185,8 +194,8 @@
 
     <!-- BUSCADOR INTERACTIVO EN TIEMPO REAL POR ID DE PEDIDO (#104), CÓDIGO O CLIENTE -->
     <div class="form-group u-margin-bottom-1-25rem u-position-relative">
-      <input type="text" id="pos-queue-search-input" class="form-control u-font-size-0-95rem u-font-weight-800 u-border-2px-solid-token-color-yellow u-padding-0-75rem-1rem-0-75rem-2-8rem u-background-rgba-0-0-0-0-5 u-color-hex-fff" placeholder="🔍 BUSCAR CUENTA O PAGO POR ID (#104 / 104), CÓDIGO CLIENTE (CLI-0042) O NOMBRE..." oninput="searchPosQueueLive()">
-      <span class="u-position-absolute u-left-1rem u-top-50 u-transform-translatey-neg-50 u-font-size-1-2rem">🔎</span>
+      <input type="text" id="pos-queue-search-input" class="form-control u-font-size-0-95rem u-font-weight-800 u-border-2px-solid-token-color-yellow u-padding-0-75rem-1rem-0-75rem-2-8rem u-background-rgba-0-0-0-0-5 u-color-hex-fff" placeholder="BUSCAR CUENTA O PAGO POR ID (#104 / 104), CÓDIGO CLIENTE (CLI-0042) O NOMBRE..." aria-label="Buscar cuenta o pago" data-caja-input="searchPosQueueLive">
+      <i class="pos-queue-search-icon" data-lucide="search" aria-hidden="true"></i>
     </div>
 
     <div id="pending-orders-list" class="u-display-grid u-grid-template-columns-repeat-auto-fill-minmax-min-100-320px-1fr u-gap-1-25rem"></div>
@@ -195,8 +204,8 @@
   <!-- CONTENIDO 3: HISTORIAL DE FACTURAS -->
   <div id="view-history-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
     <div class="u-display-flex u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-0p75rem u-margin-bottom-1-25rem">
-      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-0">📄 HISTORIAL Y REIMPRESIÓN DE FACTURAS</h2>
-      <select id="pos-history-payment-filter" class="form-control u-width-auto u-min-width-180px" onchange="filterPaidOrdersByPaymentMethod()" aria-label="Filtrar facturas por método de pago">
+      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-0"><i data-lucide="file-text" aria-hidden="true"></i> HISTORIAL Y REIMPRESIÓN DE FACTURAS</h2>
+      <select id="pos-history-payment-filter" class="form-control u-width-auto u-min-width-180px" data-caja-change="filterPaidOrdersByPaymentMethod" aria-label="Filtrar facturas por método de pago">
         <option value="ALL">Todos los métodos</option>
         <option value="Efectivo">Efectivo</option>
         <option value="Pago Móvil">Pago Móvil</option>
@@ -221,7 +230,7 @@
   <!-- CONTENIDO 4: PREPARACIÓN DE POSTRES (PREPARADOS POR LA CAJERA) -->
   <div id="view-postres-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
     <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
-      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-0">🍰 MONITOR DE PREPARACIÓN DE POSTRES (CAJA)</h2>
+      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-0"><i data-lucide="cake-slice" aria-hidden="true"></i> MONITOR DE PREPARACIÓN DE POSTRES (CAJA)</h2>
       <span class="badge u-background-token-color-yellow u-color-hex-000 u-font-size-0-9rem u-padding-0-4rem-0-8rem u-border-radius-20px u-font-weight-900" id="postres-queue-count">0 Postres Pendientes</span>
     </div>
     <p class="u-color-token-color-text-secondary u-font-size-0-88rem u-margin-top-neg-0-5rem u-margin-bottom-1-25rem">La cajera prepara los postres solicitados por clientes en mesa y delivery.</p>
@@ -234,7 +243,7 @@
   <!-- CONTENIDO 5: CONFIRMACIÓN DE PAGOS DIGITALES APP CLIENTE -->
   <div id="view-app-payments-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
     <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
-      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-cyan-accent u-margin-0">📱 PAGOS DIGITALES APP CLIENTE POR CONFIRMAR</h2>
+      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-cyan-accent u-margin-0"><i data-lucide="smartphone" aria-hidden="true"></i> PAGOS DIGITALES APP CLIENTE POR CONFIRMAR</h2>
       <span class="badge u-background-token-cyan-accent u-color-hex-000 u-font-size-0-9rem u-padding-0-4rem-0-8rem u-border-radius-20px u-font-weight-900" id="app-payments-count">0 Pagos por Confirmar</span>
     </div>
     <p class="u-color-token-color-text-secondary u-font-size-0-88rem u-margin-top-neg-0-5rem u-margin-bottom-1-25rem">Verifica las referencias de Pago Móvil / Transferencia enviadas por los clientes desde la app antes de liberar a cocina.</p>
@@ -244,7 +253,7 @@
   <!-- CONTENIDO 6: GESTIÓN DE DELIVERYS Y MOTORIZADOS -->
   <div id="view-deliverys-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
     <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
-      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-gold-accent u-margin-0">🛵 GESTIÓN DE ENVÍOS DELIVERY</h2>
+      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-gold-accent u-margin-0"><i data-lucide="bike" aria-hidden="true"></i> GESTIÓN DE ENVÍOS DELIVERY</h2>
       <span class="badge u-background-token-gold-accent u-color-hex-000 u-font-size-0-9rem u-padding-0-4rem-0-8rem u-border-radius-20px u-font-weight-900" id="deliverys-count">0 Envíos Activos</span>
     </div>
     <p class="u-color-token-color-text-secondary u-font-size-0-88rem u-margin-top-neg-0-5rem u-margin-bottom-1-25rem">Asignación de motorizados, verificación de pago previo y envío con mapa de ubicación GPS.</p>
@@ -255,27 +264,27 @@
   <!-- MODAL GUÍA DE USO DE CAJA POS -->
   <div class="product-modal-backdrop" id="caja-guide-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-75rem">
-      <button class="modal-close-btn" onclick="closeModal('caja-guide-modal')">&times;</button>
-      <span class="u-font-size-2-5rem u-text-align-center u-display-block">💰</span>
+      <button class="modal-close-btn" aria-label="Cerrar guía" data-caja-action="closeModal" data-caja-args='["caja-guide-modal"]'>&times;</button>
+      <span class="u-font-size-2-5rem u-text-align-center u-display-block"><i data-lucide="banknote" aria-hidden="true"></i></span>
       <h3 class="u-font-size-1-3rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-text-align-center u-margin-top-0-3rem">GUÍA DE USO DE CAJA REGISTRADORA POS</h3>
       
       <div class="u-font-size-0-85rem u-line-height-1-6 u-color-hex-ffffff u-margin-top-1rem">
-        <p><strong>1. Abrir Turno:</strong> Al iniciar tu jornada, pulsa el botón 🟢 <em>ABRIR TURNO DE CAJA</em> e ingresa el monto inicial en caja.</p>
+        <p><strong>1. Abrir Turno:</strong> Al iniciar tu jornada, pulsa el botón <i data-lucide="circle-check" aria-hidden="true"></i> <em>ABRIR TURNO DE CAJA</em> e ingresa el monto inicial en caja.</p>
         <p><strong>2. Venta Presencial Rápida:</strong> Toca cualquier categoría a la izquierda y presiona los productos deseados para agregarlos al ticket.</p>
         <p><strong>3. Personalización e Ingredientes:</strong> Al tocar un producto se abre el modal para quitar ingredientes (Sin cebolla) o agregar extras recomendados por categoría.</p>
         <p><strong>4. Cobro Multimoneda ($ / Bs.):</strong> Ingresa el monto recibido en efectivo. El sistema calcula automáticamente el vuelto en Dólares y Bolívares.</p>
-        <p><strong>5. Cuentas de Mesas:</strong> Cambia a la pestaña <em>⏳ MESAS & CUENTAS</em> para cobrar las comandas abiertas de comensales en el salón.</p>
+        <p><strong>5. Cuentas de Mesas:</strong> Cambia a la pestaña <em><i data-lucide="clock-3" aria-hidden="true"></i> MESAS &amp; CUENTAS</em> para cobrar las comandas abiertas de comensales en el salón.</p>
       </div>
 
-      <button class="btn btn-cta u-width-100 u-margin-top-1-25rem" onclick="closeModal('caja-guide-modal')">✅ ENTENDIDO</button>
+      <button class="btn btn-cta u-width-100 u-margin-top-1-25rem" data-caja-action="closeModal" data-caja-args='["caja-guide-modal"]'><i data-lucide="check" aria-hidden="true"></i> ENTENDIDO</button>
     </div>
   </div>
 
   <!-- Modal Personalizar Producto POS -->
   <div class="product-modal-backdrop" id="pos-customization-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('pos-customization-modal')">&times;</button>
-      <h3 id="pos-cust-title" class="u-font-size-1-3rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0 u-margin-bottom-0-5rem">🛠️ PERSONALIZAR PRODUCTO</h3>
+      <button class="modal-close-btn" aria-label="Cerrar personalización" data-caja-action="closeModal" data-caja-args='["pos-customization-modal"]'>&times;</button>
+      <h3 id="pos-cust-title" class="u-font-size-1-3rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0 u-margin-bottom-0-5rem"><i data-lucide="settings-2" aria-hidden="true"></i> PERSONALIZAR PRODUCTO</h3>
       <p id="pos-cust-desc" class="u-font-size-0-85rem u-color-token-color-text-secondary u-margin-top-0"></p>
       
       <div class="u-display-flex u-align-items-center u-gap-1rem u-margin-bottom-1rem u-background-rgba-255-255-255-0-03 u-padding-0-75rem u-border-radius-10px">
@@ -290,32 +299,32 @@
       <div id="pos-cust-ingredients-container" class="u-max-height-200px u-overflow-y-auto u-border-1px-solid-token-color-border u-padding-0-75rem u-border-radius-8px u-margin-bottom-1rem"></div>
 
       <div class="form-group u-margin-bottom-1rem">
-        <label class="u-font-size-0-85rem u-color-hex-ffffff">📝 Notas Especiales para la Cocina</label>
+        <label class="u-font-size-0-85rem u-color-hex-ffffff"><i data-lucide="notebook-pen" aria-hidden="true"></i> Notas especiales para la cocina</label>
         <input type="text" id="pos-cust-notes" class="form-control" placeholder="Ej. Sin sal en papas, bien tostado">
       </div>
 
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
         <span>Cantidad:</span>
         <div class="u-display-flex u-align-items-center u-gap-0-75rem">
-          <button class="btn btn-outline u-min-height-36px u-padding-0-3rem-0-8rem" onclick="adjustPosCustQty(-1)">-</button>
+          <button class="btn btn-outline caja-quantity-adjust" data-caja-action="adjustPosCustQty" data-caja-args="[-1]" aria-label="Reducir cantidad">-</button>
           <strong id="pos-cust-qty" class="u-font-size-1-2rem u-color-token-color-yellow">1</strong>
-          <button class="btn btn-outline u-min-height-36px u-padding-0-3rem-0-8rem" onclick="adjustPosCustQty(1)">+</button>
+          <button class="btn btn-outline caja-quantity-adjust" data-caja-action="adjustPosCustQty" data-caja-args="[1]" aria-label="Aumentar cantidad">+</button>
         </div>
       </div>
 
-      <button class="btn btn-cta u-width-100 u-font-size-1rem" onclick="confirmAddPosCustomizedItem()">➕ AGREGAR PRODUCTO AL TICKET</button>
+      <button class="btn btn-cta u-width-100 u-font-size-1rem" data-caja-action="confirmAddPosCustomizedItem"><i data-lucide="plus" aria-hidden="true"></i> AGREGAR PRODUCTO AL TICKET</button>
     </div>
   </div>
 
   <!-- PASARELA DIGITAL DE PAGO EN CAJA (ESTILO CASHEA / STRIPE) -->
   <div class="product-modal-backdrop" id="payment-modal">
     <div class="product-modal-card u-max-width-470px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('payment-modal')">&times;</button>
+      <button class="modal-close-btn" aria-label="Cerrar cobro" data-caja-action="closeModal" data-caja-args='["payment-modal"]'>&times;</button>
       
       <!-- Security Badge Header -->
       <div class="u-display-flex u-align-items-center u-justify-content-space-between u-border-bottom-1px-solid-token-toon-border u-padding-bottom-0-75rem u-margin-bottom-1rem">
         <div class="u-display-flex u-align-items-center u-gap-0-5rem">
-          <span class="u-font-size-1-4rem">🔒</span>
+          <span class="u-font-size-1-4rem"><i data-lucide="lock" aria-hidden="true"></i></span>
           <div>
             <strong class="u-font-size-0-95rem u-color-hex-fff u-display-block u-line-height-1">REGISTRO DE COBRO EN CAJA</strong>
             <small class="u-color-token-cyan-accent u-font-size-0-7rem u-font-weight-800">DONDE DAVID POS • CONFIRMACIÓN MANUAL</small>
@@ -336,15 +345,15 @@
 
       <div class="form-group u-margin-bottom-0-75rem">
         <label class="u-font-size-0-82rem u-color-hex-fff">MÉTODO DE PAGO RECIBIDO</label>
-        <select id="pay-method-select" class="form-control u-font-size-0-95rem u-font-weight-800" onchange="calculateChange()">
-          <option value="Efectivo">💵 Efectivo</option>
-          <option value="Punto de Venta">💳 Punto de venta físico</option>
-          <option value="Pago Móvil">📱 Pago Móvil verificado en caja</option>
+        <select id="pay-method-select" class="form-control u-font-size-0-95rem u-font-weight-800" data-caja-change="calculateChange">
+          <option value="Efectivo">Efectivo</option>
+          <option value="Punto de Venta">Punto de venta físico</option>
+          <option value="Pago Móvil">Pago Móvil verificado en caja</option>
         </select>
       </div>
       <div class="form-group u-margin-bottom-0-75rem">
         <label class="u-font-size-0-82rem u-color-hex-fff">MONEDA RECIBIDA</label>
-        <select id="pay-currency-select" class="form-control" onchange="updatePaymentCurrencyAmount()">
+        <select id="pay-currency-select" class="form-control" data-caja-change="updatePaymentCurrencyAmount">
           <option value="USD">Dólares (USD)</option>
           <option value="VES" disabled>Bolívares (Bs.)</option>
         </select>
@@ -357,7 +366,7 @@
       </div>
 
       <div class="form-group u-margin-bottom-0-75rem">
-        <label class="u-font-size-0-82rem u-color-hex-fff"><input type="checkbox" id="pay-mixed-toggle" onchange="toggleMixedPaymentUI()"> 💳 Pago mixto (combinar 2 métodos en USD)</label>
+        <label class="u-font-size-0-82rem u-color-hex-fff"><input type="checkbox" id="pay-mixed-toggle" data-caja-change="toggleMixedPaymentUI"> <i data-lucide="credit-card" aria-hidden="true"></i> Pago mixto (combinar 2 métodos en USD)</label>
       </div>
       <div id="pay-mixed-box" class="pos-mixed-box" hidden>
         <div class="u-display-grid u-grid-template-columns-1fr-1fr u-gap-0-75rem">
@@ -371,7 +380,7 @@
           </div>
           <div class="form-group u-margin-0">
             <label class="u-font-size-0-78rem">Monto 1 (USD)</label>
-            <input type="number" step="0.01" min="0.01" id="pay-mix-amount-1" class="form-control" oninput="syncMixedPaymentSecond()">
+            <input type="number" step="0.01" min="0.01" id="pay-mix-amount-1" class="form-control" data-caja-input="syncMixedPaymentSecond">
           </div>
           <div class="form-group u-margin-0">
             <label class="u-font-size-0-78rem">Método 2</label>
@@ -390,7 +399,7 @@
 
       <div class="form-group u-margin-bottom-0-75rem">
         <label id="pay-received-label" class="u-font-size-0-82rem u-color-hex-fff">Monto Recibido (USD)</label>
-        <input type="number" step="0.01" id="pay-received-input" class="form-control u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent" placeholder="0.00" oninput="calculateChange()">
+        <input type="number" step="0.01" id="pay-received-input" class="form-control u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent" placeholder="0.00" data-caja-input="calculateChange">
       </div>
 
       <div class="u-background-rgba-34-197-94-0-15 u-border-1px-solid-token-color-success u-padding-0-75rem u-border-radius-10px u-text-align-center u-margin-bottom-1-25rem">
@@ -398,8 +407,8 @@
         <div id="pay-change-display" class="u-font-size-1-5rem u-font-weight-900 u-color-token-color-success">$0.00 (Bs. 0.00)</div>
       </div>
 
-      <button class="btn btn-cta u-width-100 u-font-size-1-05rem u-font-weight-900 u-padding-0-85rem" onclick="submitPayment()">
-        🔒 PROCESAR COBRO Y EMITIR FACTURA
+      <button class="btn btn-cta u-width-100 u-font-size-1-05rem u-font-weight-900 u-padding-0-85rem" data-caja-action="submitPayment">
+        <i data-lucide="lock" aria-hidden="true"></i> PROCESAR COBRO Y EMITIR FACTURA
       </button>
     </div>
   </div>
@@ -407,11 +416,11 @@
   <!-- Modal Dividir Cuenta (Split Bill) -->
   <div class="product-modal-backdrop" id="split-bill-modal">
     <div class="product-modal-card u-max-width-460px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('split-bill-modal')">&times;</button>
-      <h3 class="u-margin-top-0 u-color-token-color-yellow">⚖️ DIVIDIR CUENTA #<span id="split-order-id-label">0</span></h3>
+      <button class="modal-close-btn" aria-label="Cerrar división de cuenta" data-caja-action="closeModal" data-caja-args='["split-bill-modal"]'>&times;</button>
+      <h3 class="u-margin-top-0 u-color-token-color-yellow"><i data-lucide="scale" aria-hidden="true"></i> DIVIDIR CUENTA #<span id="split-order-id-label">0</span></h3>
       <div class="form-group">
         <label for="split-mode-select">Modo de división</label>
-        <select id="split-mode-select" class="form-control" onchange="toggleSplitModeFields()">
+        <select id="split-mode-select" class="form-control" data-caja-change="toggleSplitModeFields">
           <option value="igual">Por partes iguales (2 a 10 personas)</option>
           <option value="items">Seleccionar ítems a separar</option>
         </select>
@@ -424,17 +433,17 @@
         <label>Marca los ítems para mover a una nueva cuenta:</label>
         <div id="split-items-list" class="pos-split-items-list"></div>
       </div>
-      <button type="button" class="btn btn-cta u-width-100 u-margin-top-0-75rem" onclick="submitSplitBill()">⚖️ CONFIRMAR DIVISIÓN</button>
+      <button type="button" class="btn btn-cta u-width-100 u-margin-top-0-75rem" data-caja-action="submitSplitBill"><i data-lucide="scale" aria-hidden="true"></i> CONFIRMAR DIVISIÓN</button>
     </div>
   </div>
 
   <!-- Modal Ver Ticket Factura Imprimible -->
   <div class="product-modal-backdrop" id="receipt-modal">
     <div class="product-modal-card u-max-width-420px u-background-hex-1a2336">
-      <button class="modal-close-btn" onclick="closeModal('receipt-modal')">&times;</button>
+      <button class="modal-close-btn" aria-label="Cerrar factura" data-caja-action="closeModal" data-caja-args='["receipt-modal"]'>&times;</button>
       <div class="u-padding-1-5rem">
         <div class="factura-ticket" id="factura-ticket-content"></div>
-        <button class="btn btn-cta u-width-100 u-margin-top-1rem" onclick="printCurrentFacturaThermal()">🖨️ IMPRIMIR TICKET TÉRMICO (80mm)</button>
+        <button class="btn btn-cta u-width-100 u-margin-top-1rem" data-caja-action="printCurrentFacturaThermal"><i data-lucide="printer" aria-hidden="true"></i> IMPRIMIR TICKET TÉRMICO (80mm)</button>
       </div>
     </div>
   </div>
@@ -442,16 +451,16 @@
   <!-- Modal Apertura Shift -->
   <div class="product-modal-backdrop" id="open-shift-modal">
     <div class="product-modal-card u-max-width-400px u-padding-1-5rem u-position-relative">
-      <button class="modal-close-btn" onclick="closeModal('open-shift-modal')">&times;</button>
-      <h3 class="u-font-size-1-3rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0">🟢 APERTURA DE TURNO DE CAJA</h3>
+      <button class="modal-close-btn" aria-label="Cerrar apertura de turno" data-caja-action="closeModal" data-caja-args='["open-shift-modal"]'>&times;</button>
+      <h3 class="u-font-size-1-3rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0"><i data-lucide="circle-check" aria-hidden="true"></i> APERTURA DE TURNO DE CAJA</h3>
       <div class="form-group"><label>Monto inicial de apertura (USD equivalente)</label><input type="number" min="0" step="0.01" id="monto-apertura-input" class="form-control" value="0.00" required></div>
-      <button class="btn btn-success u-width-100 u-margin-top-1rem" onclick="submitAbrirTurno()">🟢 ABRIR TURNO DE CAJA</button>
+      <button class="btn btn-success u-width-100 u-margin-top-1rem" data-caja-action="submitAbrirTurno"><i data-lucide="circle-check" aria-hidden="true"></i> ABRIR TURNO DE CAJA</button>
     </div>
   </div>
   <div class="product-modal-backdrop" id="close-shift-modal">
       <div class="product-modal-card u-max-width-420px u-padding-1-5rem">
-        <button class="modal-close-btn" onclick="closeModal('close-shift-modal')">&times;</button>
-        <h3 class="u-margin-top-0 u-color-token-color-yellow">🔴 CIERRE Y ARQUEO DE CAJA</h3>
+        <button class="modal-close-btn" aria-label="Cerrar arqueo de caja" data-caja-action="closeModal" data-caja-args='["close-shift-modal"]'>&times;</button>
+        <h3 class="u-margin-top-0 u-color-token-color-yellow"><i data-lucide="clipboard-check" aria-hidden="true"></i> CIERRE Y ARQUEO DE CAJA</h3>
         <p id="shift-cash-expected" class="u-color-token-text-muted"></p>
         <div class="form-group">
           <label for="monto-cierre-input">Efectivo contado (equivalente USD)</label>
@@ -460,18 +469,18 @@
         <div class="form-group"><label for="cierre-movil-input">Pago móvil contado (USD equivalente)</label><input type="number" min="0" step="0.01" id="cierre-movil-input" class="form-control" required></div>
         <div class="form-group"><label for="cierre-pos-input">Punto de venta contado (USD equivalente)</label><input type="number" min="0" step="0.01" id="cierre-pos-input" class="form-control" required></div>
         <small class="u-color-token-text-muted">Registra cada método de pago en su equivalente USD. Los egresos del turno se descuentan del esperado.</small>
-        <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="confirmarCerrarTurno()">Confirmar cierre</button>
+        <button class="btn-gold u-width-100 u-margin-top-1rem" data-caja-action="confirmarCerrarTurno">Confirmar cierre</button>
       </div>
     </div>
   <div class="product-modal-backdrop" id="cash-expense-modal">
     <div class="product-modal-card u-max-width-460px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('cash-expense-modal')">&times;</button>
+      <button class="modal-close-btn" aria-label="Cerrar egreso de caja" data-caja-action="closeModal" data-caja-args='["cash-expense-modal"]'>&times;</button>
       <h3 class="u-margin-top-0 u-color-token-color-yellow">Registrar egreso de caja</h3>
       <div class="form-group"><label for="cash-expense-concept">Concepto</label><input id="cash-expense-concept" class="form-control" maxlength="150" required></div>
       <div class="form-group"><label for="cash-expense-amount">Monto USD equivalente</label><input id="cash-expense-amount" class="form-control" type="number" min="0.01" step="0.01" required></div>
       <div class="form-group"><label for="cash-expense-method">Método usado</label><select id="cash-expense-method" class="form-control"><option>Efectivo</option><option>Pago Móvil</option><option>Punto de Venta</option></select></div>
       <div class="form-group"><label for="cash-expense-note">Observación (opcional)</label><textarea id="cash-expense-note" class="form-control" maxlength="300"></textarea></div>
-      <button class="btn-gold u-width-100" onclick="submitCashExpense()">Guardar egreso</button>
+      <button class="btn-gold u-width-100" data-caja-action="submitCashExpense">Guardar egreso</button>
       <div id="cash-movements-list" aria-live="polite" class="u-margin-top-1rem"></div>
     </div>
   </div>

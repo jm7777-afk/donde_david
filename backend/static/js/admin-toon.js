@@ -15,6 +15,97 @@ let tasaCambioEur = null;
 let adminExtraDivisas = [];
 let currentWizardStep = 1;
 
+const ADMIN_DELEGATED_ACTIONS = new Set([
+  "addExtraCurrencyRow", "addRecipeRowUI", "applyAdminMetricFilters", "clearLogsPrompt",
+  "closeAdminDrawer", "closeModal", "deleteBackup", "deleteCategoria", "deleteGuiaItem",
+  "deleteMesa", "deleteProducto", "deletePromo", "deletePublicacion", "deleteResena",
+  "downloadBackup", "downloadLogs", "exportAuditoriaCSV", "exportSalesReportCsv",
+  "exportTop30DaysReport", "loadAuditoria", "loadLogs", "loadProfitabilityAndSlaReport",
+  "loadTop30DaysReport", "onPromoTypeOrCountChange", "openAdminScreensModal",
+  "openCompraInventarioModal", "openCreateUserModal", "openEditProductModal",
+  "openEditPromo", "openEditUserModal", "openIngresoInsumoModal", "openModal",
+  "openNewPromoModal", "openProductModal", "openRealtimeOpsModal", "openRecipeModal",
+  "populateCompraTargetOptions", "printAdminDashboardSummary", "promptCreateBackup",
+  "promptFormatDatabase", "promptRestoreBackup", "refreshBcvRate", "removeAdminRecipeRow",
+  "removeExtraCurrencyRow", "renderProducts", "renderPromoProductsPicker",
+  "restoreProducto", "submitCompraInventario", "submitCreateCategory", "submitCreateGuia",
+  "submitCreateInsumo", "submitCreateMesa", "submitCreateProduct", "submitCreatePromo",
+  "submitCreatePublicacion", "submitCreateResena", "submitCurrencyRatesOnly",
+  "submitIngresoInsumo", "submitProductRecipe", "submitSavePortalConfigs",
+  "submitUpdateProduct", "submitUserForm", "switchAdminModalSection", "switchTab",
+  "toggleAdminIvaQuick", "toggleLogAutoRefresh", "togglePromoProductSelection",
+  "toggleUserActive", "updatePromoPriceSummary", "uploadLocalFile",
+  "uploadProductGalleryFiles", "viewAuditDetail", "viewQrMesa", "wizardNav"
+]);
+
+function runAdminDelegatedAction(actionName, args) {
+  if (actionName === "adminLogout") {
+    Auth.logout();
+    return;
+  }
+  if (actionName === "adminPrint") {
+    window.print();
+    return;
+  }
+  if (!ADMIN_DELEGATED_ACTIONS.has(actionName)) {
+    console.error(`Acción de administración no permitida: ${actionName}`);
+    return;
+  }
+  const action = window[actionName];
+  if (typeof action !== "function") {
+    console.error(`No se encontró la acción de administración: ${actionName}`);
+    return;
+  }
+  action(...args);
+}
+
+function handleAdminDelegatedEvent(event, eventType) {
+  if (!(event.target instanceof Element)) return;
+  const trigger = event.target.closest("[data-admin-event]");
+  const keyboardActivation = eventType === "keyup"
+    && trigger?.getAttribute("role") === "button"
+    && (event.key === "Enter" || event.key === " ");
+  if (!trigger || (trigger.dataset.adminEvent !== eventType && !keyboardActivation)) return;
+  if (trigger.dataset.adminKey && trigger.dataset.adminKey !== event.key) return;
+  if (keyboardActivation) event.preventDefault();
+
+  const resolveArgs = args => args.map(value => {
+    if (value === "__event__") return event;
+    if (value === "__checked__") return trigger.checked;
+    return value;
+  });
+  if (trigger.dataset.adminActions) {
+    JSON.parse(trigger.dataset.adminActions).forEach(([name, args]) => {
+      runAdminDelegatedAction(name, resolveArgs(args));
+    });
+    return;
+  }
+  runAdminDelegatedAction(
+    trigger.dataset.adminAction,
+    resolveArgs(JSON.parse(trigger.dataset.adminArgs || "[]"))
+  );
+}
+
+function renderAdminIcons(root) {
+  if (!window.lucide || typeof window.lucide.createIcons !== "function") {
+    console.error("No se pudo cargar Lucide para los iconos del panel de administración.");
+    return;
+  }
+  window.lucide.createIcons({ root });
+}
+
+document.addEventListener("click", event => handleAdminDelegatedEvent(event, "click"));
+document.addEventListener("change", event => handleAdminDelegatedEvent(event, "change"));
+document.addEventListener("input", event => handleAdminDelegatedEvent(event, "input"));
+document.addEventListener("keyup", event => handleAdminDelegatedEvent(event, "keyup"));
+document.addEventListener("error", event => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || !image.dataset.adminFallbackSrc) return;
+  const fallbackSrc = image.dataset.adminFallbackSrc;
+  image.removeAttribute("data-admin-fallback-src");
+  image.src = fallbackSrc;
+}, true);
+
 function escapeAdminHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -60,6 +151,18 @@ function productEditorListValue(jsonValue, kind) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  renderAdminIcons(document.body);
+  const iconObserver = new MutationObserver(records => {
+    records.forEach(record => {
+      Array.from(record.addedNodes).forEach(node => {
+        if (node instanceof Element && (node.matches("i[data-lucide]") || node.querySelector("i[data-lucide]"))) {
+          renderAdminIcons(node);
+        }
+      });
+    });
+  });
+  iconObserver.observe(document.body, { childList: true, subtree: true });
+
   if (!Auth.requireRole("admin")) return;
 
   loadDashboardStats();
@@ -103,7 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
           tag: `stock-crit-${firstAlert?.id || Date.now()}`,
         });
       } else {
-        showToast(`⚠️ ${msg}`, "danger");
+        showToast(` ${msg}`, "danger");
       }
     }
   });
@@ -113,7 +216,7 @@ function formatPriceDual(usdAmount) {
   const usd = Number(usdAmount) || 0;
   if (!Number.isFinite(tasaCambioBs) || tasaCambioBs <= 0) return `$${usd.toFixed(2)}`;
   const bsAmount = (usd * tasaCambioBs).toFixed(2);
-  return `$${usd.toFixed(2)} <br><small style="color:var(--gold-accent)">(Bs. ${bsAmount})</small>`;
+  return `$${usd.toFixed(2)} <br><small class="admin-extracted-7079730f">(Bs. ${bsAmount})</small>`;
 }
 
 function _isAdminAllowedMediaUrl(value) {
@@ -148,10 +251,11 @@ function _resolveAdminProductMedia(product) {
 function _renderAdminThumbHtml(rawUrl, altText, widthPx = 44, heightPx = 44, radiusPx = 8, explicitType = "") {
   const url = _isAdminAllowedMediaUrl(rawUrl) ? String(rawUrl).trim() : "/static/img/logo.png";
   const safeUrl = escapeAdminHtml(url);
+  const thumbClass = `admin-media-thumb admin-media-thumb--${widthPx}x${heightPx} admin-media-thumb--radius-${radiusPx}`;
   if (_isAdminVideoMedia(url, explicitType)) {
-    return `<video src="${safeUrl}" muted loop autoplay playsinline preload="metadata" style="width:${widthPx}px;height:${heightPx}px;border-radius:${radiusPx}px;object-fit:cover;background:#000;"></video>`;
+    return `<video src="${safeUrl}" class="${thumbClass}" muted loop autoplay playsinline preload="metadata"></video>`;
   }
-  return `<img src="${safeUrl}" alt="${escapeAdminHtml(altText || "")}" loading="lazy" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width:${widthPx}px;height:${heightPx}px;border-radius:${radiusPx}px;object-fit:cover;">`;
+  return `<img src="${safeUrl}" alt="${escapeAdminHtml(altText || "")}" class="${thumbClass}" loading="lazy" data-admin-fallback-src="/static/img/logo.png">`;
 }
 
 async function uploadLocalFile(event, targetInputId) {
@@ -226,7 +330,7 @@ async function uploadProductGalleryFiles(event, textareaId) {
   }
   event.target.value = "";
   if (uploadedCount > 0) {
-    showToast(`✅ ${uploadedCount} archivo(s) guardado(s) en la BD y añadidos a la galería.`, "success");
+    showToast(` ${uploadedCount} archivo(s) guardado(s) en la BD y añadidos a la galería.`, "success");
   }
 }
 
@@ -240,7 +344,7 @@ function toggleAdminDrawer() {
     overlay.id = "admin-drawer-overlay";
     overlay.className = "admin-drawer-overlay";
     overlay.setAttribute("aria-hidden", "true");
-    overlay.onclick = closeAdminDrawer;
+    overlay.addEventListener("click", closeAdminDrawer);
     document.body.appendChild(overlay);
   }
 
@@ -272,7 +376,8 @@ function switchTab(tabId) {
   document.querySelectorAll(".tab-btn, .admin-sidebar-btn").forEach(b => b.classList.remove("active"));
   document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
 
-  const btns = Array.from(document.querySelectorAll(".tab-btn, .admin-sidebar-btn")).filter(b => b.getAttribute("onclick") && b.getAttribute("onclick").includes(tabId));
+  const btns = Array.from(document.querySelectorAll(".tab-btn, .admin-sidebar-btn"))
+    .filter(button => button.dataset.adminAction === "switchTab" && JSON.parse(button.dataset.adminArgs || "[]")[0] === tabId);
   btns.forEach(b => b.classList.add("active"));
   if (["auditoria", "logs", "backups"].includes(tabId)) {
     document.getElementById("btn-system-maintenance")?.classList.add("active");
@@ -340,8 +445,8 @@ function updateWizardUI() {
   const btnPrev = document.getElementById("wiz-btn-prev");
   const btnNext = document.getElementById("wiz-btn-next");
 
-  btnPrev.style.display = currentWizardStep === 1 ? "none" : "inline-block";
-  btnNext.innerText = currentWizardStep === 4 ? "🚀 FINALIZAR Y GUARDAR CONFIGURACIÓN" : "Siguiente →";
+  btnPrev.classList.toggle("u-display-none", currentWizardStep === 1);
+  btnNext.innerText = currentWizardStep === 4 ? " FINALIZAR Y GUARDAR CONFIGURACIÓN" : "Siguiente →";
 }
 
 async function submitWizardFinish() {
@@ -433,7 +538,7 @@ async function loadDashboardStats() {
         ["mesa", "delivery", "llevar"].forEach(channel => {
           const bar = document.getElementById(`bar-canal-${channel}`);
           const value = Number(adminStats.desglose_canales[`pct_${channel}`] || 0);
-          if (bar) bar.style.width = `${Math.max(0, Math.min(100, value))}%`;
+          if (bar) bar.value = Math.max(0, Math.min(100, value));
         });
       }
 
@@ -441,14 +546,14 @@ async function loadDashboardStats() {
       if (adminStats.top_productos && adminStats.top_productos.length > 0) {
         adminStats.top_productos.forEach((p, idx) => {
           topHtml += `
-            <div style="display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--toon-border);">
+            <div class="admin-extracted-0e6ef346">
               <span><strong>#${idx + 1} ${escapeAdminHtml(p.nombre)}</strong> (${Number(p.unidades || 0)} unidades vendidas)</span>
-              <strong style="color: var(--gold-accent);">${formatPriceDual(p.total)}</strong>
+              <strong class="admin-extracted-8cec7510">${formatPriceDual(p.total)}</strong>
             </div>
           `;
         });
       } else {
-        topHtml = `<div style="padding: 0.75rem 0; color: var(--text-muted); font-size: 0.9rem;">No hay ventas registradas para los filtros seleccionados.</div>`;
+        topHtml = `<div class="admin-extracted-6e2dc872">No hay ventas registradas para los filtros seleccionados.</div>`;
       }
       if (document.getElementById("top-products-container")) {
         document.getElementById("top-products-container").innerHTML = topHtml;
@@ -479,19 +584,19 @@ function renderPublicacionesAdmin() {
 
   let html = "";
   if (adminPublicaciones.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No hay publicaciones creadas. Agrega una nueva.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="admin-extracted-9da960fc">No hay publicaciones creadas. Agrega una nueva.</td></tr>`;
     return;
   }
 
   adminPublicaciones.forEach(p => {
     const mediaHtml = _renderAdminThumbHtml(p.imagen_url, p.titulo, 50, 50, 8);
     html += `
-      <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem;">${mediaHtml}</td>
-        <td style="padding: 0.75rem; font-weight: 700; color: #fff;">${escapeAdminHtml(p.titulo)}</td>
-        <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">${escapeAdminHtml(p.contenido)}</td>
-        <td style="padding: 0.75rem;"><span class="badge" style="background: var(--gold-accent); color: #000; font-weight: 800;">${escapeAdminHtml(p.autor)}</span></td>
-        <td style="padding: 0.75rem;"><button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: var(--neon-red); color: #fff;" onclick="deletePublicacion(${Number(p.id)})">🗑️ Eliminar</button></td>
+      <tr class="admin-extracted-bac19146">
+        <td class="admin-extracted-c7525f83">${mediaHtml}</td>
+        <td class="admin-extracted-45e178aa">${escapeAdminHtml(p.titulo)}</td>
+        <td class="admin-extracted-ca347724">${escapeAdminHtml(p.contenido)}</td>
+        <td class="admin-extracted-c7525f83"><span class="badge admin-extracted-fb8ae701">${escapeAdminHtml(p.autor)}</span></td>
+        <td class="admin-extracted-c7525f83"><button class="btn-gold admin-extracted-d0401a4e" data-admin-event="click" data-admin-action="deletePublicacion" data-admin-args="[${Number(p.id)}]"><i data-lucide="trash-2" aria-hidden="true"></i> Eliminar</button></td>
       </tr>
     `;
   });
@@ -570,7 +675,7 @@ function renderProducts() {
     return categorySort || left.nombre.localeCompare(right.nombre, "es", { sensitivity: "base" });
   });
   if (!products.length) {
-    tbody.innerHTML = '<tr><td colspan="10" style="padding:1rem;text-align:center;color:var(--text-muted)">No hay productos que coincidan con la búsqueda.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="admin-extracted-ba291ddd">No hay productos que coincidan con la búsqueda.</td></tr>';
     return;
   }
 
@@ -592,20 +697,20 @@ function renderProducts() {
     const category = categoriesById.get(p.categoria_id) || p.categoria?.nombre || "Sin categoría";
 
     return `
-      <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem;">${thumbHtml}</td>
-        <td style="padding: 0.75rem;">${escapeAdminHtml(category)}</td>
-        <td style="padding: 0.75rem; font-weight: 700; color: #fff;">${escapeAdminHtml(p.nombre)}</td>
-        <td style="padding: 0.75rem; font-weight: 900;">${formatPriceDual(p.precio)}</td>
-        <td style="padding: 0.75rem; font-size: 0.8rem; color: var(--text-muted);">${escapeAdminHtml(ingsStr)}</td>
-        <td style="padding: 0.75rem; font-size: 0.8rem;">${escapeAdminHtml(p.alergenos || "Sin declarar")}</td>
-        <td style="padding: 0.75rem;">🎁 ${Number(p.puntos_fidelidad) || 0}</td>
-        <td style="padding: 0.75rem;">${p.disponible ? "Disponible" : "No disponible"}</td>
-        <td style="padding: 0.75rem;">${p.stock}</td>
-        <td style="padding: 0.75rem; display: flex; gap: 0.4rem; flex-wrap: wrap;">
-          <button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="openEditProductModal(${p.id})">✏️ Editar</button>
-          <button type="button" class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="openRecipeModal(${p.id})">🧪 Receta</button>
-          <button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: ${p.activo ? "var(--neon-red)" : "var(--neon-green)"}; color: #fff;" onclick="${p.activo ? "deleteProducto" : "restoreProducto"}(${p.id})">${p.activo ? "📦 Archivar" : "↩️ Reactivar"}</button>
+      <tr class="admin-extracted-bac19146">
+        <td class="admin-extracted-c7525f83">${thumbHtml}</td>
+        <td class="admin-extracted-c7525f83">${escapeAdminHtml(category)}</td>
+        <td class="admin-extracted-45e178aa">${escapeAdminHtml(p.nombre)}</td>
+        <td class="admin-extracted-620a942f">${formatPriceDual(p.precio)}</td>
+        <td class="admin-extracted-18e7c9cd">${escapeAdminHtml(ingsStr)}</td>
+        <td class="admin-extracted-7a51e9bd">${escapeAdminHtml(p.alergenos || "Sin declarar")}</td>
+        <td class="admin-extracted-c7525f83"><i data-lucide="gift" aria-hidden="true"></i> ${Number(p.puntos_fidelidad) || 0}</td>
+        <td class="admin-extracted-c7525f83">${p.disponible ? "Disponible" : "No disponible"}</td>
+        <td class="admin-extracted-c7525f83">${p.stock}</td>
+        <td class="admin-extracted-39e72600">
+          <button class="btn-gold admin-extracted-9700ab80" data-admin-event="click" data-admin-action="openEditProductModal" data-admin-args="[${Number(p.id)}]"><i data-lucide="pencil" aria-hidden="true"></i> Editar</button>
+          <button type="button" class="btn btn-outline admin-extracted-9700ab80" data-admin-event="click" data-admin-action="openRecipeModal" data-admin-args="[${Number(p.id)}]"><i data-lucide="flask-conical" aria-hidden="true"></i> Receta</button>
+          <button type="button" class="btn-gold admin-product-toggle ${p.activo ? "is-active" : "is-archived"}" data-admin-event="click" data-admin-action="${p.activo ? "deleteProducto" : "restoreProducto"}" data-admin-args="[${Number(p.id)}]">${p.activo ? '<i data-lucide="package" aria-hidden="true"></i> Archivar' : '<i data-lucide="undo-2" aria-hidden="true"></i> Reactivar'}</button>
         </td>
       </tr>
     `;
@@ -738,7 +843,7 @@ function updatePromoPriceSummary() {
   const promoType = document.getElementById("promo-tipo")?.value || "promo";
   const isCombo = promoType === "combo";
   const pctGroup = document.getElementById("promo-pct-group");
-  if (pctGroup) pctGroup.style.display = isCombo ? "none" : "block";
+  if (pctGroup) pctGroup.classList.toggle("u-display-none", isCombo);
   const globalLabel = document.getElementById("promo-precio-global-label");
   if (globalLabel) {
     globalLabel.textContent = isCombo
@@ -780,7 +885,7 @@ function renderPromoProductsPicker() {
   const query = (document.getElementById("promo-products-search")?.value || "").trim().toLowerCase();
   const list = (adminProducts || []).filter(p => !query || String(p.nombre || "").toLowerCase().includes(query));
   if (!list.length) {
-    picker.innerHTML = `<div style="padding:0.75rem;text-align:center;color:var(--text-muted);font-size:0.85rem;">No hay productos que coincidan.</div>`;
+    picker.innerHTML = `<div class="admin-extracted-e189843a">No hay productos que coincidan.</div>`;
     return;
   }
   picker.innerHTML = list.map(p => {
@@ -793,9 +898,9 @@ function renderPromoProductsPicker() {
       <label class="promo-product-row">
         <span>
           <strong>${escapeAdminHtml(p.nombre)}</strong>
-          <small style="display:block;color:var(--text-muted)">${subLabel}</small>
+          <small class="admin-extracted-e879c9de">${subLabel}</small>
         </span>
-        <input type="checkbox" ${checked} onchange="togglePromoProductSelection(${Number(p.id)}, this.checked)">
+        <input type="checkbox" ${checked} data-admin-event="change" data-admin-action="togglePromoProductSelection" data-admin-args='[${Number(p.id)},"__checked__"]'>
       </label>
     `;
   }).join("");
@@ -825,36 +930,36 @@ function renderPromosAdmin() {
       : "Sin productos asignados";
     const globalPriceVal = Number(p.precio_global);
     const priceColHtml = Number.isFinite(globalPriceVal) && globalPriceVal > 0
-      ? `<span class="badge" style="background: var(--gold-accent); color: #000; font-weight: 900;">$${globalPriceVal.toFixed(2)} ${isCombo ? "COMBO" : "GLOBAL"}</span>${!isCombo && Number(p.descuento_pct) > 0 ? `<small style="display:block;color:var(--text-muted);margin-top:0.2rem;">${Number(p.descuento_pct)}% OFF ref.</small>` : ""}`
+      ? `<span class="badge admin-extracted-0b8bfc32">$${globalPriceVal.toFixed(2)} ${isCombo ? "COMBO" : "GLOBAL"}</span>${!isCombo && Number(p.descuento_pct) > 0 ? `<small class="admin-extracted-1cbf6bae">${Number(p.descuento_pct)}% OFF ref.</small>` : ""}`
       : `${Number(p.descuento_pct) || 0}% OFF`;
     html += `
-      <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem;">${bannerThumbHtml}</td>
-        <td style="padding: 0.75rem; font-weight: 800; color: #fff; cursor:pointer;" onclick="openEditPromo(${Number(p.id)})">
+      <tr class="admin-extracted-bac19146">
+        <td class="admin-extracted-c7525f83">${bannerThumbHtml}</td>
+        <td class="admin-extracted-857fcff9" role="button" tabindex="0" aria-label="Editar promoción ${Number(p.id)}" data-admin-event="click" data-admin-action="openEditPromo" data-admin-args="[${Number(p.id)}]">
           ${escapeAdminHtml(p.titulo)}
-          ${isCombo ? `<div style="margin-top:0.25rem;"><span class="admin-combo-badge">🍔 COMBO</span></div>` : ""}
+          ${isCombo ? `<div class="admin-extracted-04cdf78d"><span class="admin-combo-badge"><i data-lucide="utensils" aria-hidden="true"></i> COMBO</span></div>` : ""}
         </td>
-        <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">${escapeAdminHtml(p.descripcion || "")}</td>
-        <td style="padding: 0.75rem;">
-          <button type="button" class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="openEditPromo(${Number(p.id)})">📦 ${linkedLabel}</button>
+        <td class="admin-extracted-ca347724">${escapeAdminHtml(p.descripcion || "")}</td>
+        <td class="admin-extracted-c7525f83">
+          <button type="button" class="btn btn-outline admin-extracted-9700ab80" data-admin-event="click" data-admin-action="openEditPromo" data-admin-args="[${Number(p.id)}]"><i data-lucide="package" aria-hidden="true"></i> ${linkedLabel}</button>
         </td>
-        <td style="padding: 0.75rem; font-weight: 900; color: var(--gold-accent);">${priceColHtml}</td>
-        <td style="padding: 0.75rem;"><span class="badge" style="background: var(--cyan-accent); color: #000; font-weight: 800;">${escapeAdminHtml(p.codigo_cupon || "Sin código")}</span></td>
-        <td style="padding: 0.75rem; white-space:nowrap;">
-          <span class="badge" style="background:${p.activo ? "var(--neon-green)" : "var(--text-muted)"};color:#000">${p.activo ? "Activa" : "Oculta"}</span>
-          <button class="btn btn-outline" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="openEditPromo(${Number(p.id)})">✏️ Editar</button>
-          <button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: var(--neon-red); color: #fff;" onclick="deletePromo(${Number(p.id)})">🗑️ Eliminar</button>
+        <td class="admin-extracted-1a6ecb75">${priceColHtml}</td>
+        <td class="admin-extracted-c7525f83"><span class="badge admin-extracted-4d6f6481">${escapeAdminHtml(p.codigo_cupon || "Sin código")}</span></td>
+        <td class="admin-extracted-0f206f9f">
+          <span class="badge admin-promo-status ${p.activo ? "is-active" : "is-hidden"}">${p.activo ? "Activa" : "Oculta"}</span>
+          <button class="btn btn-outline admin-extracted-9700ab80" data-admin-event="click" data-admin-action="openEditPromo" data-admin-args="[${Number(p.id)}]"><i data-lucide="pencil" aria-hidden="true"></i> Editar</button>
+          <button class="btn-gold admin-extracted-d0401a4e" data-admin-event="click" data-admin-action="deletePromo" data-admin-args="[${Number(p.id)}]"><i data-lucide="trash-2" aria-hidden="true"></i> Eliminar</button>
         </td>
       </tr>
     `;
   });
-  tbody.innerHTML = html || `<tr><td colspan="7" style="padding:1rem;text-align:center;color:var(--text-muted)">No hay promociones. Crea una para publicarla en ambos carruseles.</td></tr>`;
+  tbody.innerHTML = html || `<tr><td colspan="7" class="admin-extracted-ba291ddd">No hay promociones. Crea una para publicarla en ambos carruseles.</td></tr>`;
 }
 
 function openNewPromoModal() {
   editingPromoId = null;
   promoSelectedProductIds = new Set();
-  document.getElementById("promo-modal-title").textContent = "🔥 NUEVA PROMOCIÓN / COMBO";
+  document.getElementById("promo-modal-title").textContent = " NUEVA PROMOCIÓN / COMBO";
   document.getElementById("promo-submit-btn").textContent = "GUARDAR PROMOCIÓN";
   if (document.getElementById("promo-tipo")) document.getElementById("promo-tipo").value = "promo";
   if (document.getElementById("promo-cantidad-productos")) document.getElementById("promo-cantidad-productos").value = "";
@@ -881,7 +986,7 @@ function openEditPromo(id) {
   }
   editingPromoId = Number(promo.id);
   promoSelectedProductIds = new Set((promo.producto_ids || []).map(Number));
-  document.getElementById("promo-modal-title").textContent = `✏️ EDITAR ${promo.tipo_promocion === "combo" ? "COMBO" : "PROMOCIÓN"} #${promo.id}`;
+  document.getElementById("promo-modal-title").textContent = ` EDITAR ${promo.tipo_promocion === "combo" ? "COMBO" : "PROMOCIÓN"} #${promo.id}`;
   document.getElementById("promo-submit-btn").textContent = "GUARDAR CAMBIOS";
   if (document.getElementById("promo-tipo")) document.getElementById("promo-tipo").value = promo.tipo_promocion || "promo";
   if (document.getElementById("promo-cantidad-productos")) {
@@ -1000,7 +1105,7 @@ function syncAdminIvaUI(ivaActivo, rateValue) {
   const select = document.getElementById("cfg-iva-activo");
   if (select) select.value = currentAdminIvaActive ? "true" : "false";
   if (pill) {
-    pill.textContent = currentAdminIvaActive ? `🟢 IVA Activo (${currentAdminIvaRate}%)` : "🔴 IVA Deshabilitado (0%)";
+    pill.textContent = currentAdminIvaActive ? ` IVA Activo (${currentAdminIvaRate}%)` : " IVA Deshabilitado (0%)";
     pill.classList.toggle("is-disabled", !currentAdminIvaActive);
   }
   if (btn) {
@@ -1023,7 +1128,7 @@ async function toggleAdminIvaQuick() {
       throw new Error(err.detail || "No se pudo actualizar el estado del IVA.");
     }
     syncAdminIvaUI(nextState, currentAdminIvaRate);
-    showToast(nextState ? "🧾 IVA habilitado en todo el sistema." : "🧾 IVA deshabilitado (0%).", "success");
+    showToast(nextState ? " IVA habilitado en todo el sistema." : " IVA deshabilitado (0%).", "success");
   } catch (err) {
     showToast(err.message, "danger");
   } finally {
@@ -1043,8 +1148,8 @@ async function loadTop30DaysReport() {
     const data = await res.json();
     const unitsPill = document.getElementById("top-30d-summary-units");
     const revPill = document.getElementById("top-30d-summary-revenue");
-    if (unitsPill) unitsPill.textContent = `📦 ${Number(data.total_unidades || 0)} unidades (${data.dias} días)`;
-    if (revPill) revPill.textContent = `💵 $${Number(data.total_ingresos_usd || 0).toFixed(2)} USD`;
+    if (unitsPill) unitsPill.textContent = ` ${Number(data.total_unidades || 0)} unidades (${data.dias} días)`;
+    if (revPill) revPill.textContent = ` $${Number(data.total_ingresos_usd || 0).toFixed(2)} USD`;
 
     if (productsBody) {
       const items = Array.isArray(data.productos) ? data.productos : [];
@@ -1054,15 +1159,15 @@ async function loadTop30DaysReport() {
               <td><strong>#${Number(item.ranking)}</strong></td>
               <td>
                 <strong>${escapeAdminHtml(item.nombre)}</strong>
-                <small style="display:block;color:var(--text-muted)">${escapeAdminHtml(item.categoria || "General")}</small>
+                <small class="admin-extracted-e879c9de">${escapeAdminHtml(item.categoria || "General")}</small>
               </td>
               <td><strong>${Number(item.unidades_vendidas || 0)}</strong></td>
               <td>${Number(item.pedidos_count || 0)}</td>
-              <td style="color:var(--gold-accent);font-weight:800;">$${Number(item.ingresos_usd || 0).toFixed(2)}</td>
+              <td class="admin-extracted-aa0b5db0">$${Number(item.ingresos_usd || 0).toFixed(2)}</td>
               <td>${Number(item.stock_actual || 0)}</td>
             </tr>
           `).join("")
-        : `<tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Sin ventas en los últimos ${days} días.</td></tr>`;
+        : `<tr><td colspan="6" class="admin-extracted-fcb5dd33">Sin ventas en los últimos ${days} días.</td></tr>`;
     }
 
     if (movementsBody) {
@@ -1077,13 +1182,13 @@ async function loadTop30DaysReport() {
                 <td><small>${escapeAdminHtml(dateLabel)}</small></td>
                 <td><span class="badge">${escapeAdminHtml(m.tipo_movimiento)}</span></td>
                 <td>${escapeAdminHtml(m.producto || m.insumo || "—")}</td>
-                <td style="font-weight:800;color:${delta >= 0 ? "var(--neon-green)" : "var(--gold-accent)"};">${deltaSign}</td>
+                <td class="admin-movement-delta ${delta >= 0 ? "is-positive" : "is-negative"}">${deltaSign}</td>
                 <td>${Number(m.cantidad_nueva || 0)}</td>
                 <td><small>${escapeAdminHtml(m.motivo || "—")}</small></td>
               </tr>
             `;
           }).join("")
-        : `<tr><td colspan="6" style="color:var(--text-muted);text-align:center;">Sin movimientos recientes registrados.</td></tr>`;
+        : `<tr><td colspan="6" class="admin-extracted-fcb5dd33">Sin movimientos recientes registrados.</td></tr>`;
     }
   } catch (err) {
     console.error("Error cargando reporte 30 días:", err);
@@ -1118,7 +1223,7 @@ function renderAdminExtraCurrencies() {
   const list = document.getElementById("admin-divisas-list");
   if (!list) return;
   if (!adminExtraDivisas.length) {
-    list.innerHTML = `<small style="color:var(--text-muted)">No hay otras divisas configuradas. Puedes agregar COP, GBP, BRL, etc.</small>`;
+    list.innerHTML = `<small class="admin-extracted-5872de20">No hay otras divisas configuradas. Puedes agregar COP, GBP, BRL, etc.</small>`;
     return;
   }
   list.innerHTML = adminExtraDivisas.map((div, idx) => `
@@ -1127,7 +1232,7 @@ function renderAdminExtraCurrencies() {
       <input type="text" class="form-control divisa-nombre" maxlength="40" placeholder="Nombre (ej. Peso Col.)" value="${escapeAdminHtml(div.nombre || "")}">
       <input type="number" step="0.0001" min="0" class="form-control divisa-tasa" placeholder="Tasa Bs." value="${div.tasa_bs ? Number(div.tasa_bs) : ""}">
       <input type="text" class="form-control divisa-simbolo" maxlength="10" placeholder="Símbolo" value="${escapeAdminHtml(div.simbolo || "")}">
-      <button type="button" class="btn btn-outline" onclick="removeExtraCurrencyRow(${idx})">🗑️</button>
+      <button type="button" class="btn btn-outline" aria-label="Eliminar divisa" data-admin-event="click" data-admin-action="removeExtraCurrencyRow" data-admin-args="[${idx}]"><i data-lucide="trash-2" aria-hidden="true"></i></button>
     </div>
   `).join("");
 }
@@ -1264,7 +1369,7 @@ async function submitCurrencyRatesOnly() {
       const error = await response.json();
       throw new Error(error.detail || "No se pudieron guardar las divisas.");
     }
-    showToast("💱 Tasas y divisas guardadas. Se notificó al equipo de Donde David.", "success");
+    showToast(" Tasas y divisas guardadas. Se notificó al equipo de Donde David.", "success");
     await loadPortalConfigsAdmin();
     loadProducts();
   } catch (err) {
@@ -1398,11 +1503,11 @@ function renderResenasAdmin() {
   let html = "";
   adminResenas.forEach(r => {
     html += `
-      <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem; font-weight: 700; color: #fff;">${escapeAdminHtml(r.nombre_cliente)}</td>
-        <td style="padding: 0.75rem; color: var(--gold-accent); font-size: 1.1rem;">${'⭐'.repeat(Math.min(5, Math.max(1, parseInt(r.estrellas) || 5)))}</td>
-        <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">"${escapeAdminHtml(r.comentario)}"</td>
-        <td style="padding: 0.75rem;"><button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: var(--neon-red); color: #fff;" onclick="deleteResena(${Number(r.id)})">🗑️ Eliminar</button></td>
+      <tr class="admin-extracted-bac19146">
+        <td class="admin-extracted-45e178aa">${escapeAdminHtml(r.nombre_cliente)}</td>
+        <td class="admin-extracted-771cea4b">${'<i data-lucide="star" aria-hidden="true"></i>'.repeat(Math.min(5, Math.max(1, parseInt(r.estrellas) || 5)))}</td>
+        <td class="admin-extracted-ca347724">"${escapeAdminHtml(r.comentario)}"</td>
+        <td class="admin-extracted-c7525f83"><button class="btn-gold admin-extracted-d0401a4e" data-admin-event="click" data-admin-action="deleteResena" data-admin-args="[${Number(r.id)}]"><i data-lucide="trash-2" aria-hidden="true"></i> Eliminar</button></td>
       </tr>
     `;
   });
@@ -1462,7 +1567,7 @@ function renderGuiaAdmin() {
   if (!tbody) return;
 
   if (adminGuiaItems.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No hay diapositivas en la guía. Agrega una nueva.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="admin-extracted-9da960fc">No hay diapositivas en la guía. Agrega una nueva.</td></tr>`;
     return;
   }
 
@@ -1470,15 +1575,15 @@ function renderGuiaAdmin() {
   adminGuiaItems.forEach(g => {
     const safeMediaUrl = escapeAdminHtml(g.media_url);
     const isVideo = _isAdminVideoMedia(g.media_url, g.tipo_media);
-    const mediaPreview = isVideo ? `<video src="${safeMediaUrl}" style="width: 60px; height: 44px; border-radius: 6px; object-fit: cover;" autoplay muted loop playsinline preload="metadata"></video>` : `<img src="${safeMediaUrl}" alt="${escapeAdminHtml(g.titulo)}" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width: 60px; height: 44px; border-radius: 6px; object-fit: cover;">`;
+    const mediaPreview = isVideo ? `<video src="${safeMediaUrl}" class="admin-extracted-18683cea" autoplay muted loop playsinline preload="metadata"></video>` : `<img src="${safeMediaUrl}" alt="${escapeAdminHtml(g.titulo)}" data-admin-fallback-src="/static/img/logo.png" class="admin-extracted-18683cea">`;
 
     html += `
-      <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem;">${mediaPreview}</td>
-        <td style="padding: 0.75rem; font-weight: 700; color: #fff;">${escapeAdminHtml(g.titulo)}</td>
-        <td style="padding: 0.75rem; color: var(--text-muted); font-size: 0.85rem;">${escapeAdminHtml(g.descripcion || '')}</td>
-        <td style="padding: 0.75rem;"><span class="badge" style="background: var(--gold-accent); color: #000; font-size: 0.75rem; font-weight: 800;">${escapeAdminHtml(g.tipo_vista)}</span></td>
-        <td style="padding: 0.75rem;"><button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: var(--neon-red); color: #fff;" onclick="deleteGuiaItem(${Number(g.id)})">🗑️ Eliminar</button></td>
+      <tr class="admin-extracted-bac19146">
+        <td class="admin-extracted-c7525f83">${mediaPreview}</td>
+        <td class="admin-extracted-45e178aa">${escapeAdminHtml(g.titulo)}</td>
+        <td class="admin-extracted-ca347724">${escapeAdminHtml(g.descripcion || '')}</td>
+        <td class="admin-extracted-c7525f83"><span class="badge admin-extracted-6a7f2e24">${escapeAdminHtml(g.tipo_vista)}</span></td>
+        <td class="admin-extracted-c7525f83"><button class="btn-gold admin-extracted-d0401a4e" data-admin-event="click" data-admin-action="deleteGuiaItem" data-admin-args="[${Number(g.id)}]"><i data-lucide="trash-2" aria-hidden="true"></i> Eliminar</button></td>
       </tr>
     `;
   });
@@ -1545,12 +1650,12 @@ function renderMesas() {
   adminMesas.forEach(m => {
     html += `
       <div class="mesa-card ${escapeAdminHtml(m.estado)}">
-        <div style="font-size: 1.2rem; font-weight: 900; color: #fff;">Mesa #${Number(m.numero_mesa)}</div>
-        <div style="font-size: 0.72rem; color: var(--cyan-accent); font-weight: 800;">📍 ${escapeAdminHtml(m.zona || "Salón")}</div>
-        <div style="font-size: 0.75rem; color: var(--text-muted); margin: 0.3rem 0;">Estado: ${escapeAdminHtml(m.estado)}</div>
-        <div style="display: flex; gap: 0.4rem; justify-content: center; margin-top: 0.75rem;">
-          <button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.7rem;" onclick="viewQrMesa(${Number(m.numero_mesa)})">📱 QR</button>
-          <button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.7rem; background: var(--neon-red); color: #fff;" onclick="deleteMesa(${Number(m.numero_mesa)})">🗑️</button>
+        <div class="admin-extracted-7456990c">Mesa #${Number(m.numero_mesa)}</div>
+        <div class="admin-extracted-2e2eb865"><i data-lucide="map-pin" aria-hidden="true"></i> ${escapeAdminHtml(m.zona || "Salón")}</div>
+        <div class="admin-extracted-f85514d0">Estado: ${escapeAdminHtml(m.estado)}</div>
+        <div class="admin-extracted-91957305">
+          <button class="btn-gold admin-extracted-71fa50e3" data-admin-event="click" data-admin-action="viewQrMesa" data-admin-args="[${Number(m.numero_mesa)}]"><i data-lucide="smartphone" aria-hidden="true"></i> QR</button>
+          <button type="button" class="btn-gold admin-extracted-fcb02e01" aria-label="Eliminar mesa ${Number(m.numero_mesa)}" data-admin-event="click" data-admin-action="deleteMesa" data-admin-args="[${Number(m.numero_mesa)}]"><i data-lucide="trash-2" aria-hidden="true"></i></button>
         </div>
       </div>
     `;
@@ -1627,13 +1732,13 @@ function renderInsumos() {
   adminInsumos.forEach(i => {
     const isCrit = i.estado === "CRITICO";
     html += `
-      <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem; font-weight: 700; color: #fff;">${escapeAdminHtml(i.nombre)}</td>
-        <td style="padding: 0.75rem; font-size: 1.1rem; font-weight: 900; color: ${isCrit ? 'var(--neon-red)' : 'var(--neon-green)'};">${Number(i.stock_actual || 0)} ${escapeAdminHtml(i.unidad_medida)}</td>
-        <td style="padding: 0.75rem; color: var(--text-muted);">${Number(i.stock_minimo || 0)} ${escapeAdminHtml(i.unidad_medida)}</td>
-        <td style="padding: 0.75rem;">${escapeAdminHtml(i.unidad_medida)}</td>
-        <td style="padding: 0.75rem;"><span class="badge" style="background: ${isCrit ? 'var(--neon-red)' : 'var(--neon-green)'}; color: #fff; padding: 0.2rem 0.5rem; border-radius: 6px;">${escapeAdminHtml(i.estado)}</span></td>
-        <td style="padding: 0.75rem;"><button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="openIngresoInsumoModal(${Number(i.id)})">📥 Ingreso Stock</button></td>
+      <tr class="admin-extracted-bac19146">
+        <td class="admin-extracted-45e178aa">${escapeAdminHtml(i.nombre)}</td>
+        <td class="admin-inventory-stock ${isCrit ? "is-critical" : "is-ok"}">${Number(i.stock_actual || 0)} ${escapeAdminHtml(i.unidad_medida)}</td>
+        <td class="admin-extracted-0ada151c">${Number(i.stock_minimo || 0)} ${escapeAdminHtml(i.unidad_medida)}</td>
+        <td class="admin-extracted-c7525f83">${escapeAdminHtml(i.unidad_medida)}</td>
+        <td class="admin-extracted-c7525f83"><span class="badge admin-inventory-status ${isCrit ? "is-critical" : "is-ok"}">${escapeAdminHtml(i.estado)}</span></td>
+        <td class="admin-extracted-c7525f83"><button class="btn-gold admin-extracted-9700ab80" data-admin-event="click" data-admin-action="openIngresoInsumoModal" data-admin-args="[${Number(i.id)}]"><i data-lucide="download" aria-hidden="true"></i> Ingreso Stock</button></td>
       </tr>
     `;
   });
@@ -1805,11 +1910,11 @@ function renderCategories() {
   adminCategories.forEach(c => {
     const img = escapeAdminHtml(c.imagen_url || "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500");
     html += `
-      <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem;"><img src="${img}" alt="${escapeAdminHtml(c.nombre)}" onerror="this.onerror=null;this.src='/static/img/logo.png';" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover;"></td>
-        <td style="padding: 0.75rem; font-weight: 700; color: #fff;">${escapeAdminHtml(c.nombre)}</td>
-        <td style="padding: 0.75rem; color: var(--text-muted);">${escapeAdminHtml(c.descripcion || '')}</td>
-        <td style="padding: 0.75rem;"><button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: var(--neon-red); color: #fff;" onclick="deleteCategoria(${Number(c.id)})">🗑️ Eliminar</button></td>
+      <tr class="admin-extracted-bac19146">
+        <td class="admin-extracted-c7525f83"><img src="${img}" alt="${escapeAdminHtml(c.nombre)}" data-admin-fallback-src="/static/img/logo.png" class="admin-extracted-1e21e763"></td>
+        <td class="admin-extracted-45e178aa">${escapeAdminHtml(c.nombre)}</td>
+        <td class="admin-extracted-0ada151c">${escapeAdminHtml(c.descripcion || '')}</td>
+        <td class="admin-extracted-c7525f83"><button class="btn-gold admin-extracted-d0401a4e" data-admin-event="click" data-admin-action="deleteCategoria" data-admin-args="[${Number(c.id)}]"><i data-lucide="trash-2" aria-hidden="true"></i> Eliminar</button></td>
       </tr>
     `;
   });
@@ -1885,29 +1990,29 @@ function renderUsers(users) {
   let html = "";
   filtered.forEach(u => {
     const roleBadges = {
-      'admin': '<span class="badge" style="background: var(--neon-red); color: #fff; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 6px;">👑 Admin</span>',
-      'gerente': '<span class="badge" style="background: #6366f1; color: #fff; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 6px;">📊 Gerente · lectura</span>',
-      'caja': '<span class="badge" style="background: #38bdf8; color: #000; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 6px;">💵 Caja</span>',
-      'cocina': '<span class="badge" style="background: var(--gold-accent); color: #000; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 6px;">🍳 Cocina</span>',
-      'mesero': '<span class="badge" style="background: #a855f7; color: #fff; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 6px;">🤵 Mesero</span>',
-      'repartidor': '<span class="badge" style="background: #0ea5e9; color: #fff; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 6px;">🛵 Repartidor</span>',
-      'cliente': '<span class="badge" style="background: rgba(255,255,255,0.1); color: #fff; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 6px;">📱 Cliente</span>'
+      'admin': '<span class="badge admin-extracted-388a4f1f"><i data-lucide="crown" aria-hidden="true"></i> Admin</span>',
+      'gerente': '<span class="badge admin-extracted-74c72260"><i data-lucide="bar-chart-3" aria-hidden="true"></i> Gerente · lectura</span>',
+      'caja': '<span class="badge admin-extracted-723cb1e4"><i data-lucide="banknote" aria-hidden="true"></i> Caja</span>',
+      'cocina': '<span class="badge admin-extracted-2a7f6625"><i data-lucide="cooking-pot" aria-hidden="true"></i> Cocina</span>',
+      'mesero': '<span class="badge admin-extracted-6a355858"><i data-lucide="user-round" aria-hidden="true"></i> Mesero</span>',
+      'repartidor': '<span class="badge admin-extracted-89be49bc"><i data-lucide="bike" aria-hidden="true"></i> Repartidor</span>',
+      'cliente': '<span class="badge admin-extracted-e87ab368"><i data-lucide="smartphone" aria-hidden="true"></i> Cliente</span>'
     };
     const roleBadge = roleBadges[u.rol] || `<span class="badge">${escapeAdminHtml(u.rol)}</span>`;
 
     html += `
-      <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem; color: var(--text-muted); font-weight: 700;">#${Number(u.id)}</td>
-        <td style="padding: 0.75rem; font-weight: 700; color: #fff;">${escapeAdminHtml(u.nombre)} ${escapeAdminHtml(u.apellido)}</td>
-        <td style="padding: 0.75rem;"><code>${escapeAdminHtml(u.nombre_usuario)}</code></td>
-        <td style="padding: 0.75rem; color: var(--text-muted);">${escapeAdminHtml(u.email)}</td>
-        <td style="padding: 0.75rem;">${escapeAdminHtml(u.telefono || '-')}</td>
-        <td style="padding: 0.75rem;">${roleBadge}</td>
-        <td style="padding: 0.75rem;">${u.activo ? '<span style="color: var(--neon-green); font-weight: 800;">🟢 Activo</span>' : '<span style="color: var(--neon-red); font-weight: 800;">🔴 Inactivo</span>'}</td>
-        <td style="padding: 0.75rem; display: flex; gap: 0.4rem;">
-          <button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="openEditUserModal(${Number(u.id)})">✏️ Editar</button>
-          <button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; background: ${u.activo ? 'var(--neon-red)' : 'var(--neon-green)'}; color: #fff;" onclick="toggleUserActive(${Number(u.id)}, ${!u.activo})">
-            ${u.activo ? '🚫 Desactivar' : '✅ Activar'}
+      <tr class="admin-extracted-bac19146">
+        <td class="admin-extracted-7ac04189">#${Number(u.id)}</td>
+        <td class="admin-extracted-45e178aa">${escapeAdminHtml(u.nombre)} ${escapeAdminHtml(u.apellido)}</td>
+        <td class="admin-extracted-c7525f83"><code>${escapeAdminHtml(u.nombre_usuario)}</code></td>
+        <td class="admin-extracted-0ada151c">${escapeAdminHtml(u.email)}</td>
+        <td class="admin-extracted-c7525f83">${escapeAdminHtml(u.telefono || '-')}</td>
+        <td class="admin-extracted-c7525f83">${roleBadge}</td>
+        <td class="admin-extracted-c7525f83">${u.activo ? '<span class="admin-extracted-b4795bcf"><i data-lucide="circle-check" aria-hidden="true"></i> Activo</span>' : '<span class="admin-extracted-f9b00223"><i data-lucide="circle-alert" aria-hidden="true"></i> Inactivo</span>'}</td>
+        <td class="admin-extracted-8cec6eae">
+          <button class="btn-gold admin-extracted-9700ab80" data-admin-event="click" data-admin-action="openEditUserModal" data-admin-args="[${Number(u.id)}]"><i data-lucide="pencil" aria-hidden="true"></i> Editar</button>
+          <button type="button" class="btn-gold admin-user-toggle ${u.activo ? "is-active" : "is-inactive"}" data-admin-event="click" data-admin-action="toggleUserActive" data-admin-args="[${Number(u.id)},${!u.activo}]">
+            ${u.activo ? '<i data-lucide="circle-x" aria-hidden="true"></i> Desactivar' : '<i data-lucide="circle-check" aria-hidden="true"></i> Activar'}
           </button>
         </td>
       </tr>
@@ -1917,7 +2022,7 @@ function renderUsers(users) {
 }
 
 function openCreateUserModal() {
-  document.getElementById("user-modal-title").innerText = "👤 CREAR NUEVO USUARIO / PERSONAL";
+  document.getElementById("user-modal-title").innerText = " CREAR NUEVO USUARIO / PERSONAL";
   document.getElementById("user-edit-id").value = "";
   document.getElementById("user-nombre").value = "";
   document.getElementById("user-apellido").value = "";
@@ -1935,7 +2040,7 @@ function openCreateUserModal() {
 function openEditUserModal(userId) {
   const u = currentLoadedUsers.find(x => x.id === userId);
   if (!u) return;
-  document.getElementById("user-modal-title").innerText = `✏️ EDITAR USUARIO #${u.id} (${u.nombre_usuario})`;
+  document.getElementById("user-modal-title").innerText = ` EDITAR USUARIO #${u.id} (${u.nombre_usuario})`;
   document.getElementById("user-edit-id").value = u.id;
   document.getElementById("user-nombre").value = u.nombre || "";
   document.getElementById("user-apellido").value = u.apellido || "";
@@ -2015,7 +2120,7 @@ async function toggleUserActive(userId, newActive) {
 function applyAdminMetricFilters() {
   const cat = document.getElementById("filter-metrics-category")?.value || "todas";
   const pay = document.getElementById("filter-metrics-payment")?.value || "todos";
-  showToast(`📊 Filtro aplicado: Categoría [${cat.toUpperCase()}], Pago [${pay.toUpperCase()}]`, "info");
+  showToast(` Filtro aplicado: Categoría [${cat.toUpperCase()}], Pago [${pay.toUpperCase()}]`, "info");
   loadDashboardStats();
 }
 
@@ -2037,7 +2142,7 @@ async function openRealtimeOpsModal() {
     if (res.ok) {
       const orders = await res.json();
       if (!orders || orders.length === 0) {
-        container.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 1rem;">No hay comandas activas en este momento.</div>`;
+        container.innerHTML = `<div class="admin-extracted-2f81eb60">No hay comandas activas en este momento.</div>`;
         return;
       }
 
@@ -2048,13 +2153,13 @@ async function openRealtimeOpsModal() {
         const isUrgent = elapsedMin >= 15;
 
         html += `
-          <div style="background: rgba(255,255,255,0.04); border: 1px solid ${isUrgent ? 'var(--neon-red)' : 'var(--toon-border)'}; border-radius: 8px; padding: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+          <div class="admin-realtime-order ${isUrgent ? "is-urgent" : ""}">
             <div>
-              <strong style="color: #fff; font-size: 0.95rem;">Comanda #${Number(o.id)} - ${escapeAdminHtml(o.numero_mesa)}</strong>
-              <div style="font-size: 0.78rem; color: var(--text-muted);">Estado: <strong style="color: var(--cyan-accent);">${escapeAdminHtml(o.estado)}</strong></div>
+              <strong class="admin-extracted-5a4274b6">Comanda #${Number(o.id)} - ${escapeAdminHtml(o.numero_mesa)}</strong>
+              <div class="admin-extracted-8badcfd7">Estado: <strong class="admin-extracted-cedb70a7">${escapeAdminHtml(o.estado)}</strong></div>
             </div>
-            <div style="text-align: right;">
-              <span class="badge" style="background: ${isUrgent ? 'var(--neon-red)' : 'rgba(255,255,255,0.1)'}; color: #fff; font-size: 0.75rem;">⏱️ ${elapsedMin} min</span>
+            <div class="admin-extracted-13cbe03b">
+              <span class="badge admin-realtime-order-time ${isUrgent ? "is-urgent" : ""}"><i data-lucide="timer" aria-hidden="true"></i> ${elapsedMin} min</span>
             </div>
           </div>
         `;
@@ -2063,7 +2168,7 @@ async function openRealtimeOpsModal() {
     }
   } catch(e) {
     console.error("No se pudieron cargar las operaciones actuales:", e);
-    container.innerHTML = `<div role="alert" style="text-align: center; color: var(--neon-red); padding: 1rem;">No se pudieron cargar las operaciones. Intenta actualizar el panel.</div>`;
+    container.innerHTML = `<div role="alert" class="admin-extracted-3cb56033">No se pudieron cargar las operaciones. Intenta actualizar el panel.</div>`;
   }
 }
 
@@ -2157,7 +2262,7 @@ async function loadAuditoria() {
           <td class="u-padding-0-75rem u-font-size-0-85rem">${safeDetail}</td>
           <td class="u-padding-0-75rem u-font-size-0-8rem u-color-token-text-dim">${safeIp}</td>
           <td class="u-padding-0-75rem">
-            ${hasDiff ? `<button class="btn-gold u-font-size-0-75rem" onclick="viewAuditDetail(${item.id})">🔍 Ver JSON</button>` : `<span class="u-color-token-text-dim u-font-size-0-75rem">-</span>`}
+            ${hasDiff ? `<button class="btn-gold u-font-size-0-75rem" data-admin-event="click" data-admin-action="viewAuditDetail" data-admin-args="[${Number(item.id)}]"><i data-lucide="search" aria-hidden="true"></i> Ver JSON</button>` : `<span class="u-color-token-text-dim u-font-size-0-75rem">-</span>`}
           </td>
         </tr>
       `;
@@ -2356,7 +2461,7 @@ async function downloadLogs(tipo) {
  * Solicita confirmación y limpia los archivos de registro activos.
  */
 async function clearLogsPrompt() {
-  if (!(await window.showConfirmModal({ title: "Reiniciar logs", message: "⚠️ ¿Estás seguro de que deseas limpiar y reiniciar los archivos de log del servidor? Esta acción no se puede deshacer.", confirmLabel: "Reiniciar logs", danger: true }))) {
+  if (!(await window.showConfirmModal({ title: "Reiniciar logs", message: " ¿Estás seguro de que deseas limpiar y reiniciar los archivos de log del servidor? Esta acción no se puede deshacer.", confirmLabel: "Reiniciar logs", danger: true }))) {
     return;
   }
   try {
@@ -2419,9 +2524,9 @@ async function loadBackups() {
           <td class="u-padding-0-75rem u-font-size-0-8rem u-color-token-text-dim" title="${escapeHtml(b.sha256 || '')}">${shaShort}</td>
           <td class="u-padding-0-75rem">
             <div class="u-display-flex u-gap-0-5rem">
-              <button class="btn-gold u-font-size-0-75rem" onclick="downloadBackup('${escapeHtml(b.filename)}')">⬇️ Descargar</button>
-              <button class="btn-gold u-font-size-0-75rem u-background-rgba-255-188-13-0-1 u-color-token-color-yellow" onclick="promptRestoreBackup('${escapeHtml(b.filename)}')">🔄 Restaurar</button>
-              <button class="btn-gold u-font-size-0-75rem u-background-rgba-239-68-68-0-2 u-color-token-neon-red u-border-1px-solid-token-neon-red" onclick="deleteBackup('${escapeHtml(b.filename)}')">🗑️</button>
+              <button type="button" class="btn-gold u-font-size-0-75rem" data-admin-event="click" data-admin-action="downloadBackup" data-admin-args="${escapeAdminHtml(JSON.stringify([String(b.filename)]))}"><i data-lucide="download" aria-hidden="true"></i> Descargar</button>
+              <button type="button" class="btn-gold u-font-size-0-75rem u-background-rgba-255-188-13-0-1 u-color-token-color-yellow" data-admin-event="click" data-admin-action="promptRestoreBackup" data-admin-args="${escapeAdminHtml(JSON.stringify([String(b.filename)]))}"><i data-lucide="refresh-cw" aria-hidden="true"></i> Restaurar</button>
+              <button type="button" class="btn-gold u-font-size-0-75rem u-background-rgba-239-68-68-0-2 u-color-token-neon-red u-border-1px-solid-token-neon-red" aria-label="Eliminar copia de seguridad" data-admin-event="click" data-admin-action="deleteBackup" data-admin-args="${escapeAdminHtml(JSON.stringify([String(b.filename)]))}"><i data-lucide="trash-2" aria-hidden="true"></i></button>
             </div>
           </td>
         </tr>
@@ -2466,7 +2571,7 @@ async function promptCreateBackup() {
 
 async function promptFormatDatabase() {
   const confirmed = await window.showConfirmModal({
-    title: "⚠️ Formatear registros de la BD",
+    title: " Formatear registros de la BD",
     message: "Se eliminarán productos, categorías, promociones, mesas, pedidos, turnos, reseñas e imágenes almacenadas (se conservará únicamente tu usuario administrador activo y se generará un respaldo previo).",
     confirmLabel: "Continuar",
     danger: true
@@ -2539,7 +2644,7 @@ async function downloadBackup(filename) {
 async function promptRestoreBackup(filename) {
   const confirmed = await window.showConfirmModal({
     title: "Restaurar base de datos",
-    message: `🚨 ATENCIÓN: ¿Estás seguro de restaurar la base de datos desde '${filename}'? Se creará un punto de control automático antes de aplicar.`,
+    message: ` ATENCIÓN: ¿Estás seguro de restaurar la base de datos desde '${filename}'? Se creará un punto de control automático antes de aplicar.`,
     confirmLabel: "Restaurar",
     danger: true
   });
@@ -2558,11 +2663,11 @@ async function promptRestoreBackup(filename) {
     }
 
     const result = await res.json();
-    alert(`✅ RESTAURACIÓN EXITOSA:\n\n${result.mensaje}\n\nPunto de seguridad previo guardado en: ${result.checkpoint_previo || 'Automático'}`);
+    alert(` RESTAURACIÓN EXITOSA:\n\n${result.mensaje}\n\nPunto de seguridad previo guardado en: ${result.checkpoint_previo || 'Automático'}`);
     loadBackups();
   } catch (e) {
     console.error("Error al restaurar respaldo:", e);
-    alert(`❌ ERROR DE RESTAURACIÓN:\n\n${e.message || 'No se pudo completar la restauración de la base de datos.'}`);
+    alert(` ERROR DE RESTAURACIÓN:\n\n${e.message || 'No se pudo completar la restauración de la base de datos.'}`);
   }
 }
 
@@ -2628,19 +2733,22 @@ function addRecipeRowUI(selectedInsumoId = null, qtyValue = 0.2) {
   const listEl = document.getElementById("recipe-rows-list");
   if (!listEl) return;
   if (!adminInsumos.length) {
-    listEl.innerHTML = `<p style="color:var(--text-muted);font-size:0.85rem;">Primero registra al menos un insumo en la pestaña Insumos.</p>`;
+    listEl.innerHTML = `<p class="admin-extracted-fb726b7c">Primero registra al menos un insumo en la pestaña Insumos.</p>`;
     return;
   }
   const row = document.createElement("div");
-  row.className = "recipe-editor-row";
-  row.style.cssText = "display:flex;gap:0.45rem;align-items:center;margin-bottom:0.5rem;";
+  row.className = "recipe-editor-row admin-recipe-row";
   const options = adminInsumos.map(i => `<option value="${Number(i.id)}" ${Number(i.id) === Number(selectedInsumoId) ? "selected" : ""}>${escapeAdminHtml(i.nombre)} (${escapeAdminHtml(i.unidad_medida)})</option>`).join("");
   row.innerHTML = `
-    <select class="form-control recipe-insumo-select" style="flex:2;">${options}</select>
-    <input type="number" step="0.01" min="0.01" class="form-control recipe-qty-input" style="flex:1;" value="${Number(qtyValue) || 0.1}">
-    <button type="button" class="btn btn-outline" onclick="this.parentElement.remove()">×</button>
+    <select class="form-control recipe-insumo-select admin-extracted-331e9253">${options}</select>
+    <input type="number" step="0.01" min="0.01" class="form-control recipe-qty-input admin-extracted-7623f055" value="${Number(qtyValue) || 0.1}">
+    <button type="button" class="btn btn-outline" aria-label="Eliminar ingrediente de la receta" data-admin-event="click" data-admin-action="removeAdminRecipeRow" data-admin-args="[&quot;__event__&quot;]">×</button>
   `;
   listEl.appendChild(row);
+}
+
+function removeAdminRecipeRow(event) {
+  event.target.closest(".recipe-editor-row")?.remove();
 }
 
 async function submitProductRecipe() {
@@ -2749,20 +2857,20 @@ async function loadProfitabilityAndSlaReport() {
     const prof = profRes.ok ? await profRes.json() : null;
     const sla = slaRes.ok ? await slaRes.json() : null;
     if (slaPill && sla) {
-      slaPill.textContent = `⏱️ Prom. Cocina: ${sla.tiempo_promedio_min} min · Atrasados >15m: ${sla.atrasados_mas_15_min}`;
+      slaPill.textContent = ` Prom. Cocina: ${sla.tiempo_promedio_min} min · Atrasados >15m: ${sla.atrasados_mas_15_min}`;
     }
     if (prof) {
       const rowsHtml = (prof.productos || []).slice(0, 12).map(p => `
-        <div style="display:flex;justify-content:space-between;padding:0.45rem 0;border-bottom:1px dashed var(--toon-border);font-size:0.86rem;">
+        <div class="admin-extracted-24740d34">
           <span><strong>${escapeAdminHtml(p.nombre)}</strong> (${p.unidades_vendidas} u.)</span>
-          <span>Ingresos: <strong>$${Number(p.ingresos_usd).toFixed(2)}</strong> · Margen: <strong style="color:var(--neon-green);">$${Number(p.margen_usd).toFixed(2)} (${p.margen_pct}%)</strong></span>
+          <span>Ingresos: <strong>$${Number(p.ingresos_usd).toFixed(2)}</strong> · Margen: <strong class="admin-extracted-612a49f5">$${Number(p.margen_usd).toFixed(2)} (${p.margen_pct}%)</strong></span>
         </div>
       `).join("");
       listEl.innerHTML = `
-        <div style="margin-bottom:0.75rem;font-size:0.92rem;">
-          Ingresos: <strong>$${Number(prof.total_ingresos_usd).toFixed(2)}</strong> · Costos: <strong>$${Number(prof.total_costos_usd).toFixed(2)}</strong> · Utilidad bruta: <strong style="color:var(--gold-accent);">$${Number(prof.utilidad_bruta_usd).toFixed(2)}</strong>
+        <div class="admin-extracted-34f86b2d">
+          Ingresos: <strong>$${Number(prof.total_ingresos_usd).toFixed(2)}</strong> · Costos: <strong>$${Number(prof.total_costos_usd).toFixed(2)}</strong> · Utilidad bruta: <strong class="admin-extracted-fc4b1bf1">$${Number(prof.utilidad_bruta_usd).toFixed(2)}</strong>
         </div>
-        ${rowsHtml || `<p style="color:var(--text-muted);font-size:0.85rem;">Sin ventas pagadas aún para calcular rentabilidad.</p>`}
+        ${rowsHtml || `<p class="admin-extracted-fb726b7c">Sin ventas pagadas aún para calcular rentabilidad.</p>`}
       `;
     }
   } catch (err) {

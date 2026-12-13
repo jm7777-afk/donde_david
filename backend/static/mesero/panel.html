@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/static/css/pages/mesero-panel.css?v=7.0">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -20,28 +21,28 @@
 
     <!-- Avisos y Solicitudes Prioritarias Primero -->
     <section aria-labelledby="table-requests-title" class="u-margin-bottom-1-75rem u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-14px u-padding-1rem">
-      <h2 id="table-requests-title" class="u-font-size-1-2rem u-color-token-color-yellow u-margin-0p1rem-0-1rem">🔔 Llamados y Cuentas de Mesas</h2>
+      <h2 id="table-requests-title" class="u-font-size-1-2rem u-color-token-color-yellow u-margin-0p1rem-0-1rem"><i data-lucide="bell" aria-hidden="true"></i> Llamados y Cuentas de Mesas</h2>
       <div id="mesero-solicitudes-list" aria-live="polite" class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-280px-1fr u-gap-0p75rem"></div>
     </section>
 
     <!-- Distribución de Mesas en Vivo -->
     <div class="mesero-section-heading">
-      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-hex-ffffff u-margin-0">🍽️ MESAS DEL SALÓN</h2>
+      <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-hex-ffffff u-margin-0"><i data-lucide="utensils" aria-hidden="true"></i> MESAS DEL SALÓN</h2>
       <div class="u-display-flex u-gap-0-5rem u-flex-wrap-wrap">
-        <button type="button" id="mesero-ready-jump" class="btn-gold u-display-none" onclick="document.getElementById('mesero-pedidos-list')?.scrollIntoView({behavior:'smooth'})">📋 0 listos por servir ↓</button>
-        <button class="btn btn-primary" onclick="loadMeseroData()">🔄 ACTUALIZAR</button>
-        <button type="button" class="btn btn-outline" onclick="Auth.logout()">🚪 Salir</button>
+        <button type="button" id="mesero-ready-jump" class="btn-gold u-display-none" data-mesero-action="scrollReadyOrders"><i data-lucide="clipboard-list" aria-hidden="true"></i> 0 listos por servir <span aria-hidden="true">↓</span></button>
+        <button class="btn btn-primary" data-mesero-action="loadMeseroData"><i data-lucide="refresh-cw" aria-hidden="true"></i> ACTUALIZAR</button>
+        <button type="button" class="btn btn-outline" data-mesero-action="logout"><i data-lucide="log-out" aria-hidden="true"></i> Salir</button>
       </div>
     </div>
 
     <div id="mesero-salon-summary" class="mesero-salon-summary" aria-live="polite"></div>
 
     <div class="mesero-filters-bar" aria-label="Filtros de mesas">
-      <button type="button" class="mesero-filter-chip is-active" data-mesero-zone="todas" onclick="setMeseroZoneFilter('todas')">🌐 Todas las zonas</button>
-      <button type="button" class="mesero-filter-chip" data-mesero-zone="Salón" onclick="setMeseroZoneFilter('Salón')">🪑 Salón</button>
-      <button type="button" class="mesero-filter-chip" data-mesero-zone="Terraza" onclick="setMeseroZoneFilter('Terraza')">🌿 Terraza</button>
-      <button type="button" class="mesero-filter-chip" data-mesero-zone="Barra" onclick="setMeseroZoneFilter('Barra')">🍹 Barra</button>
-      <select id="mesero-status-filter" class="form-control u-width-auto" onchange="renderMesas()" aria-label="Filtrar estado de mesa">
+      <button type="button" class="mesero-filter-chip is-active" data-mesero-zone="todas" data-mesero-action="setMeseroZoneFilter" data-mesero-args='["todas"]'><i data-lucide="globe-2" aria-hidden="true"></i> Todas las zonas</button>
+      <button type="button" class="mesero-filter-chip" data-mesero-zone="Salón" data-mesero-action="setMeseroZoneFilter" data-mesero-args='["Salón"]'><i data-lucide="map-pin" aria-hidden="true"></i> Salón</button>
+      <button type="button" class="mesero-filter-chip" data-mesero-zone="Terraza" data-mesero-action="setMeseroZoneFilter" data-mesero-args='["Terraza"]'><i data-lucide="sun" aria-hidden="true"></i> Terraza</button>
+      <button type="button" class="mesero-filter-chip" data-mesero-zone="Barra" data-mesero-action="setMeseroZoneFilter" data-mesero-args='["Barra"]'><i data-lucide="cup-soda" aria-hidden="true"></i> Barra</button>
+      <select id="mesero-status-filter" class="form-control u-width-auto" data-mesero-change="renderMesas" aria-label="Filtrar estado de mesa">
         <option value="todos">Todos los estados</option>
         <option value="OCUPADA">Ocupadas</option>
         <option value="PENDIENTE_LIMPIEZA">Por limpiar</option>
@@ -52,7 +53,7 @@
     <div class="mesas-grid-mesero" id="mesero-mesas-grid"></div>
 
     <!-- Pedidos Activos de Meseros -->
-    <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-hex-ffffff u-margin-bottom-1-25rem">📋 PEDIDOS ACTIVOS PARA SERVIR EN MESA</h2>
+    <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-hex-ffffff u-margin-bottom-1-25rem"><i data-lucide="clipboard-list" aria-hidden="true"></i> PEDIDOS ACTIVOS PARA SERVIR EN MESA</h2>
     <div id="mesero-pedidos-list" class="u-display-grid u-grid-template-columns-repeat-auto-fill-minmax-340px-1fr u-gap-1-25rem"></div>
 
   </div>
@@ -60,26 +61,26 @@
   <!-- MODAL GUÍA DE MESEROS -->
   <div class="product-modal-backdrop" id="mesero-guide-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-75rem">
-      <button class="modal-close-btn" onclick="closeModal('mesero-guide-modal')">&times;</button>
-      <span class="u-font-size-2-5rem u-text-align-center u-display-block">🍽️</span>
+      <button class="modal-close-btn" aria-label="Cerrar guía" data-mesero-action="closeModal" data-mesero-args='["mesero-guide-modal"]'>&times;</button>
+      <span class="u-font-size-2-5rem u-text-align-center u-display-block"><i data-lucide="utensils" aria-hidden="true"></i></span>
       <h3 class="u-font-size-1-3rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-text-align-center u-margin-top-0-3rem">GUÍA DE USO PANEL DE MESEROS</h3>
       
       <div class="u-font-size-0-85rem u-line-height-1-6 u-color-hex-ffffff u-margin-top-1rem">
         <p><strong>1. Estado del Salón:</strong> Visualiza en tiempo real qué mesas están LIBRES (verde), OCUPADAS (rojo) o RESERVADAS (azul).</p>
-        <p><strong>2. Reasignación de Mesa:</strong> Si un cliente se cambia de lugar en el salón, presiona el botón 🔄 <em>CAMBIAR MESA</em> en su pedido para transferir su comanda a la nueva mesa libre sin perder el consumo acumulado.</p>
+        <p><strong>2. Reasignación de Mesa:</strong> Si un cliente se cambia de lugar en el salón, presiona el botón <i data-lucide="refresh-cw" aria-hidden="true"></i> <em>CAMBIAR MESA</em> en su pedido para transferir su comanda a la nueva mesa libre sin perder el consumo acumulado.</p>
         <p><strong>3. Servir en Mesa:</strong> Cuando la cocina marque los platos como listos, recibirás la notificación para llevar el pedido al comensal.</p>
         <p><strong>4. Limpieza:</strong> La mesa solo queda disponible después de atender todos sus pedidos, iniciar la limpieza y marcarla como limpia.</p>
       </div>
 
-      <button class="btn btn-cta u-width-100 u-margin-top-1-25rem" onclick="closeModal('mesero-guide-modal')">✅ ENTENDIDO</button>
+      <button class="btn btn-cta u-width-100 u-margin-top-1-25rem" data-mesero-action="closeModal" data-mesero-args='["mesero-guide-modal"]'><i data-lucide="check" aria-hidden="true"></i> ENTENDIDO</button>
     </div>
   </div>
 
   <!-- Modal Cambiar de Mesa -->
   <div class="product-modal-backdrop" id="cambiar-mesa-modal">
     <div class="product-modal-card u-max-width-400px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('cambiar-mesa-modal')">&times;</button>
-      <h3 class="u-font-size-1-3rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0">🔄 REASIGNAR MESA DE PEDIDO</h3>
+      <button class="modal-close-btn" aria-label="Cerrar cambio de mesa" data-mesero-action="closeModal" data-mesero-args='["cambiar-mesa-modal"]'>&times;</button>
+      <h3 class="u-font-size-1-3rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0"><i data-lucide="refresh-cw" aria-hidden="true"></i> REASIGNAR MESA DE PEDIDO</h3>
       <p id="swap-order-label" class="u-font-size-0-85rem u-color-token-color-text-secondary">Pedido #0 en Mesa actual</p>
       
       <div class="form-group">
@@ -87,22 +88,22 @@
         <select id="swap-nueva-mesa-select" class="form-control"></select>
       </div>
 
-      <button class="btn btn-cta u-width-100 u-margin-top-1rem" onclick="submitCambiarMesa()">🔄 CONFIRMAR CAMBIO DE MESA</button>
+      <button class="btn btn-cta u-width-100 u-margin-top-1rem" data-mesero-action="submitCambiarMesa"><i data-lucide="refresh-cw" aria-hidden="true"></i> CONFIRMAR CAMBIO DE MESA</button>
     </div>
   </div>
 
   <!-- Modal Tomar Pedido Directo en Mesa -->
   <div class="product-modal-backdrop" id="waiter-order-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('waiter-order-modal')">&times;</button>
-      <h3 class="u-font-size-1-3rem u-font-weight-900 u-color-token-color-yellow u-margin-top-0">📝 TOMAR PEDIDO · MESA #<span id="waiter-order-mesa-num">0</span></h3>
-      <input type="search" id="waiter-product-search" class="form-control" placeholder="Buscar producto del menú..." oninput="renderWaiterProductsPicker()">
+      <button class="modal-close-btn" aria-label="Cerrar nuevo pedido" data-mesero-action="closeModal" data-mesero-args='["waiter-order-modal"]'>&times;</button>
+      <h3 class="u-font-size-1-3rem u-font-weight-900 u-color-token-color-yellow u-margin-top-0"><i data-lucide="notebook-pen" aria-hidden="true"></i> TOMAR PEDIDO · MESA #<span id="waiter-order-mesa-num">0</span></h3>
+      <input type="search" id="waiter-product-search" class="form-control" placeholder="Buscar producto del menú..." data-mesero-input="renderWaiterProductsPicker">
       <div id="waiter-products-picker" class="waiter-products-list"></div>
       <div class="form-group">
         <label for="waiter-order-notes">Observación / Nota para cocina</label>
         <input type="text" id="waiter-order-notes" class="form-control" placeholder="Ej. Sin cebolla, servir rápido">
       </div>
-      <button type="button" class="btn btn-cta u-width-100" onclick="submitWaiterTableOrder()">🔥 ENVIAR COMANDA A COCINA</button>
+      <button type="button" class="btn btn-cta u-width-100" data-mesero-action="submitWaiterTableOrder"><i data-lucide="flame" aria-hidden="true"></i> ENVIAR COMANDA A COCINA</button>
     </div>
   </div>
 

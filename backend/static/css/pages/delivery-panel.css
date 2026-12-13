@@ -4,6 +4,14 @@
 .delivery-summary-card { background: var(--toon-card); border: 1px solid var(--toon-border); border-radius: 14px; padding: .8rem; }
 .delivery-card { background: var(--toon-card); border: 1px solid var(--toon-border); border-left: 4px solid var(--cyan-accent); border-radius: 16px; padding: clamp(.9rem, 3vw, 1.25rem); margin: 1rem 0; box-shadow: 0 8px 26px rgba(0,0,0,.15); }
 .delivery-card h2 { font-size: 1.15rem; }
+.delivery-card-header { display: flex; justify-content: space-between; gap: .75rem; align-items: center; }
+.delivery-card-header h2 { margin: 0; }
+.delivery-item-extras { display: block; color: var(--text-muted); }
+.delivery-stage-copy { display: block; margin-bottom: .35rem; color: var(--cyan-accent); font-weight: 800; }
+.delivery-route-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.delivery-route-actions .btn { min-height: 44px; }
+.delivery-address-missing { color: var(--neon-red); }
+.delivery-otp-field { flex-basis: 100%; }
 .delivery-card p { overflow-wrap: anywhere; }
 .delivery-state { display: inline-flex; align-items: center; padding: .35rem .65rem; border-radius: 20px; background: rgba(0,245,212,.12); color: var(--cyan-accent); font-size: .78rem; font-weight: 900; }
 .delivery-progress { display: flex; gap: .25rem; margin: .75rem 0; }
@@ -14,8 +22,134 @@
 .delivery-empty { padding: 2rem 1rem; text-align: center; color: var(--text-muted); }
 .delivery-completed-group { margin-top: 1.25rem; border: 1px solid var(--toon-border); border-radius: 14px; padding: 0.75rem 1rem; background: rgba(255, 255, 255, 0.02); }
 .delivery-completed-group summary { cursor: pointer; font-weight: 800; color: var(--text-muted); }
+.delivery-completed-group summary .lucide { width: 18px; height: 18px; vertical-align: middle; }
 @media (max-width: 520px) {
   .delivery-summary { grid-template-columns: 1fr; gap: .5rem; }
   .delivery-actions > * { width: 100%; }
+  .delivery-route-actions > * { width: 100%; }
   .delivery-actions input { box-sizing: border-box; }
+}
+
+/* Courier operations surface */
+body.toon-theme {
+  background: #0A0F1D;
+}
+
+.delivery-shell {
+  max-width: 1180px;
+  padding: clamp(12px, 3vw, 24px);
+}
+
+.delivery-hero {
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(255, 122, 0, 0.10), transparent 24%),
+    #111827;
+  box-shadow: none;
+}
+
+.delivery-hero h1 {
+  letter-spacing: -0.035em;
+}
+
+.delivery-summary {
+  gap: 8px;
+}
+
+.delivery-summary-card {
+  min-height: 84px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 10px;
+  background: #0D1525;
+  box-shadow: none;
+}
+
+.delivery-summary-card div {
+  margin-top: 8px;
+  color: #F8FAFC;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.delivery-card {
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-left: 4px solid #38BDF8;
+  border-radius: 12px;
+  background: #111827;
+  box-shadow: none;
+  transition: border-color var(--duration-base) ease, transform var(--duration-base) var(--ease-out-expo);
+}
+
+.delivery-card:hover {
+  transform: translateY(-1px);
+  border-top-color: rgba(148, 163, 184, 0.24);
+  border-right-color: rgba(148, 163, 184, 0.24);
+  border-bottom-color: rgba(148, 163, 184, 0.24);
+}
+
+.delivery-card h2 {
+  color: #F8FAFC;
+  letter-spacing: -0.02em;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.delivery-state {
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  background: rgba(56, 189, 248, 0.10);
+  color: #7DD3FC;
+  border-radius: 999px;
+}
+
+.delivery-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #0D1525;
+  overflow: hidden;
+}
+
+.delivery-progress span {
+  height: 6px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.delivery-progress span.active {
+  background: #38BDF8;
+}
+
+.delivery-actions .btn {
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+.delivery-empty {
+  border: 1px dashed rgba(148, 163, 184, 0.18);
+  border-radius: 12px;
+  background: #111827;
+}
+
+.delivery-completed-group {
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: #111827;
+  border-radius: 12px;
+}
+
+@media (max-width: 520px) {
+  .delivery-shell {
+    padding: 10px 12px;
+  }
+
+  .delivery-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .delivery-summary-card {
+    min-height: 76px;
+  }
+
+  .delivery-card {
+    margin: 10px 0;
+  }
 }

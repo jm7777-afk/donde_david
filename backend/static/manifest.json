@@ -3,7 +3,7 @@
   "name": "Donde David - Fresh & Tasty!",
   "icons": [
     {
-      "src": "/static/images/logo-donde-david.jpg",
+      "src": "/static/images/logo-donde.jpg",
       "type": "image/jpeg",
       "sizes": "512x512",
       "purpose": "any maskable"

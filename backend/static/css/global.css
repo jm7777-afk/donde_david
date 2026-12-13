@@ -1,75 +1,139 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  /* Official Brand Color Palette (Donde David) */
-  --color-primary: #0879E8;
-  --color-primary-dark: #0759B0;
-  --color-orange: #FF7A00;
-  --color-orange-dark: #D95F00;
-  --color-red: #F21D1D;
-  --color-yellow: #FFC400;
-  --color-success: #22C55E;
-  --color-navy: #071A3D;
-  --color-dark: #111318;
-  --color-background: #F5F7FA;
+  /* Canonical design tokens */
+  --dd-color-canvas: #0B1220;
+  --dd-color-surface: #111C2D;
+  --dd-color-surface-raised: #1A2940;
+  --dd-color-surface-light: #F5F7FA;
+  --dd-color-text-primary: #F8FAFC;
+  --dd-color-text-secondary: #B6C2D2;
+  --dd-color-text-muted: #A8B4C4;
+  --dd-color-text-on-light: #111827;
+  --dd-color-text-on-light-secondary: #64748B;
+  --dd-color-orange: #FF7A00;
+  --dd-color-orange-hover: #D95F00;
+  --dd-color-yellow: #F5C451;
+  --dd-color-blue: #0759B0;
+  --dd-color-blue-hover: #06468B;
+  --dd-color-cyan: #35D0C0;
+  --dd-color-success: #22C55E;
+  --dd-color-danger: #FF6B6B;
+  --dd-color-danger-surface: #B91C1C;
+  --dd-color-border: rgba(148, 163, 184, 0.2);
+  --dd-color-focus-dark: #35D0C0;
+  --dd-color-focus-light: #0759B0;
+
+  --dd-space-0: 0;
+  --dd-space-1: 4px;
+  --dd-space-2: 8px;
+  --dd-space-3: 12px;
+  --dd-space-4: 16px;
+  --dd-space-5: 20px;
+  --dd-space-6: 24px;
+  --dd-space-8: 32px;
+  --dd-space-10: 40px;
+  --dd-space-12: 48px;
+  --dd-space-16: 64px;
+
+  --dd-radius-xs: 6px;
+  --dd-radius-sm: 8px;
+  --dd-radius-md: 12px;
+  --dd-radius-lg: 16px;
+  --dd-radius-xl: 24px;
+  --dd-radius-full: 9999px;
+
+  --dd-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --dd-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --dd-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.42);
+  --dd-shadow-orange: 0 6px 20px rgba(255, 122, 0, 0.24);
+  --dd-shadow-blue: 0 6px 20px rgba(8, 121, 232, 0.24);
+
+  --dd-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --dd-font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --dd-font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  --dd-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dd-duration-fast: 150ms;
+  --dd-duration-base: 200ms;
+  --dd-duration-slow: 250ms;
+
+  /* Compatibility aliases: migrate consumers gradually to --dd-* tokens. */
+  --space-0: var(--dd-space-0);
+  --space-1: var(--dd-space-1);
+  --space-2: var(--dd-space-2);
+  --space-3: var(--dd-space-3);
+  --space-4: var(--dd-space-4);
+  --space-5: var(--dd-space-5);
+  --space-6: var(--dd-space-6);
+  --space-8: var(--dd-space-8);
+  --space-10: var(--dd-space-10);
+  --space-12: var(--dd-space-12);
+  --space-16: var(--dd-space-16);
+  --radius-xs: var(--dd-radius-xs);
+  --radius-sm: var(--dd-radius-sm);
+  --radius-md: var(--dd-radius-md);
+  --radius-lg: var(--dd-radius-lg);
+  --radius-xl: var(--dd-radius-xl);
+  --radius-full: var(--dd-radius-full);
+  --ease-out-expo: var(--dd-ease-out);
+  --duration-fast: var(--dd-duration-fast);
+  --duration-base: var(--dd-duration-base);
+  --duration-slow: var(--dd-duration-slow);
+
+  /* Legacy brand/color aliases */
+  --brand-navy: #071A3D;
+  --brand-navy-dark: #0B2557;
+  --brand-blue: var(--dd-color-blue);
+  --brand-blue-light: #EAF4FF;
+  --brand-orange: var(--dd-color-orange);
+  --brand-orange-dark: var(--dd-color-orange-hover);
+  --brand-yellow: var(--dd-color-yellow);
+  --color-primary: var(--dd-color-blue);
+  --color-primary-dark: var(--dd-color-blue-hover);
+  --color-orange: var(--dd-color-orange);
+  --color-orange-dark: var(--dd-color-orange-hover);
+  --color-red: var(--dd-color-danger);
+  --color-yellow: var(--dd-color-yellow);
+  --color-success: var(--dd-color-success);
+  --color-navy: var(--brand-navy);
+  --color-dark: var(--dd-color-surface);
+  --color-background: var(--dd-color-surface-light);
   --color-surface: #FFFFFF;
-  --color-text: #111827;
-  --color-text-secondary: #64748B;
+  --color-text: var(--dd-color-text-on-light);
+  --color-text-secondary: var(--dd-color-text-on-light-secondary);
   --color-border: #E2E8F0;
 
-  /* Legacy & Glow Aliases */
+  /* Legacy semantic aliases */
   --primary: var(--color-primary);
   --primary-glow: rgba(8, 121, 232, 0.35);
   --accent: var(--color-orange);
-  --accent-glow: rgba(255, 122, 0, 0.35);
+  --accent-glow: rgba(255, 122, 0, 0.24);
   --success: var(--color-success);
-  --success-glow: rgba(34, 197, 94, 0.35);
+  --success-glow: rgba(34, 197, 94, 0.24);
   --warning: var(--color-yellow);
   --danger: var(--color-red);
-  --danger-glow: rgba(242, 29, 29, 0.35);
+  --danger-glow: rgba(255, 107, 107, 0.24);
 
   --bg-dark: var(--color-navy);
-  --bg-card: var(--color-dark);
-  --bg-card-hover: #1A2234;
+  --bg-card: var(--dd-color-surface);
+  --bg-card-hover: var(--dd-color-surface-raised);
   --border-color: var(--color-border);
   --border-glow: rgba(255, 196, 0, 0.4);
-  
-  --text-main: #F8FAFC;
-  --text-muted: var(--color-text-secondary);
-  --text-dim: #94A3B8;
-
-  /* Spacing Scale */
-  --space-1: 0.25rem;  /* 4px */
-  --space-2: 0.5rem;   /* 8px */
-  --space-3: 0.75rem;  /* 12px */
-  --space-4: 1rem;     /* 16px */
-  --space-5: 1.25rem;  /* 20px */
-  --space-6: 1.5rem;   /* 24px */
-  --space-8: 2rem;     /* 32px */
-  --space-10: 2.5rem;  /* 40px */
-
-  /* Border Radius */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-full: 9999px;
-
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
-  --shadow-md: 0 4px 14px rgba(7, 26, 61, 0.1);
-  --shadow-lg: 0 10px 30px rgba(7, 26, 61, 0.15);
-  --shadow-orange: 0 6px 20px rgba(255, 122, 0, 0.35);
-  --shadow-blue: 0 6px 20px rgba(8, 121, 232, 0.35);
-
-  /* Typography Scale */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Outfit', 'Inter', sans-serif;
-
-  /* Micro-interactions & Transitions */
-  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-smooth: 250ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  --text-main: var(--dd-color-text-primary);
+  --text-muted: var(--dd-color-text-muted);
+  --text-dim: var(--dd-color-text-secondary);
+  --font-sans: var(--dd-font-sans);
+  --font-display: var(--dd-font-display);
+  --font-mono: var(--dd-font-mono);
+  --shadow-sm: var(--dd-shadow-sm);
+  --shadow-md: var(--dd-shadow-md);
+  --shadow-lg: var(--dd-shadow-lg);
+  --shadow-orange: var(--dd-shadow-orange);
+  --shadow-blue: var(--dd-shadow-blue);
+  --transition-fast: var(--dd-duration-fast) var(--dd-ease-out);
+  --transition-base: var(--dd-duration-base) var(--dd-ease-out);
+  --transition-smooth: var(--dd-duration-slow) var(--dd-ease-out);
+  --transition-slow: 300ms var(--dd-ease-out);
 }
 
 * {
@@ -83,7 +147,7 @@
 
 /* Accessible Focus Visible Rings */
 :focus-visible {
-  outline: 3px solid var(--color-orange);
+  outline: 3px solid var(--dd-color-focus-light);
   outline-offset: 2px;
 }
 
@@ -195,7 +259,7 @@ body {
 
 .btn-cta, .btn-accent {
   background: var(--color-orange);
-  color: #FFFFFF;
+  color: #111827;
   box-shadow: var(--shadow-orange);
 }
 .btn-cta:hover, .btn-accent:hover {
@@ -206,22 +270,23 @@ body {
 
 .btn-success {
   background: var(--color-success);
-  color: #FFFFFF;
+  color: #0B1220;
   box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
 }
 .btn-success:hover {
   background: #16a34a;
+  color: #0B1220;
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(34, 197, 94, 0.5);
 }
 
 .btn-danger {
-  background: var(--color-red);
+  background: var(--dd-color-danger-surface);
   color: #FFFFFF;
   box-shadow: 0 4px 14px rgba(242, 29, 29, 0.35);
 }
 .btn-danger:hover {
-  background: #dc2626;
+  background: #991B1B;
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(242, 29, 29, 0.5);
 }
@@ -235,6 +300,18 @@ body {
   background: rgba(8, 121, 232, 0.08);
   border-color: var(--color-primary);
   color: var(--color-primary);
+}
+
+body.toon-theme .btn-outline,
+body.pos-body .btn-outline {
+  border-color: var(--dd-color-border);
+  color: var(--dd-color-text-primary);
+}
+
+body.toon-theme .btn-outline:hover,
+body.pos-body .btn-outline:hover {
+  border-color: var(--dd-color-text-secondary);
+  color: var(--dd-color-text-secondary);
 }
 
 /* Multimodal Status Badges (WCAG Compliant: Icon + Text + Color) */
@@ -393,10 +470,48 @@ body {
   gap: 10px;
   width: 100%;
   animation: slideInDown var(--transition-smooth);
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 .toast-success { border-left-color: var(--color-success); }
 .toast-warning { border-left-color: var(--color-yellow); }
 .toast-danger { border-left-color: var(--color-red); }
+.toast-content {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.toast-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+}
+.toast-message {
+  font-weight: 700;
+}
+.toast-close {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 900;
+  opacity: 0.75;
+}
+.toast-close:hover { opacity: 1; }
+.toast-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.toast.is-leaving {
+  opacity: 0;
+  transform: translateY(-10px);
+}
 
 @keyframes slideInDown {
   from { transform: translateY(-40px); opacity: 0; }
@@ -502,6 +617,15 @@ body {
   margin-right: 0.45rem;
   letter-spacing: 0.04em;
 }
+.priority-alert-time {
+  margin-left: 0.4rem;
+  opacity: 0.75;
+}
+.priority-alert-message {
+  margin-top: 0.2rem;
+  font-size: 0.86rem;
+  opacity: 0.95;
+}
 .priority-alert-card.is-critical .priority-alert-badge {
   background: #ef4444;
   color: #ffffff;
@@ -521,6 +645,12 @@ body {
   font-size: 0.76rem;
   font-weight: 800;
   cursor: pointer;
+  min-height: 44px;
+}
+.priority-alert-icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
 }
 .priority-alert-ack-btn:hover {
   background: rgba(255, 255, 255, 0.18);
@@ -709,6 +839,17 @@ body {
   margin: 0;
   font-size: 0.85rem;
   max-width: 40ch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* KDS Toolbar & SLA/Modality Accents */

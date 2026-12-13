@@ -24,6 +24,34 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+document.addEventListener("click", event => {
+  const button = event.target instanceof Element
+    ? event.target.closest("[data-delivery-action]")
+    : null;
+  if (!button) return;
+
+  const action = button.dataset.deliveryAction;
+  if (action === "refresh") {
+    loadCourierOrders();
+  } else if (action === "logout") {
+    Auth.logout();
+  } else if (action === "update-status") {
+    const orderId = Number(button.dataset.orderId);
+    if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+      console.error("No se pudo actualizar el pedido: identificador inválido.");
+      return;
+    }
+    updateCourierStatus(orderId, button.dataset.status);
+  } else if (action === "confirm-delivery") {
+    const orderId = Number(button.dataset.orderId);
+    if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+      console.error("No se pudo confirmar la entrega: identificador inválido.");
+      return;
+    }
+    confirmCourierDelivery(orderId);
+  }
+});
+
 async function loadCourierOrders() {
   const container = document.getElementById("courier-orders");
   container.innerHTML = '<div class="delivery-empty">Cargando tus pedidos…</div>';
@@ -62,7 +90,7 @@ async function loadCourierOrders() {
       }
       const hasCoords = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
       const cleanAddr = String(order.direccion_delivery || "")
-        .replace(/📍|🌐|✅|GPS:?|Lat:?|Lng:?|\(https?:\/\/[^)]+\)/gi, "")
+        .replace(/\u{1F4CD}|\u{1F310}|\u{2705}|GPS:?|Lat:?|Lng:?|\(https?:\/\/[^)]+\)/giu, "")
         .trim();
       const mapsUrl = hasCoords
         ? `https://www.google.com/maps?q=${lat},${lng}`
@@ -85,34 +113,34 @@ async function loadCourierOrders() {
         } catch (error) {
           console.error(`Personalizaciones inválidas para el detalle ${item.id}.`, error);
         }
-        return `<li><strong>${escapeDeliveryText(item.cantidad)} × ${escapeDeliveryText(item.producto?.nombre || "Producto")}</strong>${extras.length ? `<small style="display:block;color:var(--text-muted)">Extras: ${extras.map(escapeDeliveryText).join(", ")}</small>` : ""}</li>`;
+        return `<li><strong>${escapeDeliveryText(item.cantidad)} × ${escapeDeliveryText(item.producto?.nombre || "Producto")}</strong>${extras.length ? `<small class="delivery-item-extras">Extras: ${extras.map(escapeDeliveryText).join(", ")}</small>` : ""}</li>`;
       }).join("");
       return `<article class="delivery-card">
-        <div style="display:flex; justify-content:space-between; gap:.75rem; align-items:center">
-          <h2 style="margin:0">Pedido #${escapeDeliveryText(order.id)}</h2>
+        <div class="delivery-card-header">
+          <h2>Pedido #${escapeDeliveryText(order.id)}</h2>
           <strong class="delivery-state">${escapeDeliveryText(order.estado_delivery || "PENDIENTE")}</strong>
         </div>
         <div class="delivery-progress" role="img" aria-label="Progreso de entrega">
           ${[1, 2, 3].map(stage => `<span class="${currentStage >= stage ? "active" : ""}"></span>`).join("")}
         </div>
-        <small style="display:block;color:var(--cyan-accent);font-weight:800;margin-bottom:.35rem;">${order.estado_delivery === "ENTREGADO" ? "Entregado correctamente" : currentStage === 1 ? "Paso 1/3: Recoge el pedido en el local" : currentStage === 2 ? "Paso 2/3: Inicia la ruta hacia el cliente" : "Paso 3/3: Pide al cliente su código OTP de 6 dígitos"}</small>
-        ${elapsedMinutes !== null ? `<p><strong>⏱️ Tiempo:</strong> ${elapsedMinutes} min desde el pedido</p>` : ""}
+        <small class="delivery-stage-copy">${order.estado_delivery === "ENTREGADO" ? "Entregado correctamente" : currentStage === 1 ? "Paso 1/3: Recoge el pedido en el local" : currentStage === 2 ? "Paso 2/3: Inicia la ruta hacia el cliente" : "Paso 3/3: Pide al cliente su código OTP de 6 dígitos"}</small>
+        ${elapsedMinutes !== null ? `<p><strong><i data-lucide="timer" aria-hidden="true"></i> Tiempo:</strong> ${elapsedMinutes} min desde el pedido</p>` : ""}
         <p><strong>Cliente:</strong> ${escapeDeliveryText(order.nombre_cliente_delivery || "Cliente")}</p>
         <p><strong>Teléfono:</strong> ${order.telefono_delivery ? `<a href="tel:${escapeDeliveryText(order.telefono_delivery)}">${escapeDeliveryText(order.telefono_delivery)}</a>` : "No indicado"}</p>
         <p><strong>Dirección:</strong> ${escapeDeliveryText(order.direccion_delivery || "Sin dirección")}</p>
         ${(hasCoords || cleanAddr) ? `
-          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin:0.5rem 0;">
-            <a class="btn btn-outline" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">📍 Ver punto en Google Maps</a>
-            <a class="btn btn-cta" href="${dirUrl}" target="_blank" rel="noopener noreferrer">🧭 Iniciar navegación GPS</a>
+          <div class="delivery-route-actions">
+            <a class="btn btn-outline" href="${mapsUrl}" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" aria-hidden="true"></i> Ver punto en Google Maps</a>
+            <a class="btn btn-cta" href="${dirUrl}" target="_blank" rel="noopener noreferrer"><i data-lucide="navigation" aria-hidden="true"></i> Iniciar navegación GPS</a>
           </div>
-        ` : '<p role="status" style="color:var(--neon-red)">Falta la dirección de entrega.</p>'}
+        ` : '<p role="status" class="delivery-address-missing">Falta la dirección de entrega.</p>'}
         <ul>${details}</ul>
         <div class="delivery-actions">
-          ${canPickup ? `<button class="btn btn-cta" onclick="updateCourierStatus(${order.id}, 'RECOGIDO')">Confirmar recogida</button>` : ""}
-          ${canStartRoute ? `<button class="btn btn-cta" onclick="updateCourierStatus(${order.id}, 'EN_CAMINO')">Iniciar entrega</button>` : ""}
-          ${canDeliver ? `<label style="flex-basis:100%">Código de entrega del cliente
-            <input id="delivery-otp-${order.id}" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 dígitos">
-          </label><button class="btn btn-cta" onclick="confirmCourierDelivery(${order.id})">Confirmar entrega</button>` : ""}
+          ${canPickup ? `<button type="button" class="btn btn-cta" data-delivery-action="update-status" data-order-id="${escapeDeliveryText(order.id)}" data-status="RECOGIDO"><i data-lucide="package-check" aria-hidden="true"></i> Confirmar recogida</button>` : ""}
+          ${canStartRoute ? `<button type="button" class="btn btn-cta" data-delivery-action="update-status" data-order-id="${escapeDeliveryText(order.id)}" data-status="EN_CAMINO"><i data-lucide="navigation" aria-hidden="true"></i> Iniciar entrega</button>` : ""}
+          ${canDeliver ? `<label class="delivery-otp-field">Código de entrega del cliente
+            <input id="delivery-otp-${escapeDeliveryText(order.id)}" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 dígitos">
+          </label><button type="button" class="btn btn-cta" data-delivery-action="confirm-delivery" data-order-id="${escapeDeliveryText(order.id)}"><i data-lucide="circle-check" aria-hidden="true"></i> Confirmar entrega</button>` : ""}
         </div>
       </article>`;
     };
@@ -120,7 +148,8 @@ async function loadCourierOrders() {
     const completedOrders = orders.filter(order => order.estado_delivery === "ENTREGADO");
     container.innerHTML =
       (activeOrders.length ? activeOrders.map(renderOrderCard).join("") : '<div class="delivery-empty">No tienes entregas pendientes por ahora.</div>') +
-      (completedOrders.length ? `<details class="delivery-completed-group"><summary>✅ Entregas completadas (${completedOrders.length})</summary>${completedOrders.map(renderOrderCard).join("")}</details>` : "");
+      (completedOrders.length ? `<details class="delivery-completed-group"><summary><i data-lucide="circle-check" aria-hidden="true"></i> Entregas completadas (${completedOrders.length})</summary>${completedOrders.map(renderOrderCard).join("")}</details>` : "");
+    if (typeof window.renderAppIcons === "function") window.renderAppIcons(container);
   } catch (error) {
     container.innerHTML = `<div class="delivery-empty" role="alert">${escapeDeliveryText(error.message)}</div>`;
   }
@@ -165,7 +194,7 @@ function startCourierLocationSharing(orderId) {
         const error = await response.json();
         throw new Error(error.detail || "No se pudo actualizar la ubicación.");
       }
-      if (status) status.textContent = "🟢 Compartiendo tu ubicación con el cliente cada pocos segundos.";
+      if (status) status.textContent = "Compartiendo tu ubicación con el cliente cada pocos segundos.";
     } catch (error) {
       console.error("No se pudo compartir la ubicación del repartidor:", error);
       if (!courierLocationWarningShown) {

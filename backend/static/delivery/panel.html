@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071A3D">
-  <title>Delivery | Donde David</title>
+  <title>Delivery</title>
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
@@ -16,11 +17,11 @@
   <header id="app-header"></header>
   <main class="delivery-shell">
     <section class="delivery-hero">
-      <h1 class="u-margin-0p2rem-0">🛵 Panel del repartidor</h1>
+      <h1 class="u-margin-0p2rem-0"><i data-lucide="bike" aria-hidden="true"></i> Panel del repartidor</h1>
       <p class="u-color-token-text-muted u-margin-0p5rem-0">Tus entregas asignadas, rutas y confirmación de entrega en un solo lugar.</p>
       <div class="u-display-flex u-gap-0-5rem u-flex-wrap-wrap">
-        <button class="btn btn-outline" type="button" onclick="loadCourierOrders()">↻ Actualizar pedidos</button>
-        <button class="btn btn-outline" type="button" onclick="Auth.logout()">🚪 Salir</button>
+        <button class="btn btn-outline" type="button" data-delivery-action="refresh"><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar pedidos</button>
+        <button class="btn btn-outline" type="button" data-delivery-action="logout"><i data-lucide="log-out" aria-hidden="true"></i> Salir</button>
       </div>
       <p id="courier-location-status" role="status" class="u-color-token-text-muted u-margin-0p65rem-0-0">La ubicación en vivo se activa al iniciar una entrega.</p>
       <div class="delivery-summary" aria-label="Resumen de entregas">

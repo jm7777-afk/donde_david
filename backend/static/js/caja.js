@@ -25,7 +25,7 @@ let frequentPosProducts = [];
 let posCategories = [];
 let posCart = [];
 let posPromos = [];
-let posTipPct = 0;
+let posTipAmount = 0;
 let selectedSplitOrderId = null;
 let lastPrintedInvoiceMeta = null;
 let tasaCambioBs = null;
@@ -44,7 +44,186 @@ let selectedCategoryFilter = null;
 let currentCustomizingProduct = null;
 let currentCustomizingQty = 1;
 
+const CAJA_LUCIDE_ICONS = new Set([
+  "banknote", "bike", "cake-slice", "check", "circle-alert", "circle-check",
+  "clock-3", "credit-card", "file-text", "flame", "gift", "hash", "landmark",
+  "map", "map-pin", "menu", "monitor", "notebook-pen", "package", "package-check",
+  "printer", "receipt", "refresh-cw", "scale", "scan-line", "search",
+  "settings-2", "shield-check", "shopping-bag", "shopping-cart", "smartphone",
+  "sparkles", "trophy", "truck", "user-round", "utensils", "wallet", "zap",
+  "trash-2", "plus", "minus", "clipboard-check"
+]);
+
+const CAJA_ACTIONS = Object.freeze({
+  switchPosMainView,
+  filterCategoryPos,
+  setPosOrderType,
+  setPosTipAmount,
+  setPosPaymentMethod,
+  setPosExactCash,
+  setPosQuickCash,
+  clearPosCart,
+  submitPosOrderFast,
+  jumpToPosTicket,
+  closeModal,
+  adjustPosCustQty,
+  confirmAddPosCustomizedItem,
+  submitPayment,
+  toggleSplitModeFields,
+  submitSplitBill,
+  printCurrentFacturaThermal,
+  submitAbrirTurno,
+  confirmarCerrarTurno,
+  submitCashExpense,
+  confirmPickupOrder,
+  confirmMobilePayment,
+  selectCustomerPosById,
+  assignDeliveryOrder,
+  toggleDessertDispatched,
+  addPosPromoBundle,
+  openEditTicketItemModal,
+  updatePosItemQty,
+  removePosItem,
+  openAdminScreensModal,
+  openCashExpenseModal,
+  printCorteX,
+  submitCerrarTurno,
+  openModal,
+  openSplitBillModal,
+  openPayModal,
+  viewReceipt,
+  logout: () => Auth.logout()
+});
+
+function cajaIcon(name, className = "") {
+  if (!CAJA_LUCIDE_ICONS.has(name)) {
+    throw new Error(`Icono Lucide no permitido en Caja: ${name}`);
+  }
+  return `<i data-lucide="${name}" class="caja-icon ${className}" aria-hidden="true"></i>`;
+}
+
+function cajaIconElement(name) {
+  if (!CAJA_LUCIDE_ICONS.has(name)) {
+    throw new Error(`Icono Lucide no permitido en Caja: ${name}`);
+  }
+  const icon = document.createElement("i");
+  icon.dataset.lucide = name;
+  icon.className = "caja-icon";
+  icon.setAttribute("aria-hidden", "true");
+  return icon;
+}
+
+function renderCajaShellIcons() {
+  const roleBadge = document.querySelector("#app-header .universal-role-badge.caja");
+  if (roleBadge && !roleBadge.querySelector("[data-lucide]")) {
+    roleBadge.replaceChildren(cajaIconElement("banknote"), document.createTextNode(" CAJA"));
+  }
+
+  const rateBadge = document.querySelector("#app-header .bcv-rate-badge");
+  if (rateBadge && !rateBadge.querySelector("[data-lucide]")) {
+    const rateText = Array.from(rateBadge.childNodes).find(node =>
+      node.nodeType === Node.TEXT_NODE && /\p{Extended_Pictographic}/u.test(node.textContent)
+    );
+    if (rateText) {
+      rateText.textContent = rateText.textContent.replace(/\p{Extended_Pictographic}/gu, "").trim();
+      rateBadge.insertBefore(cajaIconElement("banknote"), rateBadge.firstChild);
+    }
+  }
+
+  const menuButton = document.querySelector('#app-header button[aria-label="Abrir menú"]');
+  const menuGlyph = menuButton && menuButton.querySelector(":scope > span");
+  if (menuGlyph && !menuGlyph.querySelector("[data-lucide]")) {
+    menuGlyph.replaceChildren(cajaIconElement("menu"));
+  }
+}
+
+let cajaIconRenderPending = false;
+
+function scheduleCajaIconRender() {
+  if (cajaIconRenderPending) return;
+  cajaIconRenderPending = true;
+  requestAnimationFrame(() => {
+    cajaIconRenderPending = false;
+    if (!window.lucide || typeof window.lucide.createIcons !== "function") {
+      console.error("No se pudo cargar Lucide; los iconos de Caja no se renderizaron.");
+      return;
+    }
+    window.lucide.createIcons();
+  });
+}
+
+document.addEventListener("click", event => {
+  const trigger = event.target instanceof Element ? event.target.closest("[data-caja-action]") : null;
+  if (!trigger) return;
+  const action = CAJA_ACTIONS[trigger.dataset.cajaAction];
+  if (typeof action !== "function") {
+    console.error(`Acción de Caja no permitida: ${trigger.dataset.cajaAction}`);
+    return;
+  }
+  const args = trigger.dataset.cajaArgs ? JSON.parse(trigger.dataset.cajaArgs) : [];
+  action(...args);
+});
+
+document.addEventListener("keydown", event => {
+  const trigger = event.target instanceof Element
+    ? event.target.closest('[data-caja-action][role="button"], [data-product-id][role="button"]')
+    : null;
+  if (!trigger || event.target !== trigger || (event.key !== "Enter" && event.key !== " ")) return;
+  event.preventDefault();
+  trigger.click();
+});
+
+document.addEventListener("input", event => {
+  const target = event.target instanceof Element ? event.target.closest("[data-caja-input]") : null;
+  if (target) {
+    const handler = window[target.dataset.cajaInput];
+    if (typeof handler !== "function") {
+      console.error(`Acción de entrada de Caja no encontrada: ${target.dataset.cajaInput}`);
+      return;
+    }
+    handler();
+  }
+});
+
+document.addEventListener("change", event => {
+  const target = event.target instanceof Element ? event.target.closest("[data-caja-change]") : null;
+  if (target) {
+    const handler = window[target.dataset.cajaChange];
+    if (typeof handler !== "function") {
+      console.error(`Acción de cambio de Caja no encontrada: ${target.dataset.cajaChange}`);
+      return;
+    }
+    handler();
+  }
+});
+
+document.addEventListener("error", event => {
+  const image = event.target instanceof HTMLImageElement ? event.target : null;
+  if (!image || !image.dataset.fallbackSrc) return;
+  const fallbackSrc = image.dataset.fallbackSrc;
+  image.removeAttribute("data-fallback-src");
+  image.src = fallbackSrc;
+}, true);
+
 document.addEventListener("DOMContentLoaded", () => {
+  const cajaIconObserver = new MutationObserver(records => {
+    const addedIcons = records.some(record => Array.from(record.addedNodes).some(node =>
+      node.nodeType === Node.ELEMENT_NODE
+        && (node.matches("i[data-lucide]") || node.querySelector("i[data-lucide]"))
+    ));
+    const headerChanged = records.some(record => {
+      const target = record.target.nodeType === Node.ELEMENT_NODE
+        ? record.target
+        : record.target.parentElement;
+      return Boolean(target && target.closest("#app-header"));
+    });
+    if (headerChanged) renderCajaShellIcons();
+    if (addedIcons) scheduleCajaIconRender();
+  });
+  cajaIconObserver.observe(document.body, { childList: true, subtree: true });
+  renderCajaShellIcons();
+  scheduleCajaIconRender();
+
   if (!Auth.requireRole("caja")) return;
 
   loadPosConfig().catch(error => {
@@ -135,7 +314,7 @@ async function loadPosConfig() {
   if (posTaxLabel) posTaxLabel.textContent = ivaActivo ? `IVA (${posTaxRate}%):` : "IVA (0% · Exento):";
   const ivaBadge = document.getElementById("pos-iva-status-badge");
   if (ivaBadge) {
-    ivaBadge.textContent = ivaActivo ? `🧾 IVA: ${posTaxRate}% Activo (Admin)` : "🧾 IVA: Exento 0% (Admin)";
+    ivaBadge.innerHTML = `${cajaIcon("receipt")} IVA: ${ivaActivo ? `${posTaxRate}% Activo (Admin)` : "Exento 0% (Admin)"}`;
   }
   posDeliveryFee = Number.isFinite(Number(cfg.costo_delivery)) ? Number(cfg.costo_delivery) : 5;
   posPackageFee = Number.isFinite(Number(cfg.costo_empaque)) ? Number(cfg.costo_empaque) : 3;
@@ -184,14 +363,14 @@ async function loadCashMovements() {
       throw new Error(movements.detail || "No se pudieron cargar los egresos.");
     }
     container.innerHTML = `<h4>Egresos de este turno</h4>${movements.length
-      ? movements.map(item => `<div style="display:flex;justify-content:space-between;gap:.5rem;padding:.4rem 0;border-top:1px solid var(--toon-border)">
-          <span>${escapeCajaHtml(item.concepto)} · ${escapeCajaHtml(item.metodo_pago)}${item.observacion ? `<small style="display:block;color:var(--text-muted)">${escapeCajaHtml(item.observacion)}</small>` : ""}</span>
+      ? movements.map(item => `<div class="caja-movement-row">
+          <span>${escapeCajaHtml(item.concepto)} · ${escapeCajaHtml(item.metodo_pago)}${item.observacion ? `<small class="caja-movement-note">${escapeCajaHtml(item.observacion)}</small>` : ""}</span>
           <strong>-$${Number(item.monto_usd).toFixed(2)}</strong>
         </div>`).join("")
-      : `<p style="color:var(--text-muted)">${response.status === 404 ? "No hay turno activo." : "Sin egresos registrados."}</p>`}`;
+      : `<p class="caja-muted-text">${response.status === 404 ? "No hay turno activo." : "Sin egresos registrados."}</p>`}`;
   } catch (error) {
     console.error("Error al consultar egresos de caja:", error);
-    container.innerHTML = `<p role="alert" style="color:var(--mc-red)">${escapeCajaHtml(error.message)}</p>`;
+    container.innerHTML = `<p role="alert" class="caja-error-text">${escapeCajaHtml(error.message)}</p>`;
   }
 }
 
@@ -227,7 +406,7 @@ function formatPriceDual(usdAmount) {
   const amount = Number(usdAmount) || 0;
   if (!Number.isFinite(tasaCambioBs) || tasaCambioBs <= 0) return `$${amount.toFixed(2)}`;
   const bsAmount = (amount * tasaCambioBs).toFixed(2);
-  return `$${amount.toFixed(2)} <span style="font-size: 0.8rem; color: var(--mc-yellow);">(Bs. ${bsAmount})</span>`;
+  return `$${amount.toFixed(2)} <span class="pos-price-secondary">(Bs. ${bsAmount})</span>`;
 }
 
 function escapeCajaHtml(value) {
@@ -297,17 +476,17 @@ async function loadPickupOrders() {
     const count = document.getElementById("pickup-count");
     if (count) count.textContent = `${orders.length} listo(s)`;
     if (orders.length === 0) {
-      container.innerHTML = `<div style="grid-column:1/-1;padding:2rem;text-align:center;color:var(--text-muted)">No hay pedidos listos para retirar.</div>`;
+      container.innerHTML = `<div class="caja-empty-state">No hay pedidos listos para retirar.</div>`;
       return;
     }
     container.innerHTML = orders.map(order => `
-      <article style="background:var(--toon-card);border:1px solid var(--toon-border);border-radius:16px;padding:1rem">
-        <h3 style="margin-top:0">Pedido #${order.id}</h3>
+      <article class="caja-pickup-card">
+        <h3>Pedido #${Number(order.id)}</h3>
         <p><strong>${escapeCajaHtml(order.nombre_factura || "Cliente")}</strong> · ${escapeCajaHtml(order.numero_mesa)}</p>
         <p>Total: ${formatPriceDual(order.total)}</p>
         <label for="pickup-code-${order.id}">Código de retiro del cliente</label>
         <input id="pickup-code-${order.id}" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="Código de retiro del pedido ${order.id}">
-        <button class="btn btn-cta" style="width:100%;margin-top:.65rem" onclick="confirmPickupOrder(${order.id})">Confirmar entrega</button>
+        <button class="btn btn-cta caja-action-full" data-caja-action="confirmPickupOrder" data-caja-args="[${Number(order.id)}]">Confirmar entrega</button>
       </article>
     `).join("");
   } catch (error) {
@@ -350,7 +529,7 @@ function renderAppPaymentsQueue() {
 
   const appPaymentsBtn = document.getElementById("view-btn-app-payments");
   if (appPaymentsBtn) {
-    appPaymentsBtn.textContent = `📱 PAGOS MÓVILES (${validationOrders.length})`;
+    appPaymentsBtn.innerHTML = `${cajaIcon("smartphone")} PAGOS MÓVILES (${validationOrders.length})`;
   }
 
   if (document.getElementById("app-payments-count")) {
@@ -360,7 +539,7 @@ function renderAppPaymentsQueue() {
   if (!container) return;
 
   if (validationOrders.length === 0) {
-    container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 2rem;">No hay pagos pendientes por confirmar en la caja.</div>`;
+    container.innerHTML = `<div class="caja-empty-state">No hay pagos pendientes por confirmar en la caja.</div>`;
     return;
   }
 
@@ -382,33 +561,33 @@ function renderAppPaymentsQueue() {
     const hasOcrRef = Boolean(ocr.referencia_4_digitos);
     const ocrStatusBadge = ocr.estado_ocr === "ok"
       ? (ocrMatch
-        ? `<span class="pm-ocr-badge-match">✅ Ref OCR coincide</span>`
+        ? `<span class="pm-ocr-badge-match">${cajaIcon("circle-check")} Ref OCR coincide</span>`
         : hasOcrRef
-          ? `<span class="pm-ocr-badge-warn">⚠️ Ref OCR distinta (${escapeCajaHtml(ocr.referencia_4_digitos)})</span>`
-          : `<span class="pm-ocr-badge-warn">🔎 OCR sin ref. clara</span>`)
-      : `<span class="pm-ocr-badge-warn">📝 Revisión visual</span>`;
+          ? `<span class="pm-ocr-badge-warn">${cajaIcon("circle-alert")} Ref OCR distinta (${escapeCajaHtml(ocr.referencia_4_digitos)})</span>`
+          : `<span class="pm-ocr-badge-warn">${cajaIcon("search")} OCR sin ref. clara</span>`)
+      : `<span class="pm-ocr-badge-warn">${cajaIcon("notebook-pen")} Revisión visual</span>`;
 
     return `
-      <div class="card fade-in" style="background: var(--toon-card); border: 2px solid var(--cyan-accent); border-radius: var(--radius-md); padding: 1.25rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-          <span class="badge" style="background: var(--cyan-accent); color: #000; font-weight: 900; font-size: 0.85rem;">
-            📱 PAGO MÓVIL #${o.id}
+      <div class="card fade-in pm-payment-card">
+        <div class="pm-payment-card-header">
+          <span class="badge pm-payment-type">
+            ${cajaIcon("smartphone")} PAGO MÓVIL #${Number(o.id)}
           </span>
-          <strong style="color: var(--gold-accent); font-size: 1.25rem; font-weight: 900;">Bs. ${parseFloat(o.monto_pago || 0).toFixed(2)}</strong>
+          <strong class="pm-payment-amount">Bs. ${Number(o.monto_pago || 0).toFixed(2)}</strong>
         </div>
 
-        <p style="font-size: 0.9rem; color: #fff; margin-bottom: 0.3rem;"><strong>Cliente:</strong> ${escapeCajaHtml(o.nombre_cliente_delivery || o.nombre_factura || o.numero_mesa || 'Cliente')}</p>
-        ${o.direccion_delivery ? `<p style="font-size: 0.85rem; color: var(--cyan-accent); margin-bottom: 0.4rem;">📍 ${escapeCajaHtml(o.direccion_delivery)}</p>` : ''}
+        <p class="pm-payment-customer"><strong>Cliente:</strong> ${escapeCajaHtml(o.nombre_cliente_delivery || o.nombre_factura || o.numero_mesa || 'Cliente')}</p>
+        ${o.direccion_delivery ? `<p class="pm-payment-address">${cajaIcon("map-pin")} ${escapeCajaHtml(o.direccion_delivery)}</p>` : ''}
 
-        <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--toon-border); border-radius: 10px; padding: 0.65rem; margin-bottom: 0.75rem;">
-          <div>🏦 Banco origen: <strong>${escapeCajaHtml(o.banco_origen || "No indicado")}</strong></div>
-          <div>🔢 Últimos 4 dígitos ref: <strong>${escapeCajaHtml(o.referencia_pago || "Sin referencia")}</strong></div>
-          <div>💵 Total base: $${Number(o.total).toFixed(2)} · Tasa aplicada: Bs. ${Number(o.tasa_cambio_pago || 0).toFixed(4)}/USD</div>
+        <div class="pm-payment-reference">
+          <div>${cajaIcon("landmark")} Banco origen: <strong>${escapeCajaHtml(o.banco_origen || "No indicado")}</strong></div>
+          <div>${cajaIcon("hash")} Últimos 4 dígitos ref: <strong>${escapeCajaHtml(o.referencia_pago || "Sin referencia")}</strong></div>
+          <div>${cajaIcon("banknote")} Total base: $${Number(o.total).toFixed(2)} · Tasa aplicada: Bs. ${Number(o.tasa_cambio_pago || 0).toFixed(4)}/USD</div>
         </div>
 
         <div class="pm-ocr-box">
           <div class="pm-ocr-header">
-            <span>🤖 Lectura OCR del comprobante</span>
+            <span>${cajaIcon("scan-line")} Lectura OCR del comprobante</span>
             ${ocrStatusBadge}
           </div>
           ${ocr.banco_detectado ? `<div>Banco detectado: <strong>${escapeCajaHtml(ocr.banco_detectado)}</strong></div>` : ""}
@@ -425,11 +604,11 @@ function renderAppPaymentsQueue() {
               <img src="${safeUrl}" alt="Captura Pago Móvil #${o.id}" class="pm-screenshot-thumb" loading="lazy">
             </a>
           </div>
-        ` : `<p style="font-size: 0.8rem; color: #f87171; margin-bottom: 0.75rem;">⚠️ Sin captura adjunta.</p>`}
+        ` : `<p class="pm-payment-no-capture">${cajaIcon("circle-alert")} Sin captura adjunta.</p>`}
 
-        <div style="display:flex; gap:.5rem">
-          <button class="btn btn-cta" style="flex:1" onclick="confirmMobilePayment(${o.id}, true)">✓ Confirmar pago</button>
-          <button class="btn btn-outline" style="flex:1" onclick="confirmMobilePayment(${o.id}, false)">Rechazar</button>
+        <div class="pm-payment-actions">
+          <button class="btn btn-cta pm-payment-action" data-caja-action="confirmMobilePayment" data-caja-args="[${Number(o.id)},true]"><i data-lucide="check" aria-hidden="true"></i> Confirmar pago</button>
+          <button class="btn btn-outline pm-payment-action" data-caja-action="confirmMobilePayment" data-caja-args="[${Number(o.id)},false]">Rechazar</button>
         </div>
       </div>
     `;
@@ -484,19 +663,19 @@ async function searchCustomerPosLive() {
     lastSearchedCustomersPos = Array.isArray(clients) ? clients : [];
 
     if (lastSearchedCustomersPos.length === 0) {
-      dropdown.innerHTML = `<div style="padding: 0.6rem; font-size: 0.8rem; color: var(--text-muted); text-align: center;">No se encontró ningún cliente con '${escapeCajaHtml(query)}'</div>`;
+      dropdown.innerHTML = `<div class="caja-customer-empty">No se encontró ningún cliente con '${escapeCajaHtml(query)}'</div>`;
       dropdown.style.display = "block";
       return;
     }
 
     dropdown.innerHTML = lastSearchedCustomersPos.map(c => `
-      <div style="padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--toon-border); cursor: pointer; display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.03);" onclick="selectCustomerPosById(${Number(c.id)})">
+      <button type="button" class="caja-customer-option" data-caja-action="selectCustomerPosById" data-caja-args="[${Number(c.id)}]">
         <div>
-          <strong style="color: #fff; font-size: 0.88rem; display: block;">${escapeCajaHtml(c.nombre_completo)}</strong>
-          <small style="color: var(--cyan-accent); font-weight: 800;">🆔 ${escapeCajaHtml(c.codigo_cliente)} • ${escapeCajaHtml(c.email)}</small>
+          <strong class="caja-customer-name">${escapeCajaHtml(c.nombre_completo)}</strong>
+          <small class="caja-customer-meta">${cajaIcon("user-round")} ${escapeCajaHtml(c.codigo_cliente)} • ${escapeCajaHtml(c.email)}</small>
         </div>
-        <span style="font-size: 0.78rem; background: rgba(255,188,13,0.2); color: var(--gold-accent); padding: 0.2rem 0.55rem; border-radius: 12px; font-weight: 900;">${Number(c.puntos_fidelidad || 0)} Pts 🏆</span>
-      </div>
+        <span class="caja-customer-points">${Number(c.puntos_fidelidad || 0)} Pts ${cajaIcon("trophy")}</span>
+      </button>
     `).join('');
     dropdown.style.display = "block";
   } catch(e) {
@@ -536,13 +715,13 @@ function selectCustomerForPos(id, name, code, points, telefono = null) {
   }
   const dropdown = document.getElementById("pos-customer-results-dropdown");
   if (dropdown) dropdown.style.display = "none";
-  showToast(`👤 Cliente Seleccionado: ${name} (${code}) - ${points} Pts`, "success");
+  showToast(`Cliente seleccionado: ${name} (${code}) - ${points} puntos`, "success");
 }
 
 async function renderDeliverysQueue() {
   const container = document.getElementById("deliverys-grid-list");
   if (!container) return;
-  container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:2rem">Cargando entregas…</div>';
+  container.innerHTML = '<div class="caja-empty-state">Cargando entregas…</div>';
   let deliveryOrders;
   try {
     const [ordersResponse, couriersResponse] = await Promise.all([
@@ -553,7 +732,7 @@ async function renderDeliverysQueue() {
     deliveryOrders = await ordersResponse.json();
     deliveryCouriers = await couriersResponse.json();
   } catch (error) {
-    container.innerHTML = `<div role="alert" style="grid-column:1/-1;color:var(--neon-red)">${error.message}</div>`;
+    container.innerHTML = `<div role="alert" class="caja-empty-state caja-error-text">${escapeCajaHtml(error.message)}</div>`;
     return;
   }
   if (document.getElementById("deliverys-count")) {
@@ -561,7 +740,7 @@ async function renderDeliverysQueue() {
   }
 
   if (deliveryOrders.length === 0) {
-    container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; color: var(--color-text-secondary); padding: 2rem;">No hay envíos delivery activos en este turno.</div>`;
+    container.innerHTML = `<div class="caja-empty-state">No hay envíos delivery activos en este turno.</div>`;
     return;
   }
 
@@ -578,30 +757,30 @@ async function renderDeliverysQueue() {
     const address = o.direccion_delivery || "Sin dirección";
 
     return `
-      <div class="card fade-in" style="background: var(--toon-card); border: 1.5px solid var(--cyan-accent); border-radius: var(--radius-md); padding: 1.25rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-          <span class="badge" style="background: var(--cyan-accent); color: #000; font-weight: 900;">🛵 Delivery #${Number(o.id)}</span>
-          <strong style="color: var(--gold-accent); font-size: 1.25rem;">$${parseFloat(o.total).toFixed(2)}</strong>
+      <div class="card fade-in caja-delivery-card">
+      <div class="caja-card-header">
+        <span class="badge caja-delivery-badge">${cajaIcon("bike")} Delivery #${Number(o.id)}</span>
+        <strong class="caja-card-amount">$${Number(o.total).toFixed(2)}</strong>
         </div>
-        <p style="font-size: 0.9rem; color: #fff; margin-bottom: 0.3rem;"><strong>Cliente:</strong> ${escapeCajaHtml(clientName)}</p>
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;"><strong>Teléfono:</strong> ${escapeCajaHtml(phone)}</p>
+      <p class="caja-card-primary"><strong>Cliente:</strong> ${escapeCajaHtml(clientName)}</p>
+      <p class="caja-card-secondary"><strong>Teléfono:</strong> ${escapeCajaHtml(phone)}</p>
         
-        <div style="background: rgba(0,245,212,0.06); border: 1px solid var(--cyan-accent); border-radius: 10px; padding: 0.75rem; margin-bottom: 0.85rem;">
-          <div style="font-size: 0.78rem; color: var(--cyan-accent); font-weight: 800; margin-bottom: 0.2rem;">📍 UBICACIÓN Y GPS RECIBIDOS EN CAJA:</div>
-          <div style="font-size: 0.88rem; color: #fff; word-break: break-all;">${escapeCajaHtml(address)}</div>
+      <div class="caja-delivery-location">
+        <div class="caja-delivery-location-title">${cajaIcon("map-pin")} UBICACIÓN Y GPS RECIBIDOS EN CAJA:</div>
+        <div class="caja-delivery-location-address">${escapeCajaHtml(address)}</div>
         </div>
 
-        <div style="margin-bottom:.7rem"><strong>Estado de entrega:</strong> ${escapeCajaHtml(o.estado_delivery || "PENDIENTE")} · ${paymentLabel}</div>
-        ${assignedCourier ? `<div style="margin-bottom:.7rem"><strong>Repartidor:</strong> ${escapeCajaHtml(assignedCourier.nombre)}</div>` : ""}
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">🗺️ Abrir mapa</a>
+      <div class="caja-delivery-status"><strong>Estado de entrega:</strong> ${escapeCajaHtml(o.estado_delivery || "PENDIENTE")} · ${paymentLabel}</div>
+      ${assignedCourier ? `<div class="caja-delivery-status"><strong>Repartidor:</strong> ${escapeCajaHtml(assignedCourier.nombre)}</div>` : ""}
+      <div class="caja-delivery-actions">
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${cajaIcon("map")} Abrir mapa</a>
           ${o.estado_pago === "PAGADO" && deliveryCouriers.length && ["PENDIENTE", "ASIGNADO"].includes(o.estado_delivery || "PENDIENTE")
-            ? `<select id="courier-${o.id}" class="form-control" style="flex:1;min-width:160px">${courierOptions || '<option value="">Selecciona repartidor</option>'}</select><button class="btn btn-cta" onclick="assignDeliveryOrder(${o.id})">${assignedCourier ? "Guardar asignación" : "Asignar"}</button>`
+          ? `<select id="courier-${Number(o.id)}" class="form-control caja-courier-select">${courierOptions || '<option value="">Selecciona repartidor</option>'}</select><button class="btn btn-cta" data-caja-action="assignDeliveryOrder" data-caja-args="[${Number(o.id)}]">${assignedCourier ? "Guardar asignación" : "Asignar"}</button>`
             : o.estado_pago === "PAGADO"
               ? assignedCourier
                 ? `<span class="badge">Repartidor en ruta: ${escapeCajaHtml(o.estado_delivery)}</span>`
                 : `<a class="btn btn-outline" href="/static/admin/index.html#tab-usuarios">Crear usuario con rol Repartidor</a>`
-              : `<button class="btn btn-outline" onclick="openPayModal(${o.id})">Cobrar antes de asignar</button>`}
+              : `<button class="btn btn-outline" data-caja-action="openPayModal" data-caja-args="[${Number(o.id)}]">Cobrar antes de asignar</button>`}
         </div>
       </div>
     `;
@@ -636,10 +815,10 @@ let dispatchedDessertIds = new Set(JSON.parse(localStorage.getItem("dispatched_d
 function toggleDessertDispatched(itemId) {
   if (dispatchedDessertIds.has(itemId)) {
     dispatchedDessertIds.delete(itemId);
-    showToast("🍰 Postre marcado como PENDIENTE", "info");
+    showToast("Postre marcado como pendiente.", "info");
   } else {
     dispatchedDessertIds.add(itemId);
-    showToast("✅ Postre marcado como DESPACHADO por la Cajera", "success");
+    showToast("Postre marcado como despachado por caja.", "success");
   }
   localStorage.setItem("dispatched_desserts", JSON.stringify(Array.from(dispatchedDessertIds)));
   renderDessertPrepQueue();
@@ -678,10 +857,10 @@ function renderDessertPrepQueue() {
 
   if (dessertItems.length === 0) {
     container.innerHTML = `
-      <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--color-text-secondary); border: 1px dashed var(--color-border); border-radius: var(--radius-md);">
-        <span style="font-size: 3rem;">🍰</span>
-        <h3 style="color: #fff; margin-top: 0.5rem;">No hay postres solicitados actualmente</h3>
-        <p style="font-size: 0.85rem;">Todos los postres de comandas activas han sido controlados por la cajera.</p>
+      <div class="caja-dessert-empty">
+        <span class="caja-empty-icon">${cajaIcon("cake-slice")}</span>
+        <h3>No hay postres solicitados actualmente</h3>
+        <p>Todos los postres de comandas activas han sido controlados por la cajera.</p>
       </div>
     `;
     return;
@@ -693,23 +872,23 @@ function renderDessertPrepQueue() {
     const prodName = item.producto ? item.producto.nombre : 'Postre';
 
     html += `
-      <div class="card fade-in" style="background: var(--toon-card); border: 2px solid ${isDispatched ? 'var(--color-success)' : 'var(--gold-accent)'}; border-radius: var(--radius-md); padding: 1.25rem; opacity: ${isDispatched ? '0.75' : '1'};">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-          <strong style="color: var(--gold-accent); font-size: 1.1rem;">🍰 Comanda #${order.id} - ${order.numero_mesa}</strong>
-          <span class="badge" style="background: ${isDispatched ? 'var(--color-success)' : 'var(--gold-accent)'}; color: #000; font-weight: 900; font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 6px;">
-            ${isDispatched ? '✅ DESPACHADO' : '⏳ POR DESPACHAR'}
+      <div class="card fade-in caja-dessert-card ${isDispatched ? 'is-dispatched' : ''}">
+        <div class="caja-card-header">
+          <strong class="caja-dessert-title">${cajaIcon("cake-slice")} Comanda #${Number(order.id)} - ${escapeCajaHtml(order.numero_mesa)}</strong>
+          <span class="badge ${isDispatched ? 'caja-dessert-status--done' : 'caja-dessert-status--pending'}">
+            ${isDispatched ? `${cajaIcon("circle-check")} DESPACHADO` : `${cajaIcon("clock-3")} POR DESPACHAR`}
           </span>
         </div>
-        <div style="font-size: 1.15rem; font-weight: 900; color: #fff; margin-bottom: 0.5rem;">
-          ${item.cantidad}x ${prodName}
+        <div class="caja-dessert-item">
+          ${Number(item.cantidad)}x ${escapeCajaHtml(prodName)}
         </div>
-        <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.75rem;">
-          <strong>Cliente / Destino:</strong> ${order.nombre_cliente_delivery || order.nombre_factura || 'Comensal'} (${order.tipo})
+        <p class="caja-dessert-destination">
+          <strong>Cliente / Destino:</strong> ${escapeCajaHtml(order.nombre_cliente_delivery || order.nombre_factura || 'Comensal')} (${escapeCajaHtml(order.tipo)})
         </p>
-        ${item.observaciones ? `<div style="font-size: 0.8rem; color: var(--neon-red); font-weight: 700; margin-bottom: 0.75rem;">⚠️ Nota: ${item.observaciones}</div>` : ''}
+        ${item.observaciones ? `<div class="caja-dessert-note">${cajaIcon("circle-alert")} Nota: ${escapeCajaHtml(item.observaciones)}</div>` : ''}
         
-        <button class="btn ${isDispatched ? 'btn-outline' : 'btn-cta'}" style="width: 100%; min-height: 40px; font-size: 0.88rem; font-weight: 900;" onclick="toggleDessertDispatched(${item.id})">
-          ${isDispatched ? '🔄 DESMARCAR Y VOLVER A PENDIENTE' : '🍰 MARCAR POSTRE DESPACHADO EN CAJA'}
+        <button class="btn ${isDispatched ? 'btn-outline' : 'btn-cta'} caja-dessert-action" data-caja-action="toggleDessertDispatched" data-caja-args="[${Number(item.id)}]">
+          ${isDispatched ? `${cajaIcon("refresh-cw")} DESMARCAR Y VOLVER A PENDIENTE` : `${cajaIcon("cake-slice")} MARCAR POSTRE DESPACHADO EN CAJA`}
         </button>
       </div>
     `;
@@ -746,34 +925,34 @@ function renderPosCategorySidebar() {
   if (!container) return;
 
   const catIcons = {
-    "Hamburguesas": "🍔",
-    "Hot Dogs": "🌭",
-    "Papas": "🍟",
-    "Bebidas": "🥤",
-    "Alitas": "🍗",
-    "Postres": "🍦",
-    "Combos": "🎁",
-    "Extras": "🧀"
+    "Hamburguesas": "utensils",
+    "Hot Dogs": "utensils",
+    "Papas": "utensils",
+    "Bebidas": "wallet",
+    "Alitas": "utensils",
+    "Postres": "cake-slice",
+    "Combos": "gift",
+    "Extras": "sparkles"
   };
 
   let html = `
-    <div class="mc-cat-btn ${selectedCategoryFilter === null ? 'active' : ''}" onclick="filterCategoryPos(null)">
-      <span class="icon">🔥</span>
+    <button type="button" class="mc-cat-btn ${selectedCategoryFilter === null ? 'active' : ''}" data-caja-action="filterCategoryPos" data-caja-args="[null]">
+      <span class="icon">${cajaIcon("flame")}</span>
       <span>TODOS</span>
-    </div>
-    <div class="mc-cat-btn ${selectedCategoryFilter === '__COMBOS__' ? 'active' : ''}" onclick="filterCategoryPos('__COMBOS__')">
-      <span class="icon">🎁</span>
+    </button>
+    <button type="button" class="mc-cat-btn ${selectedCategoryFilter === '__COMBOS__' ? 'active' : ''}" data-caja-action="filterCategoryPos" data-caja-args='["__COMBOS__"]'>
+      <span class="icon">${cajaIcon("gift")}</span>
       <span>COMBOS</span>
-    </div>
+    </button>
   `;
 
   posCategories.forEach(c => {
-    const icon = catIcons[c.nombre] || "🍔";
+    const icon = catIcons[c.nombre] || "utensils";
     html += `
-      <div class="mc-cat-btn ${selectedCategoryFilter === c.id ? 'active' : ''}" onclick="filterCategoryPos(${c.id})">
-        <span class="icon">${icon}</span>
-        <span>${c.nombre.toUpperCase()}</span>
-      </div>
+      <button type="button" class="mc-cat-btn ${selectedCategoryFilter === c.id ? 'active' : ''}" data-caja-action="filterCategoryPos" data-caja-args="[${Number(c.id)}]">
+        <span class="icon">${cajaIcon(icon)}</span>
+        <span>${escapeCajaHtml(c.nombre).toUpperCase()}</span>
+      </button>
     `;
   });
 
@@ -840,7 +1019,7 @@ function addPosPromoBundle(promoId) {
     });
   });
   renderPosTicket();
-  showToast(`🎁 Combo "${promo.titulo}" agregado ($${globalTarget.toFixed(2)}).`, "success");
+  showToast(`Combo "${promo.titulo}" agregado ($${globalTarget.toFixed(2)}).`, "success");
 }
 
 async function loadPosProducts() {
@@ -870,15 +1049,15 @@ function renderPosTouchProducts(query = "") {
     const comboCards = (posPromos || []).filter(p => !query || String(p.titulo || "").toLowerCase().includes(query)).map(p => {
       const img = p.banner_url || "/static/img/logo.png";
       return `
-        <div class="mc-product-touch-card" onclick="addPosPromoBundle(${Number(p.id)})" style="cursor:pointer;">
-          <img src="${escapeCajaHtml(img)}" alt="${escapeCajaHtml(p.titulo)}" onerror="this.onerror=null;this.src='/static/img/logo.png';">
-          <div class="mc-product-title">🎁 ${escapeCajaHtml(p.titulo)}</div>
+        <div class="mc-product-touch-card caja-promo-card" role="button" tabindex="0" aria-label="Agregar combo ${escapeCajaHtml(p.titulo)}" data-caja-action="addPosPromoBundle" data-caja-args="[${Number(p.id)}]">
+          <img src="${escapeCajaHtml(img)}" alt="${escapeCajaHtml(p.titulo)}" data-fallback-src="/static/img/logo.png">
+          <div class="mc-product-title">${cajaIcon("gift")} ${escapeCajaHtml(p.titulo)}</div>
           <div class="mc-product-price">${formatPriceDual(Number(p.precio_global))}</div>
-          <small style="color:var(--cyan-accent);font-size:0.72rem;font-weight:700;">${p.productos.length} productos · Precio global</small>
+          <small class="caja-promo-meta">${p.productos.length} productos · Precio global</small>
         </div>
       `;
     }).join("");
-    container.innerHTML = comboCards || `<p style="grid-column:1/-1;color:var(--text-muted)">No hay combos de precio global configurados.</p>`;
+    container.innerHTML = comboCards || `<p class="caja-empty-state">No hay combos de precio global configurados.</p>`;
     return;
   }
 
@@ -896,18 +1075,18 @@ function renderPosTouchProducts(query = "") {
     const img = p.imagen_url || "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500";
     const price = p.precio_promocion || p.precio;
     html += `
-      <div class="mc-product-touch-card" data-product-id="${p.id}" style="position: relative; cursor: pointer;">
-        <img src="${img}" alt="${p.nombre}" onerror="this.onerror=null;this.src='/static/img/logo.png';">
-        <div class="mc-product-title">${p.nombre}</div>
+      <div class="mc-product-touch-card caja-product-card" role="button" tabindex="0" aria-label="Agregar ${escapeCajaHtml(p.nombre)} al ticket" data-product-id="${Number(p.id)}">
+        <img src="${escapeCajaHtml(img)}" alt="${escapeCajaHtml(p.nombre)}" data-fallback-src="/static/img/logo.png">
+        <div class="mc-product-title">${escapeCajaHtml(p.nombre)}</div>
         <div class="mc-product-price">${formatPriceDual(price)}</div>
-        <button type="button" data-customize-product="${p.id}" aria-label="Personalizar ${escapeCajaHtml(p.nombre)}" style="position: absolute; top: 6px; right: 6px; background: var(--gold-accent); color: #000; border: 0; border-radius: 12px; font-size: 0.72rem; padding: 0.2rem 0.5rem; font-weight: 900; z-index: 2; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.5);" title="Personalizar Ingredientes">
-          ⚙️ Personalizar
+        <button type="button" data-customize-product="${Number(p.id)}" aria-label="Personalizar ${escapeCajaHtml(p.nombre)}" class="caja-product-customize" title="Personalizar ingredientes">
+          ${cajaIcon("settings-2")} Personalizar
         </button>
       </div>
     `;
   });
 
-  container.innerHTML = html || `<p style="grid-column:1/-1;color:var(--text-muted)">No hay productos disponibles para vender.</p>`;
+  container.innerHTML = html || `<p class="caja-empty-state">No hay productos disponibles para vender.</p>`;
   container.querySelectorAll(".mc-product-touch-card").forEach(card => {
     const productId = card.dataset.productId;
     card.addEventListener("click", () => addPosItemDirect(productId));
@@ -947,7 +1126,7 @@ async function loadFrequentPosProducts() {
   }
 }
 
-// ⚡ ADICIÓN ULTRA RÁPIDA DE 1-CLIC DIRECTO AL TICKET DE CAJA (SIN MODALES NI ESPERAS)
+// Adición rápida de un producto al ticket de caja.
 function addPosItemDirect(prodId) {
   const p = allProductsPos.find(item => String(item.id) === String(prodId));
   if (!p) {
@@ -974,7 +1153,7 @@ function addPosItemDirect(prodId) {
   }
 
   renderPosCart();
-  showToast(`⚡ +1 ${p.nombre} al ticket`, "success");
+  showToast(`+1 ${p.nombre} agregado al ticket`, "success");
 }
 
 /* ==================== MCDONALD'S CUSTOMIZATION MODAL ==================== */
@@ -1006,7 +1185,7 @@ function parsePosProductList(value) {
 }
 
 function renderPosCustomization(product, selectedOptions, selectedExtras, notes) {
-  document.getElementById("pos-cust-title").textContent = `🛠️ PERSONALIZAR: ${product.nombre}`;
+  document.getElementById("pos-cust-title").textContent = `PERSONALIZAR: ${product.nombre}`;
   document.getElementById("pos-cust-desc").textContent = product.descripcion || "";
   document.getElementById("pos-cust-img").src = product.imagen_url || "";
   document.getElementById("pos-cust-price").innerHTML = formatPriceDual(product.precio_promocion || product.precio || 0);
@@ -1017,11 +1196,11 @@ function renderPosCustomization(product, selectedOptions, selectedExtras, notes)
     .filter(ingredient => typeof ingredient === "string");
   let html = "";
   if (ingredients.length) {
-    html += `<div style="font-weight:800;color:var(--gold-accent);font-size:.85rem;margin-bottom:.4rem">❌ REMOVER INGREDIENTES</div>`;
+    html += `<div class="caja-custom-section-title">${cajaIcon("minus")} REMOVER INGREDIENTES</div>`;
     html += ingredients.map(ingredient => {
       const option = `Sin ${ingredient}`;
       const checked = selectedOptions.includes(option) ? "checked" : "";
-      return `<label style="display:flex;align-items:center;justify-content:space-between;font-size:.8rem;margin-bottom:.4rem;cursor:pointer;color:#fff">
+      return `<label class="caja-custom-option">
         <span>${escapeCajaHtml(option)}</span><input type="checkbox" class="pos-dyn-ing-no" value="${escapeCajaHtml(option)}" ${checked}>
       </label>`;
     }).join("");
@@ -1031,16 +1210,16 @@ function renderPosCustomization(product, selectedOptions, selectedExtras, notes)
     extra && typeof extra.nombre === "string" && Number.isFinite(Number(extra.precio)) && Number(extra.precio) >= 0
   );
   if (extras.length) {
-    html += `<div style="font-weight:800;color:var(--gold-accent);font-size:.85rem;margin:.8rem 0 .4rem">🧀 EXTRAS OPCIONALES</div>`;
+    html += `<div class="caja-custom-section-title caja-custom-section-title--spaced">${cajaIcon("sparkles")} EXTRAS OPCIONALES</div>`;
     html += extras.map(extra => {
       const checked = selectedExtras.includes(extra.nombre) ? "checked" : "";
-      return `<label style="display:flex;align-items:center;justify-content:space-between;font-size:.8rem;margin-bottom:.4rem;cursor:pointer;color:#fff">
+      return `<label class="caja-custom-option">
         <span>${escapeCajaHtml(extra.nombre)} (+${formatPriceDual(Number(extra.precio))})</span>
         <input type="checkbox" class="pos-dyn-extra" value="${escapeCajaHtml(extra.nombre)}" ${checked}>
       </label>`;
     }).join("");
   } else {
-    html += `<p style="color:var(--text-muted);font-size:.8rem">Este producto no tiene extras configurados.</p>`;
+    html += `<p class="caja-muted-text">Este producto no tiene extras configurados.</p>`;
   }
   document.getElementById("pos-cust-ingredients-container").innerHTML = html;
 }
@@ -1114,7 +1293,7 @@ function confirmAddPosCustomizedItem() {
 
   closeModal("pos-customization-modal");
   renderPosTicket();
-  showToast("⚙️ Personalización guardada en el ticket", "success");
+  showToast("Personalización guardada en el ticket.", "success");
 }
 
 function renderPosCart() {
@@ -1185,10 +1364,11 @@ function renderPosTicket() {
     mobileBadge.textContent = String(posCart.reduce((acc, it) => acc + (Number(it.cantidad) || 0), 0));
   }
   if (posCart.length === 0) {
-    if (container) container.innerHTML = `<p style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 2rem 0;">Toca productos a la izquierda para armar el pedido presencial.</p>`;
+    if (container) container.innerHTML = `<p class="caja-ticket-empty">Toca productos a la izquierda para armar el pedido presencial.</p>`;
     if (document.getElementById("pos-subtotal")) document.getElementById("pos-subtotal").innerHTML = "$0.00";
     if (document.getElementById("pos-tax")) document.getElementById("pos-tax").innerHTML = "$0.00";
     if (document.getElementById("pos-extra")) document.getElementById("pos-extra").innerHTML = "$0.00";
+    if (document.getElementById("pos-tip-display")) document.getElementById("pos-tip-display").innerHTML = formatPriceDual(posTipAmount);
     if (document.getElementById("pos-total")) document.getElementById("pos-total").innerHTML = "$0.00";
     if (document.getElementById("pos-received-input")) document.getElementById("pos-received-input").value = "";
     if (document.getElementById("pos-change-lbl")) document.getElementById("pos-change-lbl").textContent = "Cambio: $0.00";
@@ -1200,18 +1380,18 @@ function renderPosTicket() {
   posCart.forEach((item, idx) => {
     subtotal += item.subtotal;
     html += `
-      <div class="mc-ticket-row" style="background: rgba(255,255,255,0.03); border: 1px solid var(--toon-border); border-radius: 8px; padding: 0.5rem; margin-bottom: 0.4rem;">
-        <div style="flex: 1;">
-          <strong style="color: #fff; font-size: 0.88rem;">${item.nombre}</strong><br>
-          ${item.opciones && item.opciones.length > 0 ? `<small style="color: var(--gold-accent); font-weight: 800; display: block; margin: 0.15rem 0;">⚙️ ${item.opciones.join(', ')}</small>` : ''}
-          <small style="color: var(--text-muted);">${formatPriceDual(item.precio_unitario)} x ${item.cantidad}</small><br>
-          <button style="background: rgba(0,245,212,0.1); border: 1px solid var(--cyan-accent); color: var(--cyan-accent); border-radius: 6px; font-size: 0.72rem; padding: 0.15rem 0.45rem; font-weight: 800; margin-top: 0.25rem; cursor: pointer;" onclick="openEditTicketItemModal(${idx})">🛠️ Personalizar / Nota</button>
+      <div class="mc-ticket-row caja-ticket-row">
+        <div class="caja-ticket-item-content">
+          <strong class="caja-ticket-item-name">${escapeCajaHtml(item.nombre)}</strong><br>
+          ${item.opciones && item.opciones.length > 0 ? `<small class="caja-ticket-item-options">${cajaIcon("settings-2")} ${escapeCajaHtml(item.opciones.join(', '))}</small>` : ''}
+          <small class="caja-ticket-item-price">${formatPriceDual(item.precio_unitario)} x ${Number(item.cantidad)}</small><br>
+          <button class="caja-ticket-customize" data-caja-action="openEditTicketItemModal" data-caja-args="[${idx}]">${cajaIcon("settings-2")} Personalizar / Nota</button>
         </div>
-        <div style="display: flex; align-items: center; gap: 0.35rem;">
-          <button style="background: rgba(255,255,255,0.1); border: none; color: #fff; border-radius: 4px; padding: 0.15rem 0.45rem; cursor: pointer; font-weight: bold;" onclick="updatePosItemQty(${idx}, -1)">-</button>
-          <strong style="font-size: 0.95rem; color: #fff;">${item.cantidad}</strong>
-          <button style="background: rgba(255,255,255,0.1); border: none; color: #fff; border-radius: 4px; padding: 0.15rem 0.45rem; cursor: pointer; font-weight: bold;" onclick="updatePosItemQty(${idx}, 1)">+</button>
-          <button style="background: transparent; border: none; color: var(--neon-red); font-size: 1.2rem; cursor: pointer; margin-left: 0.2rem;" onclick="removePosItem(${idx})">&times;</button>
+        <div class="caja-ticket-controls">
+          <button class="caja-ticket-quantity" data-caja-action="updatePosItemQty" data-caja-args="[${idx},-1]" aria-label="Reducir cantidad">-</button>
+          <strong class="caja-ticket-quantity-value">${Number(item.cantidad)}</strong>
+          <button class="caja-ticket-quantity" data-caja-action="updatePosItemQty" data-caja-args="[${idx},1]" aria-label="Aumentar cantidad">+</button>
+          <button class="caja-ticket-remove" data-caja-action="removePosItem" data-caja-args="[${idx}]" aria-label="Quitar producto">&times;</button>
         </div>
       </div>
     `;
@@ -1219,7 +1399,7 @@ function renderPosTicket() {
 
   const tax = subtotal * (posTaxRate / 100);
   const extraFee = getPosExtraFee();
-  const tipAmount = Math.round(subtotal * (posTipPct / 100) * 100) / 100;
+  const tipAmount = Math.round(posTipAmount * 100) / 100;
   const total = subtotal + tax + extraFee + tipAmount;
 
   if (container) container.innerHTML = html;
@@ -1232,16 +1412,44 @@ function renderPosTicket() {
   calcPosChange();
 }
 
-function setPosTipPct(pct) {
-  posTipPct = Number(pct) || 0;
+function setPosTipAmount(amount) {
+  const parsedAmount = Number(amount);
+  posTipAmount = Number.isFinite(parsedAmount) && parsedAmount >= 0
+    ? Math.round(parsedAmount * 100) / 100
+    : 0;
+  const input = document.getElementById("pos-tip-amount");
+  if (input) input.value = posTipAmount.toFixed(2);
   renderPosTicket();
+}
+
+function setPosTipAmountFromInput() {
+  const input = document.getElementById("pos-tip-amount");
+  if (!input) return;
+  if (input.value.trim() === "") {
+    posTipAmount = 0;
+  } else {
+    const parsedAmount = Number(input.value);
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
+      posTipAmount = 0;
+      input.value = "0.00";
+    } else {
+      posTipAmount = Math.round(parsedAmount * 100) / 100;
+    }
+  }
+  renderPosTicket();
+}
+
+function normalizePosTipAmount() {
+  const input = document.getElementById("pos-tip-amount");
+  if (!input) return;
+  input.value = posTipAmount.toFixed(2);
 }
 
 function getPosCurrentTotalDue() {
   const subtotal = posCart.reduce((sum, item) => sum + item.subtotal, 0);
   const tax = subtotal * (posTaxRate / 100);
   const extraFee = getPosExtraFee();
-  const tipAmount = Math.round(subtotal * (posTipPct / 100) * 100) / 100;
+  const tipAmount = Math.round(posTipAmount * 100) / 100;
   return subtotal + tax + extraFee + tipAmount;
 }
 
@@ -1300,7 +1508,7 @@ async function submitPosOrderFast() {
   const subtotal = posCart.reduce((sum, item) => sum + item.subtotal, 0);
   const tax = subtotal * (posTaxRate / 100);
   const extraFee = getPosExtraFee();
-  const tipAmount = Math.round(subtotal * (posTipPct / 100) * 100) / 100;
+  const tipAmount = Math.round(posTipAmount * 100) / 100;
   const total = subtotal + tax + extraFee + tipAmount;
   const currency = document.getElementById("pos-currency-select")?.value || "USD";
   if (currentPaymentMethod === "Pago Móvil" && currency !== "VES") {
@@ -1369,7 +1577,7 @@ async function submitPosOrderFast() {
   };
 
   isSubmittingPosFast = true;
-  const submitBtn = document.querySelector('button[onclick="submitPosOrderFast()"]');
+  const submitBtn = document.querySelector('button[data-caja-action="submitPosOrderFast"]');
   if (submitBtn) submitBtn.disabled = true;
   try {
     const res = await fetch("/api/v1/caja/crear-y-cobrar-rapido", {
@@ -1422,24 +1630,24 @@ function renderShiftBar(isOpen) {
   const actionsContainer = document.getElementById("shift-actions");
   const isAdminUser = typeof Auth !== "undefined" && typeof Auth.isAdmin === "function" && Auth.isAdmin();
   const extraControls = `
-    ${isAdminUser ? `<button type="button" class="btn btn-outline" style="font-size:0.75rem" onclick="openAdminScreensModal()">🖥️ Pantallas</button>` : ""}
-    <button type="button" class="btn btn-outline" style="font-size:0.75rem" onclick="Auth.logout()">🚪 Salir</button>
+    ${isAdminUser ? `<button type="button" class="btn btn-outline caja-shift-action" data-caja-action="openAdminScreensModal">${cajaIcon("monitor")} Pantallas</button>` : ""}
+    <button type="button" class="btn btn-outline caja-shift-action" data-caja-action="logout">${cajaIcon("shield-check")} Salir</button>
   `;
 
   if (isOpen && activeShift) {
     labelNumber.innerText = `Turno #${activeShift.numero_turno} Activo`;
     labelSales.innerHTML = `Ventas: ${formatPriceDual(activeShift.total_ventas)} (${activeShift.total_pedidos} cobrados) · Efectivo esperado: $${Number(activeShift.efectivo_esperado || activeShift.monto_apertura).toFixed(2)}`;
     actionsContainer.innerHTML = `
-      <button class="btn-gold" style="background: var(--mc-red); color: #fff; border-color: var(--mc-red); font-size: 0.75rem;" onclick="submitCerrarTurno()">🔴 CERRAR TURNO</button>
-      <button class="btn-gold" style="font-size:0.75rem" onclick="openCashExpenseModal()">➖ REGISTRAR EGRESO</button>
-      <button class="btn btn-outline" style="font-size:0.75rem" onclick="printCorteX()">📊 CORTE X</button>
+      <button class="btn-gold caja-shift-action caja-shift-action--danger" data-caja-action="submitCerrarTurno">${cajaIcon("circle-alert")} CERRAR TURNO</button>
+      <button class="btn-gold caja-shift-action" data-caja-action="openCashExpenseModal">${cajaIcon("minus")} REGISTRAR EGRESO</button>
+      <button class="btn btn-outline caja-shift-action" data-caja-action="printCorteX">${cajaIcon("file-text")} CORTE X</button>
       ${extraControls}
     `;
   } else {
     labelNumber.innerText = "Caja: CERRADA";
     labelSales.innerText = "Debe abrir turno";
     actionsContainer.innerHTML = `
-      <button class="btn-gold" style="font-size: 0.75rem;" onclick="openModal('open-shift-modal')">🟢 ABRIR TURNO DE CAJA</button>
+      <button class="btn-gold caja-shift-action" data-caja-action="openModal" data-caja-args='["open-shift-modal"]'>${cajaIcon("circle-check")} ABRIR TURNO DE CAJA</button>
       ${extraControls}
     `;
   }
@@ -1472,7 +1680,7 @@ function searchPosQueueLive() {
 function renderPendingOrders() {
   const queueButton = document.getElementById("view-btn-queue");
   if (queueButton) {
-    queueButton.textContent = `🧾 CUENTAS Y PAGOS POR COBRAR (${pendingOrders.length})`;
+    queueButton.innerHTML = `${cajaIcon("receipt")} CUENTAS Y PAGOS POR COBRAR (${pendingOrders.length})`;
   }
 
   const container = document.getElementById("pending-orders-list");
@@ -1499,10 +1707,10 @@ function renderPendingOrders() {
 
   if (queueOrders.length === 0) {
     container.innerHTML = `
-      <div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 3rem; background: var(--toon-card); border-radius: var(--radius-md);">
-        <span style="font-size: 2.5rem;">🔎</span>
-        <h3 style="color: #fff; margin-top: 0.5rem;">No hay cuentas o pagos pendientes que coincidan</h3>
-        <p style="font-size: 0.85rem;">Intenta buscar por otro ID (#104), código de cliente o nombre.</p>
+      <div class="caja-empty-state caja-queue-empty">
+        <span class="caja-empty-icon">${cajaIcon("search")}</span>
+        <h3>No hay cuentas o pagos pendientes que coincidan</h3>
+        <p>Intenta buscar por otro ID (#104), código de cliente o nombre.</p>
       </div>
     `;
     return;
@@ -1517,64 +1725,65 @@ function renderPendingOrders() {
     let itemsHtml = "";
     if (o.detalles && o.detalles.length > 0) {
       itemsHtml = o.detalles.map(d => {
-        const prodName = d.producto ? d.producto.nombre : (d.nombre || 'Producto');
-        const opts = d.personalizaciones ? (typeof d.personalizaciones === 'string' ? d.personalizaciones : JSON.stringify(d.personalizaciones)) : '';
+        const prodName = escapeCajaHtml(d.producto ? d.producto.nombre : (d.nombre || 'Producto'));
+        const opts = d.personalizaciones
+          ? escapeCajaHtml(typeof d.personalizaciones === 'string' ? d.personalizaciones : JSON.stringify(d.personalizaciones))
+          : '';
         return `
-          <div style="display: flex; justify-content: space-between; font-size: 0.83rem; margin-bottom: 0.25rem;">
-            <span style="color: #fff;"><strong>${d.cantidad}x</strong> ${prodName} ${opts ? `<small style="color: var(--gold-accent);">(${opts})</small>` : ''}</span>
-            <span style="color: var(--gold-accent); font-weight: 800;">$${(parseFloat(d.subtotal || (d.precio_unitario * d.cantidad))).toFixed(2)}</span>
+          <div class="caja-order-item">
+            <span><strong>${Number(d.cantidad)}x</strong> ${prodName} ${opts ? `<small>(${opts})</small>` : ''}</span>
+            <span>$${Number(d.subtotal || (d.precio_unitario * d.cantidad)).toFixed(2)}</span>
           </div>
         `;
       }).join('');
     } else {
-      itemsHtml = `<span style="font-size: 0.8rem; color: var(--text-muted);">Sin detalles de renglones.</span>`;
+      itemsHtml = `<span class="caja-muted-text">Sin detalles de renglones.</span>`;
     }
 
     const clientCode = o.usuario_id ? `CLI-${String(o.usuario_id).padStart(4, '0')}` : 'CLIENTE CASUAL';
     const clientName = escapeCajaHtml(o.nombre_cliente_delivery || o.nombre_factura || 'Consumidor Final');
 
     html += `
-      <div class="card fade-in" style="background: var(--toon-card); border: 2px solid ${isPagoMovil ? 'var(--cyan-accent)' : 'var(--gold-accent)'}; border-radius: var(--radius-md); padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+      <div class="card fade-in caja-pending-order-card ${isPagoMovil ? 'is-mobile-payment' : ''}">
         <div>
-          <!-- Cabecera de la Tarjeta con ID destacado y Badge -->
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+          <div class="caja-order-header">
             <div>
-              <div style="font-size: 1.3rem; font-weight: 900; color: #fff; font-family: var(--font-display);">
-                ID #${o.id} <span style="font-size: 0.95rem; color: var(--gold-accent);">(${escapeCajaHtml(o.numero_mesa)})</span>
+              <div class="caja-order-id">
+                ID #${Number(o.id)} <span>(${escapeCajaHtml(o.numero_mesa)})</span>
               </div>
-              <small style="color: var(--cyan-accent); font-size: 0.75rem; font-weight: 800;">👤 ${clientName} • <span style="color: var(--gold-accent);">${clientCode}</span></small>
+              <small class="caja-order-customer">${cajaIcon("user-round")} ${clientName} • <span>${escapeCajaHtml(clientCode)}</span></small>
             </div>
-            <span class="badge" style="background: ${isCuentaAbierta ? 'var(--cyan-accent)' : 'var(--gold-gradient)'}; color: #000; font-weight: 900; font-size: 0.72rem; padding: 0.25rem 0.55rem; border-radius: 6px;">
-              ${isCuentaAbierta ? '🧾 CUENTA ABIERTA' : (isPagoMovil ? '📱 REFERENCIA POR VALIDAR' : '⚡ POR COBRAR')}
+            <span class="badge caja-order-status ${isCuentaAbierta ? 'is-open' : ''}">
+              ${isCuentaAbierta ? `${cajaIcon("receipt")} CUENTA ABIERTA` : (isPagoMovil ? `${cajaIcon("smartphone")} REFERENCIA POR VALIDAR` : `${cajaIcon("zap")} POR COBRAR`)}
             </span>
           </div>
 
           <!-- Bloque de Detalle de Productos -->
-          <div style="background: rgba(0,0,0,0.3); border: 1px dashed var(--toon-border); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.85rem; max-height: 140px; overflow-y: auto;">
-            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase; margin-bottom: 0.35rem; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.25rem;">
-              📦 DETALLE DEL PEDIDO (${o.detalles ? o.detalles.length : 0} ITEMS):
+          <div class="caja-order-details">
+            <div class="caja-order-details-title">
+              ${cajaIcon("package")} DETALLE DEL PEDIDO (${Array.isArray(o.detalles) ? o.detalles.length : 0} ÍTEMS):
             </div>
             ${itemsHtml}
           </div>
 
           <!-- Método de Pago / Referencia -->
-          <div style="background: rgba(0,245,212,0.06); border: 1px solid var(--cyan-accent); border-radius: 8px; padding: 0.5rem 0.75rem; margin-bottom: 0.85rem;">
-            <small style="color: var(--cyan-accent); font-weight: 800; display: block; font-size: 0.72rem;">FORMA DE PAGO SELECCIONADA:</small>
-            <div style="font-size: 0.88rem; font-weight: 900; color: #fff;">${escapeCajaHtml(o.metodo_pago || 'Confirmación en Caja POS')}</div>
+          <div class="caja-order-payment">
+            <small>FORMA DE PAGO SELECCIONADA:</small>
+            <div>${escapeCajaHtml(o.metodo_pago || 'Confirmación en Caja POS')}</div>
           </div>
         </div>
 
         <!-- Pie de la Tarjeta con Total Dual y Botón de Cobro -->
-        <div style="border-top: 1px solid var(--toon-border); padding-top: 0.75rem; margin-top: 0.5rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+        <div class="caja-order-footer">
           <div>
-            <small style="color: var(--text-muted); font-size: 0.7rem; font-weight: 800; display: block;">TOTAL NETO:</small>
-            <div style="font-size: 1.25rem; font-weight: 900; color: var(--gold-accent); line-height: 1;">${formatPriceDual(o.total)}</div>
+            <small class="caja-order-total-label">TOTAL NETO:</small>
+            <div class="caja-order-total">${formatPriceDual(o.total)}</div>
           </div>
           ${o.estado_pago === "PENDIENTE_VALIDACION"
-            ? `<button class="btn btn-outline" style="padding: 0.6rem 1.1rem; font-size: 0.88rem; font-weight: 900;" onclick="switchPosMainView('app-payments')">📱 Validar Pago Móvil</button>`
-            : `<div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-                ${o.estado_pago === "PENDIENTE" ? `<button type="button" class="btn btn-outline" style="padding:0.55rem 0.7rem;font-size:0.78rem;font-weight:800;" onclick="openSplitBillModal(${o.id})">⚖️ Dividir</button>` : ""}
-                <button class="btn btn-cta" style="padding: 0.6rem 1.1rem; font-size: 0.88rem; font-weight: 900;" onclick="openPayModal(${o.id})">💳 COBRAR #${o.id}</button>
+            ? `<button class="btn btn-outline caja-order-action" data-caja-action="switchPosMainView" data-caja-args='["app-payments"]'>${cajaIcon("smartphone")} Validar Pago Móvil</button>`
+            : `<div class="caja-order-actions">
+                ${o.estado_pago === "PENDIENTE" ? `<button type="button" class="btn btn-outline caja-order-action" data-caja-action="openSplitBillModal" data-caja-args="[${Number(o.id)}]">${cajaIcon("scale")} Dividir</button>` : ""}
+                <button class="btn btn-cta caja-order-action" data-caja-action="openPayModal" data-caja-args="[${Number(o.id)}]">${cajaIcon("credit-card")} COBRAR #${Number(o.id)}</button>
               </div>`}
         </div>
       </div>
@@ -1620,7 +1829,7 @@ function renderPaidOrders() {
   }
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1.5rem;">No hay facturas emitidas con el filtro '${escapeCajaHtml(currentHistoryPaymentFilter)}'.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="caja-history-empty">No hay facturas emitidas con el filtro '${escapeCajaHtml(currentHistoryPaymentFilter)}'.</td></tr>`;
     return;
   }
 
@@ -1628,12 +1837,12 @@ function renderPaidOrders() {
   filtered.forEach(o => {
     const facNum = o.factura_numero || `FAC-DD-${o.id}`;
     html += `
-      <tr style="border-bottom: 1px solid var(--toon-border);">
-        <td style="padding: 0.75rem;"><strong style="color: var(--mc-yellow);">${facNum}</strong></td>
-        <td style="padding: 0.75rem;">${escapeCajaHtml(o.numero_mesa)}</td>
-        <td style="padding: 0.75rem;"><span class="badge" style="background: rgba(255,255,255,0.1); color: var(--gold-accent); font-weight: 800;">${o.metodo_pago || 'Efectivo'}</span></td>
-        <td style="padding: 0.75rem; font-weight: 900;">${formatPriceDual(o.total)}</td>
-        <td style="padding: 0.75rem;"><button class="btn-gold" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="viewReceipt(${o.id})">📄 FACTURA TICKET</button></td>
+      <tr class="caja-history-row">
+        <td class="caja-history-cell"><strong class="caja-history-invoice-number">${escapeCajaHtml(facNum)}</strong></td>
+        <td class="caja-history-cell">${escapeCajaHtml(o.numero_mesa)}</td>
+        <td class="caja-history-cell"><span class="badge caja-history-payment-method">${escapeCajaHtml(o.metodo_pago || 'Efectivo')}</span></td>
+        <td class="caja-history-cell caja-history-total">${formatPriceDual(o.total)}</td>
+        <td class="caja-history-action-cell"><button class="btn-gold caja-history-action" data-caja-action="viewReceipt" data-caja-args="[${Number(o.id)}]">${cajaIcon("file-text")} FACTURA TICKET</button></td>
       </tr>
     `;
   });
@@ -1659,7 +1868,7 @@ async function submitAbrirTurno() {
       const err = await res.json();
       throw new Error(err.detail || "Error al abrir turno");
     }
-    showToast("🟢 Turno de caja abierto correctamente", "success");
+    showToast("Turno de caja abierto correctamente.", "success");
     closeModal("open-shift-modal");
     await loadShiftStatus();
     if (resumePaymentAfterShiftOpen && selectedOrderForPayment) {
@@ -1696,7 +1905,7 @@ async function confirmarCerrarTurno() {
     return;
   }
   isClosingShift = true;
-  const closeBtn = document.querySelector('button[onclick="confirmarCerrarTurno()"]');
+  const closeBtn = document.querySelector('button[data-caja-action="confirmarCerrarTurno"]');
   if (closeBtn) closeBtn.disabled = true;
   try {
     const res = await fetch("/api/v1/caja/cerrar-turno", {
@@ -1829,7 +2038,7 @@ async function submitPayment() {
   const nombre = document.getElementById("pay-nombre-input").value || "Consumidor Final";
 
   isSubmittingPayment = true;
-  const payBtn = document.querySelector('#payment-modal button[onclick="submitPayment()"]');
+  const payBtn = document.querySelector('#payment-modal button[data-caja-action="submitPayment"]');
   if (payBtn) payBtn.disabled = true;
   try {
     if (currency === "VES") {
@@ -1900,7 +2109,7 @@ async function submitPayment() {
     const changeLabel = currency === "VES" ? `Bs. ${data.cambio.toFixed(2)}` : `$${data.cambio.toFixed(2)}`;
     showToast(data.repetido
       ? `Este cobro ya estaba confirmado (${data.factura_numero}); no se registró otra venta.`
-      : `✅ Factura emitida ${data.factura_numero} (Cambio: ${changeLabel})`, "success");
+      : `Factura emitida ${data.factura_numero} (Cambio: ${changeLabel})`, "success");
     
     loadShiftStatus();
     loadPendingOrders();
@@ -1933,19 +2142,19 @@ async function viewReceipt(orderId) {
       itemsHtml += `
         <tr>
           <td>${escapeCajaHtml(d.cantidad)}x ${escapeCajaHtml(d.producto)}</td>
-          <td style="text-align: right;">${dualAmount(d.subtotal)}</td>
+          <td class="factura-align-right">${dualAmount(d.subtotal)}</td>
         </tr>
       `;
     });
 
     const ticketHtml = `
       <div class="factura-header">
-        <h2 style="margin: 0; font-size: 1.2rem;">${escapeCajaHtml(fac.restaurante)}</h2>
-        <div style="font-size: 0.8rem;">NIT: ${escapeCajaHtml(fac.nit_emisor)}${invoiceHasRate ? ` | Tasa aplicada: Bs. ${invoiceRateValue.toFixed(4)}/USD` : ""}</div>
-        <div style="font-weight: bold; margin-top: 0.5rem;">FACTURA: ${escapeCajaHtml(fac.factura_numero)}</div>
-        <div style="font-size: 0.75rem; color: #555;">${escapeCajaHtml(String(fac.fecha).substring(0, 19))}</div>
+        <h2 class="factura-restaurant">${escapeCajaHtml(fac.restaurante)}</h2>
+        <div class="factura-meta">NIT: ${escapeCajaHtml(fac.nit_emisor)}${invoiceHasRate ? ` | Tasa aplicada: Bs. ${invoiceRateValue.toFixed(4)}/USD` : ""}</div>
+        <div class="factura-invoice-number">FACTURA: ${escapeCajaHtml(fac.factura_numero)}</div>
+        <div class="factura-date">${escapeCajaHtml(String(fac.fecha).substring(0, 19))}</div>
       </div>
-      <div style="font-size: 0.8rem; margin-bottom: 0.5rem;">
+      <div class="factura-customer-details">
         <div><strong>CLIENTE:</strong> ${escapeCajaHtml(fac.nombre_factura)}</div>
         <div><strong>NIT:</strong> ${escapeCajaHtml(fac.nit_cliente)}</div>
         <div><strong>UBICACIÓN:</strong> ${escapeCajaHtml(fac.numero_mesa)}</div>
@@ -1953,27 +2162,27 @@ async function viewReceipt(orderId) {
       </div>
       <table class="factura-items">
         <thead>
-          <tr style="border-bottom: 1px solid #000;">
+          <tr class="factura-table-heading">
             <th>DESCRIPCIÓN</th>
-            <th style="text-align: right;">TOTAL</th>
+            <th class="factura-align-right">TOTAL</th>
           </tr>
         </thead>
         <tbody>
           ${itemsHtml}
         </tbody>
       </table>
-      <div style="border-top: 1px dashed #000; padding-top: 0.5rem; font-size: 0.85rem;">
-        <div style="display: flex; justify-content: space-between;"><span>Subtotal:</span><span>${dualAmount(fac.subtotal)}</span></div>
-        <div style="display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: bold; margin-top: 0.3rem;" class="factura-total-row">
+      <div class="factura-summary">
+        <div class="factura-summary-row"><span>Subtotal:</span><span>${dualAmount(fac.subtotal)}</span></div>
+        <div class="factura-summary-row factura-total-row">
           <span>TOTAL COMPRA:</span><span>${dualAmount(fac.total)}</span>
         </div>
       </div>
-      <div style="font-size: 0.8rem; margin-top: 0.5rem;">
+      <div class="factura-payment-details">
         <div>Método de Pago: ${escapeCajaHtml(fac.metodo_pago)}</div>
         <div>Monto recibido: ${currencyLabel}${Number(fac.monto_recibido).toFixed(2)}</div>
         <div>Cambio entregado: ${currencyLabel}${Number(fac.cambio).toFixed(2)}${invoiceHasRate ? ` (${invoiceCurrency === "VES" ? "$" + (Number(fac.cambio) / invoiceRateValue).toFixed(2) : "Bs. " + (Number(fac.cambio) * invoiceRateValue).toFixed(2)})` : ""}</div>
       </div>
-      <div style="text-align: center; margin-top: 1rem; font-size: 0.75rem; font-style: italic;">
+      <div class="factura-thanks">
         ¡Gracias por su compra en Donde David!
       </div>
     `;
@@ -2034,7 +2243,7 @@ function openSplitBillModal(orderId) {
       <label class="pos-split-item-row">
         <span><strong>${Number(d.cantidad) || 1}x</strong> ${escapeCajaHtml(d.producto?.nombre || d.nombre || "Producto")}</span>
         <span>
-          <strong style="margin-right:0.5rem;">$${Number(d.subtotal || 0).toFixed(2)}</strong>
+          <strong class="caja-split-price">$${Number(d.subtotal || 0).toFixed(2)}</strong>
           <input type="checkbox" class="split-detail-checkbox" value="${Number(d.id)}">
         </span>
       </label>

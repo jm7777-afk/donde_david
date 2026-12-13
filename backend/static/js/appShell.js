@@ -38,9 +38,7 @@ if (typeof window !== "undefined") {
 function openModal(id) {
   const el = document.getElementById(id);
   if (el) {
-    el.style.display = "flex";
-    el.style.opacity = "1";
-    el.style.pointerEvents = "auto";
+    el.hidden = false;
     el.classList.add("open");
   }
 }
@@ -49,9 +47,7 @@ function closeModal(id) {
   const el = document.getElementById(id);
   if (el) {
     el.classList.remove("open");
-    el.style.opacity = "0";
-    el.style.pointerEvents = "none";
-    el.style.display = "none";
+    el.hidden = true;
   }
 }
 
@@ -67,12 +63,34 @@ function detectSystemRole() {
   return "landing";
 }
 
-function getRoleHomeAction(role) {
-  if (role === "cliente") return "if(typeof showScreen==='function'){showScreen('screen-home');}else{window.scrollTo({top:0,behavior:'smooth'});} return false;";
-  if (role === "admin") return "if(typeof switchTab==='function'){switchTab('dashboard');}else{window.scrollTo({top:0,behavior:'smooth'});} return false;";
-  if (role === "caja") return "if(typeof switchPosMainView==='function'){switchPosMainView('pos');}else{window.scrollTo({top:0,behavior:'smooth'});} return false;";
-  if (role === "landing") return "window.scrollTo({top:0,behavior:'smooth'}); return false;";
-  return "window.scrollTo({top:0,behavior:'smooth'}); return false;";
+function renderLucideIcons(root = document) {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons({ root });
+  }
+}
+window.renderAppIcons = renderLucideIcons;
+
+function setLucideLabel(element, iconName, label) {
+  const icon = document.createElement("i");
+  icon.dataset.lucide = iconName;
+  icon.setAttribute("aria-hidden", "true");
+  element.replaceChildren(icon, document.createTextNode(` ${label}`));
+  renderLucideIcons(element);
+}
+
+function handleUniversalHomeNavigation() {
+  const role = detectSystemRole();
+  const homeActions = {
+    cliente: ["showScreen", "screen-home"],
+    admin: ["switchTab", "dashboard"],
+    caja: ["switchPosMainView", "pos"]
+  };
+  const action = homeActions[role];
+  if (action && typeof window[action[0]] === "function") {
+    window[action[0]](action[1]);
+    return;
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderUniversalHeader() {
@@ -83,30 +101,29 @@ function renderUniversalHeader() {
 
   // Etiquetas claras y cortas por rol
   const roleBadges = {
-    landing: `<span class="universal-role-badge">🍔 FAST FOOD</span>`,
-    cliente: `<button type="button" class="universal-role-badge cliente header-pill-btn" id="header-table-badge" onclick="handleClientNamePillClick()" title="Ver mi perfil o iniciar sesión">👤 Invitado</button>`,
-    admin: `<span class="universal-role-badge admin">👑 ADMIN</span>`,
-    gerente: `<span class="universal-role-badge admin">📊 GERENCIA</span>`,
-    cocina: `<span class="universal-role-badge cocina">🍳 COCINA</span>`,
-    caja: `<span class="universal-role-badge caja">💵 CAJA</span>`,
-    mesero: `<span class="universal-role-badge mesero">🤵 MESERO</span>`,
-    delivery: `<span class="universal-role-badge delivery">🛵 DELIVERY</span>`
+    landing: `<span class="universal-role-badge"><i data-lucide="utensils" aria-hidden="true"></i> FAST FOOD</span>`,
+    cliente: `<button type="button" class="universal-role-badge cliente header-pill-btn" id="header-table-badge" data-shell-action="client-name" title="Ver mi perfil o iniciar sesión"><i data-lucide="user-round" aria-hidden="true"></i> Invitado</button>`,
+    admin: `<span class="universal-role-badge admin"><i data-lucide="shield" aria-hidden="true"></i> ADMIN</span>`,
+    gerente: `<span class="universal-role-badge admin"><i data-lucide="chart-bar" aria-hidden="true"></i> GERENCIA</span>`,
+    cocina: `<span class="universal-role-badge cocina"><i data-lucide="chef-hat" aria-hidden="true"></i> COCINA</span>`,
+    caja: `<span class="universal-role-badge caja"><i data-lucide="banknote" aria-hidden="true"></i> CAJA</span>`,
+    mesero: `<span class="universal-role-badge mesero"><i data-lucide="contact" aria-hidden="true"></i> MESERO</span>`,
+    delivery: `<span class="universal-role-badge delivery"><i data-lucide="bike" aria-hidden="true"></i> DELIVERY</span>`
   };
   const clientMesaCameraPill = role === "cliente"
-    ? `<button type="button" class="universal-role-badge header-pill-btn header-mesa-camera-pill" id="header-client-mesa-camera-btn" onclick="handleClientMesaCameraClick()" title="Conectar mesa o abrir cámara QR">📷 QR</button>`
+    ? `<button type="button" class="universal-role-badge header-pill-btn header-mesa-camera-pill" id="header-client-mesa-camera-btn" data-shell-action="client-qr" title="Conectar mesa o abrir cámara QR"><i data-lucide="qr-code" aria-hidden="true"></i> QR</button>`
     : "";
 
   // Botón Menú solo para paneles operativos (Portada y App Cliente usan su propia navegación directa)
   const isPublicRole = ["landing", "cliente"].includes(role);
   const isAdminUser = typeof Auth !== "undefined" && typeof Auth.isAdmin === "function" && Auth.isAdmin();
   const showMenuBtn = !isPublicRole || isAdminUser;
-  const menuToggle = role === "admin" ? "toggleAdminDrawer()" : "toggleUniversalMobileDrawer()";
   const menuButtonClass = role === "admin"
     ? "universal-mobile-hamburger-trigger admin-menu-toggle"
     : "universal-mobile-hamburger-trigger";
   const leftAction = showMenuBtn ? `
-    <button class="${menuButtonClass}" type="button" aria-label="Abrir menú" aria-controls="${role === "admin" ? "admin-sidebar-drawer" : "universal-mobile-drawer"}" aria-expanded="false" onclick="${menuToggle}">
-      <span>☰</span> <strong>MENÚ</strong>
+    <button class="${menuButtonClass}" type="button" aria-label="Abrir menú" aria-controls="${role === "admin" ? "admin-sidebar-drawer" : "universal-mobile-drawer"}" aria-expanded="false" data-shell-action="toggle-drawer">
+      <i data-lucide="menu" aria-hidden="true"></i> <strong>MENÚ</strong>
     </button>
   ` : "";
 
@@ -117,14 +134,12 @@ function renderUniversalHeader() {
     if (typeof localStorage !== "undefined") localStorage.removeItem("app_theme");
   } catch {}
 
-  const homeAction = getRoleHomeAction(role);
-
   headerEl.innerHTML = `
     <header class="universal-header${isPublicRole && !isAdminUser ? " is-public-header" : ""}">
       <div class="universal-header-inner">
         <div class="universal-header-brand-section">
           ${leftAction}
-          <a href="#" class="universal-brand" aria-label="Donde David - Ir al inicio" onclick="${homeAction}">
+          <a href="#" class="universal-brand" aria-label="Donde David - Ir al inicio" data-shell-action="home">
             <img src="/static/img/logo.png" alt="Donde David">
           </a>
         </div>
@@ -132,7 +147,7 @@ function renderUniversalHeader() {
         <div class="universal-header-status-section">
           ${roleBadges[role] || roleBadges.landing}
           <div class="bcv-rate-badge" title="Tasa Oficial en Bolívares">
-            💵 <span id="hdr-bcv-rate">No disponible</span>
+            <i data-lucide="banknote" aria-hidden="true"></i> <span id="hdr-bcv-rate">No disponible</span>
           </div>
           ${clientMesaCameraPill}
           <div class="ws-pulse-indicator" title="Conexión en Tiempo Real">
@@ -144,6 +159,7 @@ function renderUniversalHeader() {
     </header>
   `;
   headerEl.querySelectorAll(".universal-brand-copy small, .universal-brand small").forEach(el => el.remove());
+  renderLucideIcons(headerEl);
   refreshClientHeaderPills();
 }
 
@@ -170,10 +186,10 @@ function refreshClientHeaderPills() {
     if (user && user.nombre) {
       const shortName = String(user.nombre).trim().split(/\s+/)[0];
       const pts = Number(user.puntos_fidelidad || 0);
-      nameBadge.textContent = `👤 ${shortName}`;
+      setLucideLabel(nameBadge, "user-round", shortName);
       nameBadge.title = `${user.nombre} · ${pts} pts (toca para abrir tu perfil)`;
     } else {
-      nameBadge.textContent = "🔑 Invitado";
+      setLucideLabel(nameBadge, "key-round", "Invitado");
       nameBadge.title = "Toca para iniciar sesión o registrarte";
     }
   }
@@ -184,11 +200,11 @@ function refreshClientHeaderPills() {
       activeMesa = String(localStorage.getItem("dd-current-mesa") || "").trim();
     } catch {}
     if (/^[1-9]\d*$/.test(activeMesa)) {
-      mesaCamBtn.textContent = `🍽️ Mesa #${activeMesa}`;
+      setLucideLabel(mesaCamBtn, "utensils", `Mesa #${activeMesa}`);
       mesaCamBtn.classList.add("is-mesa-connected");
       mesaCamBtn.title = `Conectado a Mesa #${activeMesa} (toca para cambiar QR)`;
     } else {
-      mesaCamBtn.textContent = "📷 Cámara QR";
+      setLucideLabel(mesaCamBtn, "qr-code", "Cámara QR");
       mesaCamBtn.classList.remove("is-mesa-connected");
       mesaCamBtn.title = "Escanear QR de mesa con la cámara";
     }
@@ -256,6 +272,7 @@ async function updateHeaderBcvRate() {
 document.addEventListener("DOMContentLoaded", () => {
   renderUniversalHeader();
   createGlobalLoaderDOM();
+  renderLucideIcons(document.body);
   updateHeaderBcvRate();
 
   if (typeof WSClient !== "undefined") {
@@ -273,7 +290,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (typeof notifyHighPriority === "function") {
               notifyHighPriority({
                 area: "EQUIPO DONDE DAVID",
-                title: "💱 Tasa de cambio actualizada",
+                title: "Tasa de cambio actualizada",
                 message: msg,
                 level: "high",
                 tag: "tasa-cambio-update",
@@ -321,6 +338,7 @@ function createGlobalLoaderDOM() {
   const backdrop = document.createElement("div");
   backdrop.id = "global-loader-backdrop";
   backdrop.className = "global-loader-backdrop";
+  backdrop.hidden = true;
   backdrop.setAttribute("role", "status");
   backdrop.setAttribute("aria-live", "polite");
   backdrop.innerHTML = `
@@ -353,10 +371,7 @@ function showGlobalLoader(message = "PROCESANDO SOLICITUD...", subtitle = "ESTAD
     subEl.innerHTML = `<span class="global-loader-brand">DONDE DAVID POS</span> • ${String(subtitle || "").replace(/</g, "&lt;")}`;
   }
   if (el) {
-    el.style.display = "flex";
-    el.style.opacity = "1";
-    el.style.pointerEvents = "auto";
-    el.style.zIndex = "999999";
+    el.hidden = false;
     el.classList.add("open");
   }
 }
@@ -366,9 +381,7 @@ function hideGlobalLoader(force = false) {
   const el = document.getElementById("global-loader-backdrop");
   if (el) {
     el.classList.remove("open");
-    el.style.opacity = "0";
-    el.style.pointerEvents = "none";
-    el.style.display = "none";
+    el.hidden = true;
   }
 }
 
@@ -470,94 +483,95 @@ function createUniversalMobileDrawerDOM() {
   let roleItems = "";
   if (role === "caja") {
     roleItems = `
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof switchTab==='function') switchTab('pos');">🖥️ Caja Rápida</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof switchTab==='function') switchTab('pendientes');">🧾 Por Cobrar</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof switchTab==='function') switchTab('pagos');">📱 Pagos Móviles</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof switchTab==='function') switchTab('postres');">🍰 Postres</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof switchTab==='function') switchTab('retiros');">📦 Retiros</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof switchTab==='function') switchTab('deliverys');">🛵 Deliverys</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof switchTab==='function') switchTab('facturas');">📄 Facturas</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof openModal==='function') openModal('open-shift-modal');">🟢 Abrir / Cerrar Turno</div>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="switchTab" data-shell-args='["pos"]'><i data-lucide="monitor" aria-hidden="true"></i> Caja Rápida</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="switchTab" data-shell-args='["pendientes"]'><i data-lucide="receipt" aria-hidden="true"></i> Por Cobrar</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="switchTab" data-shell-args='["pagos"]'><i data-lucide="smartphone" aria-hidden="true"></i> Pagos Móviles</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="switchTab" data-shell-args='["postres"]'><i data-lucide="cake-slice" aria-hidden="true"></i> Postres</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="switchTab" data-shell-args='["retiros"]'><i data-lucide="package" aria-hidden="true"></i> Retiros</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="switchTab" data-shell-args='["deliverys"]'><i data-lucide="bike" aria-hidden="true"></i> Deliverys</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="switchTab" data-shell-args='["facturas"]'><i data-lucide="file-text" aria-hidden="true"></i> Facturas</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="openModal" data-shell-args='["open-shift-modal"]'><i data-lucide="circle-play" aria-hidden="true"></i> Abrir / Cerrar Turno</button>
     `;
   } else if (role === "cliente") {
     roleItems = `
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof showScreen==='function') showScreen('screen-home');">🏠 Inicio y Menú</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof showScreen==='function') showScreen('screen-carrito');">🛒 Mi Carrito</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof showScreen==='function') showScreen('screen-historial');">📋 Mis Pedidos</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof showScreen==='function') showScreen('screen-tracking');">📍 Seguimiento</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof showScreen==='function') showScreen('screen-perfil');">👤 Mi Cuenta y Puntos</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof openModal==='function') openModal('service-rating-modal');">⭐ Calificar Servicio</div>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="showScreen" data-shell-args='["screen-home"]'><i data-lucide="house" aria-hidden="true"></i> Inicio y Menú</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="showScreen" data-shell-args='["screen-carrito"]'><i data-lucide="shopping-cart" aria-hidden="true"></i> Mi Carrito</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="showScreen" data-shell-args='["screen-historial"]'><i data-lucide="clipboard-list" aria-hidden="true"></i> Mis Pedidos</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="showScreen" data-shell-args='["screen-tracking"]'><i data-lucide="map-pin" aria-hidden="true"></i> Seguimiento</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="showScreen" data-shell-args='["screen-perfil"]'><i data-lucide="user-round" aria-hidden="true"></i> Mi Cuenta y Puntos</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="openModal" data-shell-args='["service-rating-modal"]'><i data-lucide="star" aria-hidden="true"></i> Calificar Servicio</button>
     `;
   } else if (role === "cocina") {
     roleItems = `
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof loadCocinaComandas==='function') loadCocinaComandas();">🍳 Actualizar Comandas</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof setKDSGridScale==='function') setKDSGridScale('scale-sm');">🔍 Escala 80%</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof setKDSGridScale==='function') setKDSGridScale('scale-md');">📐 Escala 100%</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof setKDSGridScale==='function') setKDSGridScale('scale-lg');">🐘 Escala 120%</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof openModal==='function') openModal('cocina-guide-modal');">📜 Guía de Cocina</div>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="loadCocinaComandas"><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar Comandas</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="setKDSGridScale" data-shell-args='["scale-sm"]'><i data-lucide="zoom-in" aria-hidden="true"></i> Escala 80%</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="setKDSGridScale" data-shell-args='["scale-md"]'><i data-lucide="ruler" aria-hidden="true"></i> Escala 100%</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="setKDSGridScale" data-shell-args='["scale-lg"]'><i data-lucide="maximize" aria-hidden="true"></i> Escala 120%</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="openModal" data-shell-args='["cocina-guide-modal"]'><i data-lucide="book-open" aria-hidden="true"></i> Guía de Cocina</button>
     `;
   } else if (role === "mesero") {
     roleItems = `
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof loadMeseroData==='function') loadMeseroData();">🍽️ Actualizar Salón</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof openModal==='function') openModal('mesero-guide-modal');">❓ Guía de Meseros</div>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="loadMeseroData"><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar Salón</button>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="openModal" data-shell-args='["mesero-guide-modal"]'><i data-lucide="book-open" aria-hidden="true"></i> Guía de Meseros</button>
     `;
   } else if (role === "delivery") {
     roleItems = `
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); if (typeof loadCourierOrders==='function') loadCourierOrders();">🛵 Actualizar Entregas</div>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="loadCourierOrders"><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar Entregas</button>
     `;
   } else if (role === "gerente") {
     roleItems = `
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); loadManagerDashboard();">📊 Actualizar Indicadores</div>
+      <button type="button" class="drawer-nav-item" data-shell-close="true" data-shell-call="loadManagerDashboard"><i data-lucide="chart-bar" aria-hidden="true"></i> Actualizar Indicadores</button>
     `;
   } else {
     roleItems = `
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); window.location.href='/static/cliente/app.html';">🍔 Ver Menú y Pedir</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); window.location.href='/static/cliente/app.html?qr=1';">📷 Escanear QR en Mesa</div>
-      <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); window.location.href='/static/cliente/app.html?login=1';">👤 Mi Cuenta de Cliente</div>
+      <a class="drawer-nav-item" href="/static/cliente/app.html"><i data-lucide="utensils" aria-hidden="true"></i> Ver Menú y Pedir</a>
+      <a class="drawer-nav-item" href="/static/cliente/app.html?qr=1"><i data-lucide="qr-code" aria-hidden="true"></i> Escanear QR en Mesa</a>
+      <a class="drawer-nav-item" href="/static/cliente/app.html?login=1"><i data-lucide="user-round" aria-hidden="true"></i> Mi Cuenta de Cliente</a>
     `;
   }
 
   const backdrop = document.createElement("div");
   backdrop.id = "universal-mobile-overlay";
   backdrop.className = "universal-mobile-drawer-overlay";
-  backdrop.onclick = closeUniversalMobileDrawer;
+  backdrop.addEventListener("click", closeUniversalMobileDrawer);
 
   const drawer = document.createElement("div");
   drawer.id = "universal-mobile-drawer";
   drawer.className = "universal-mobile-drawer-card";
   drawer.innerHTML = `
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; border-bottom: 1px solid var(--toon-border); padding-bottom: 0.85rem;">
-      <div style="display: flex; align-items: center; gap: 0.6rem;">
-        <a href="#" aria-label="Ir al inicio" onclick="closeUniversalMobileDrawer(); ${getRoleHomeAction(role)}">
-          <img src="/static/img/logo.png" alt="Donde David" style="height: 42px; width: auto; object-fit: contain;">
+    <div class="universal-mobile-drawer-header">
+      <div class="universal-mobile-drawer-brand">
+        <a href="#" aria-label="Ir al inicio" data-shell-action="home">
+          <img src="/static/img/logo.png" alt="Donde David" class="universal-mobile-drawer-logo">
         </a>
-        <span style="font-weight: 900; font-family: var(--font-display); color: var(--gold-accent); font-size: 0.95rem;">MENÚ</span>
+        <span class="universal-mobile-drawer-title">MENÚ</span>
       </div>
-      <button onclick="closeUniversalMobileDrawer()" style="background: transparent; border: none; color: #fff; font-size: 1.6rem; cursor: pointer;">&times;</button>
+      <button type="button" class="universal-mobile-drawer-close" data-shell-action="close-drawer" aria-label="Cerrar menú"><i data-lucide="x" aria-hidden="true"></i></button>
     </div>
 
-    <div style="flex: 1;">
-      <div style="font-size: 0.72rem; font-weight: 900; text-transform: uppercase; color: var(--cyan-accent); letter-spacing: 1px; margin-bottom: 0.6rem;">OPCIONES DEL MÓDULO</div>
+    <div class="universal-mobile-drawer-content">
+      <div class="universal-mobile-drawer-section-title">OPCIONES DEL MÓDULO</div>
       ${roleItems}
       ${(typeof Auth !== "undefined" && typeof Auth.isAdmin === "function" && Auth.isAdmin()) ? `
-        <div style="font-size: 0.72rem; font-weight: 900; text-transform: uppercase; color: var(--gold-accent); letter-spacing: 1px; margin: 1.25rem 0 0.6rem 0;">PANTALLAS DEL SISTEMA (ADMIN)</div>
-        <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); window.location.href='/static/admin/index.html';">⚙️ Panel Administrador</div>
-        <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); window.location.href='/static/caja/panel.html';">💰 Caja POS / Cobro</div>
-        <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); window.location.href='/static/cocina/monitor.html';">👨‍🍳 Monitor KDS Cocina</div>
-        <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); window.location.href='/static/mesero/panel.html';">🍽️ Meseros & Salón</div>
-        <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); window.location.href='/static/delivery/panel.html';">🛵 Despacho Delivery</div>
-        <div class="drawer-nav-item" onclick="closeUniversalMobileDrawer(); window.location.href='/static/gerencia/panel.html';">📈 Panel de Gerencia</div>
+        <div class="universal-mobile-drawer-admin-title">PANTALLAS DEL SISTEMA (ADMIN)</div>
+        <a class="drawer-nav-item" href="/static/admin/index.html"><i data-lucide="settings" aria-hidden="true"></i> Panel Administrador</a>
+        <a class="drawer-nav-item" href="/static/caja/panel.html"><i data-lucide="banknote" aria-hidden="true"></i> Caja POS / Cobro</a>
+        <a class="drawer-nav-item" href="/static/cocina/monitor.html"><i data-lucide="chef-hat" aria-hidden="true"></i> Monitor KDS Cocina</a>
+        <a class="drawer-nav-item" href="/static/mesero/panel.html"><i data-lucide="contact" aria-hidden="true"></i> Meseros & Salón</a>
+        <a class="drawer-nav-item" href="/static/delivery/panel.html"><i data-lucide="bike" aria-hidden="true"></i> Despacho Delivery</a>
+        <a class="drawer-nav-item" href="/static/gerencia/panel.html"><i data-lucide="chart-bar" aria-hidden="true"></i> Panel de Gerencia</a>
       ` : ''}
     </div>
 
     ${(typeof Auth !== "undefined" && Auth.getToken && Auth.getToken()) ? `
-    <div style="border-top: 1px solid var(--toon-border); padding-top: 1rem; margin-top: 1rem;">
-      <div class="drawer-nav-item" style="color: var(--neon-red); border-color: rgba(255,71,87,0.3);" onclick="closeUniversalMobileDrawer(); if (typeof Auth!=='undefined') Auth.logout(); else window.location.href='/login';">🚪 Cerrar Sesión / Salir</div>
+    <div class="universal-mobile-drawer-footer">
+      <button type="button" class="drawer-nav-item universal-mobile-drawer-logout" data-shell-action="logout"><i data-lucide="log-out" aria-hidden="true"></i> Cerrar Sesión / Salir</button>
     </div>` : ""}
   `;
 
   document.body.appendChild(backdrop);
   document.body.appendChild(drawer);
+  renderLucideIcons(drawer);
 }
 
 function toggleUniversalMobileDrawer() {
@@ -567,6 +581,8 @@ function toggleUniversalMobileDrawer() {
   if (overlay && drawer) {
     overlay.classList.toggle("open");
     drawer.classList.toggle("open");
+    const trigger = document.querySelector('[data-shell-action="toggle-drawer"]');
+    if (trigger) trigger.setAttribute("aria-expanded", String(drawer.classList.contains("open")));
   }
 }
 
@@ -575,7 +591,92 @@ function closeUniversalMobileDrawer() {
   const drawer = document.getElementById("universal-mobile-drawer");
   if (overlay) overlay.classList.remove("open");
   if (drawer) drawer.classList.remove("open");
+  const trigger = document.querySelector('[data-shell-action="toggle-drawer"]');
+  if (trigger) trigger.setAttribute("aria-expanded", "false");
 }
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeUniversalMobileDrawer();
+});
+
+document.addEventListener("click", event => {
+  const trigger = event.target?.closest?.("[data-shell-action], [data-shell-call]");
+  if (!trigger) return;
+
+  const action = trigger.dataset.shellAction;
+  if (action) {
+    if (action === "toggle-drawer") {
+      if (detectSystemRole() === "admin" && typeof window.toggleAdminDrawer === "function") {
+        window.toggleAdminDrawer();
+      } else {
+        toggleUniversalMobileDrawer();
+      }
+      return;
+    }
+    if (action === "home") {
+      event.preventDefault();
+      closeUniversalMobileDrawer();
+      handleUniversalHomeNavigation();
+      return;
+    }
+    if (action === "client-name") {
+      handleClientNamePillClick();
+      return;
+    }
+    if (action === "client-qr") {
+      handleClientMesaCameraClick();
+      return;
+    }
+    if (action === "close-drawer") {
+      closeUniversalMobileDrawer();
+      return;
+    }
+    if (action === "logout") {
+      closeUniversalMobileDrawer();
+      if (typeof Auth !== "undefined" && typeof Auth.logout === "function") {
+        Auth.logout();
+      } else {
+        window.location.href = "/login";
+      }
+      return;
+    }
+    if (action === "close-admin-screens") {
+      closeAdminScreensModal();
+      return;
+    }
+  }
+
+  const methodName = trigger.dataset.shellCall;
+  const allowedMethods = new Set([
+    "switchTab",
+    "showScreen",
+    "switchPosMainView",
+    "openModal",
+    "loadCocinaComandas",
+    "setKDSGridScale",
+    "loadMeseroData",
+    "loadCourierOrders",
+    "loadManagerDashboard"
+  ]);
+  if (!methodName || !allowedMethods.has(methodName) || typeof window[methodName] !== "function") return;
+
+  let args = [];
+  if (trigger.dataset.shellArgs) {
+    try {
+      args = JSON.parse(trigger.dataset.shellArgs);
+    } catch (error) {
+      console.error("Argumentos de navegación inválidos:", error);
+      return;
+    }
+    if (!Array.isArray(args)) {
+      console.error("Los argumentos de navegación deben ser una lista.");
+      return;
+    }
+  }
+
+  if (trigger.dataset.shellClose === "true") closeUniversalMobileDrawer();
+  window[methodName](...args);
+});
 
 function openAdminScreensModal() {
   let modal = document.getElementById("admin-screens-modal");
@@ -583,56 +684,62 @@ function openAdminScreensModal() {
     modal = document.createElement("div");
     modal.id = "admin-screens-modal";
     modal.className = "product-modal-backdrop";
-    modal.onclick = (e) => {
-      if (e.target === modal) closeAdminScreensModal();
-    };
+    modal.hidden = true;
+    modal.addEventListener("click", event => {
+      if (event.target === modal) closeAdminScreensModal();
+    });
     modal.innerHTML = `
       <div class="product-modal-card admin-screens-card">
         <div class="admin-screens-header">
           <h3 class="admin-screens-title">
-            <span>🖥️</span> PANTALLAS DEL SISTEMA
+            <i data-lucide="monitor" aria-hidden="true"></i> PANTALLAS DEL SISTEMA
           </h3>
-          <button class="modal-close-btn" onclick="closeAdminScreensModal()" aria-label="Cerrar modal">&times;</button>
+          <button type="button" class="modal-close-btn" data-shell-action="close-admin-screens" aria-label="Cerrar modal"><i data-lucide="x" aria-hidden="true"></i></button>
         </div>
         <p class="admin-screens-desc">
           Acceso rápido del Administrador a todos los paneles y pantallas del restaurante:
         </p>
         <div class="admin-screens-grid">
           <a href="/static/admin/index.html" class="admin-screens-link">
-            <span>⚙️</span> <span>Administración</span>
+            <i data-lucide="settings" aria-hidden="true"></i> <span>Administración</span>
           </a>
           <a href="/static/caja/panel.html" class="admin-screens-link">
-            <span>💰</span> <span>Caja POS Touch</span>
+            <i data-lucide="banknote" aria-hidden="true"></i> <span>Caja POS Touch</span>
           </a>
           <a href="/static/cocina/monitor.html" class="admin-screens-link">
-            <span>👨‍🍳</span> <span>Monitor Cocina KDS</span>
+            <i data-lucide="chef-hat" aria-hidden="true"></i> <span>Monitor Cocina KDS</span>
           </a>
           <a href="/static/mesero/panel.html" class="admin-screens-link">
-            <span>🍽️</span> <span>Meseros & Salón</span>
+            <i data-lucide="contact" aria-hidden="true"></i> <span>Meseros & Salón</span>
           </a>
           <a href="/static/delivery/panel.html" class="admin-screens-link">
-            <span>🛵</span> <span>Despacho Delivery</span>
+            <i data-lucide="bike" aria-hidden="true"></i> <span>Despacho Delivery</span>
           </a>
           <a href="/static/gerencia/panel.html" class="admin-screens-link">
-            <span>📈</span> <span>Panel de Gerencia</span>
+            <i data-lucide="chart-bar" aria-hidden="true"></i> <span>Panel de Gerencia</span>
           </a>
           <a href="/static/cliente/app.html" class="admin-screens-link">
-            <span>📱</span> <span>Menú Clientes (PWA)</span>
+            <i data-lucide="smartphone" aria-hidden="true"></i> <span>Menú Clientes (PWA)</span>
           </a>
           <a href="/static/index.html" class="admin-screens-link">
-            <span>🌐</span> <span>Portada Web Oficial</span>
+            <i data-lucide="globe" aria-hidden="true"></i> <span>Portada Web Oficial</span>
           </a>
         </div>
       </div>
     `;
     document.body.appendChild(modal);
   }
+  modal.hidden = false;
   modal.classList.add("open");
+  renderLucideIcons(modal);
 }
 
 function closeAdminScreensModal() {
   const modal = document.getElementById("admin-screens-modal");
-  if (modal) modal.classList.remove("open");
+  if (modal) {
+    modal.classList.remove("open");
+    modal.hidden = true;
+  }
 }
 
 window.showConfirmModal = function showConfirmModal({

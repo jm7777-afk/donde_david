@@ -32,7 +32,7 @@
     <!-- 1. SPLASH SCREEN -->
     <div id="screen-splash" class="screen u-text-align-center u-padding-3rem-1-5rem">
       <div class="u-margin-top-1rem">
-        <a href="#" aria-label="Recargar página" onclick="window.location.reload(); return false;">
+        <a href="#" aria-label="Recargar página" data-client-action="reload-page">
           <img src="/static/img/logo.png" alt="Donde David Logo Oficial" class="u-max-width-440px u-width-100 u-height-auto u-object-fit-contain u-filter-drop-shadow-0-0-35px-rgba-255-188-13-0-85 u-margin-bottom-0-75rem">
         </a>
         <p class="u-font-size-0-95rem u-color-token-gold-accent u-font-weight-800 u-text-transform-uppercase u-letter-spacing-2px">Fresh & Tasty!</p>
@@ -41,7 +41,7 @@
 
       <div class="u-margin-top-2-5rem">
         <p class="u-font-size-1-05rem u-font-weight-700 u-margin-bottom-1-5rem u-color-hex-fff">¡EL SABOR QUE TE HACE VOLVER!</p>
-        <button class="btn-gold u-width-100 u-font-size-1-05rem" onclick="showScreen('screen-home')">🚀 EXPLORAR MENÚ DELICIOSO</button>
+        <button class="btn-gold u-width-100 u-font-size-1-05rem" data-client-action="showScreen" data-client-arg-1="screen-home"><i data-lucide="rocket" class="client-icon" aria-hidden="true"></i> EXPLORAR MENÚ DELICIOSO</button>
       </div>
     </div>
 
@@ -54,22 +54,23 @@
       </div>
 
       <div id="table-service-actions" aria-label="Solicitudes de atención de mesa" class="u-display-none u-gap-0p6rem u-flex-wrap-wrap u-margin-0p75rem-0-1rem">
-        <button class="btn-gold" type="button" onclick="sendTableServiceRequest('LLAMAR_MESERO')">🙋 Llamar al mesero</button>
-        <button class="btn btn-outline" type="button" onclick="sendTableServiceRequest('SOLICITAR_CUENTA')">🧾 Solicitar la cuenta</button>
+        <button class="btn-gold" type="button" data-client-action="sendTableServiceRequest" data-client-arg-1="LLAMAR_MESERO"><i data-lucide="hand" class="client-icon" aria-hidden="true"></i> Llamar al mesero</button>
+        <button class="btn btn-outline" type="button" data-client-action="sendTableServiceRequest" data-client-arg-1="SOLICITAR_CUENTA"><i data-lucide="receipt" class="client-icon" aria-hidden="true"></i> Solicitar la cuenta</button>
       </div>
 
       <!-- Notificaciones de Promociones y Combos Activos -->
       <div id="client-promo-notifications" class="promo-notifications-bar u-display-none" aria-live="polite"></div>
 
-      <!-- 📌 BUSCADOR, FILTROS Y CATEGORÍAS DESLIZABLES EN UN SOLO LUGAR -->
+      <!-- Buscador, filtros y categorías deslizables -->
       <div class="u-position-sticky u-top-60px u-z-index-99 u-background-rgba-11-14-23-0-95 u-backdrop-filter-blur-14px u-margin-0-neg-1-25rem-1-25rem-neg-1-25rem u-padding-0-75rem-1-25rem-0-5rem-1-25rem u-border-bottom-1px-solid-token-toon-border">
         <div class="client-home-filter-bar">
           <div class="client-home-search-row">
-            <input type="search" id="home-search-input" class="form-control client-home-search-input" placeholder="🔍 ¿Qué te provoca hoy? Buscar plato..." oninput="filterHomeProducts(this.value)">
+            <i data-lucide="search" class="client-icon client-search-icon" aria-hidden="true"></i>
+            <input type="search" id="home-search-input" class="form-control client-home-search-input" placeholder="¿Qué te provoca hoy? Buscar plato..." aria-label="Buscar platos" data-client-input="filterHomeProducts" data-client-arg-1="$value" data-client-arg-1-type="special">
             <div id="home-filter-pills" class="client-home-filter-pills">
-              <button type="button" class="menu-filter-pill is-active" data-menu-filter="todos" onclick="setMenuModeFilter('todos')">Todos</button>
-              <button type="button" class="menu-filter-pill" data-menu-filter="promo" onclick="setMenuModeFilter('promo')">🔥 Promos</button>
-              <button type="button" class="menu-filter-pill" data-menu-filter="favoritos" onclick="setMenuModeFilter('favoritos')">❤️ Favoritos</button>
+              <button type="button" class="menu-filter-pill is-active" data-menu-filter="todos" data-client-action="setMenuModeFilter" data-client-arg-1="todos">Todos</button>
+              <button type="button" class="menu-filter-pill" data-menu-filter="promo" data-client-action="setMenuModeFilter" data-client-arg-1="promo"><i data-lucide="flame" class="client-icon" aria-hidden="true"></i> Promos</button>
+              <button type="button" class="menu-filter-pill" data-menu-filter="favoritos" data-client-action="setMenuModeFilter" data-client-arg-1="favoritos"><i data-lucide="heart" class="client-icon" aria-hidden="true"></i> Favoritos</button>
             </div>
           </div>
           <div id="home-categories-grid">
@@ -79,28 +80,28 @@
       </div>
 
       <!-- Catálogo principal visible de inmediato -->
-      <h3 class="u-font-size-1-1rem u-font-weight-800 u-margin-1-75rem-0-1rem-0 u-color-hex-fff">🍔 NUESTRO MENÚ</h3>
+      <h3 class="u-font-size-1-1rem u-font-weight-800 u-margin-1-75rem-0-1rem-0 u-color-hex-fff"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> NUESTRO MENÚ</h3>
       <div class="product-toon-grid" id="home-featured-grid">
         <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
         <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
       </div>
 
-      <!-- ALGORITMO: ⚡ REPETIR PEDIDO ANTERIOR CON 1-CLIC (USUARIOS AUTENTICADOS) -->
+      <!-- Repetir pedido anterior en un clic para usuarios autenticados -->
       <div id="reorder-algorithm-container" class="u-display-none u-background-linear-gradient-135deg-rgba-0-245-212-0-12-rgba-255-183-3-0-15 u-border-1-5px-solid-token-cyan-accent u-border-radius-16px u-padding-1-1rem u-margin-bottom-1-25rem u-margin-top-1-25rem u-box-shadow-0-8px-25px-rgba-0-245-212-0-2">
         <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-0-5rem">
-          <span class="u-font-size-0-78rem u-color-token-cyan-accent u-font-weight-900 u-letter-spacing-0-5px">⚡ REPETIR TU PEDIDO FAVORITO ANTERIOR</span>
+          <span class="u-font-size-0-78rem u-color-token-cyan-accent u-font-weight-900 u-letter-spacing-0-5px"><i data-lucide="zap" class="client-icon" aria-hidden="true"></i> REPETIR TU PEDIDO FAVORITO ANTERIOR</span>
           <span class="u-font-size-0-75rem u-background-token-cyan-accent u-color-hex-000 u-padding-0-15rem-0-55rem u-border-radius-20px u-font-weight-900">1-CLIC</span>
         </div>
         <div id="reorder-items-summary" class="u-font-size-0-95rem u-font-weight-900 u-color-hex-fff u-margin-bottom-0-2rem"></div>
         <small class="u-color-token-text-muted u-display-block u-margin-bottom-0-75rem">Verificaremos existencias y precios actuales antes de agregarlo al carrito.</small>
-        <button class="btn-gold u-width-100 u-padding-0-75rem u-font-weight-900 u-font-size-0-95rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" onclick="repeatLastOrderOneClick()">
-          ⚡ REPETIR PEDIDO #<span id="reorder-price-val"></span>
+        <button class="btn-gold u-width-100 u-padding-0-75rem u-font-weight-900 u-font-size-0-95rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" data-client-action="repeatLastOrderOneClick">
+          <i data-lucide="zap" class="client-icon" aria-hidden="true"></i> REPETIR PEDIDO #<span id="reorder-price-val"></span>
         </button>
       </div>
 
-      <!-- ALGORITMO: 💡 SUGERENCIAS PERSONALIZADAS SEGÚN HISTORIAL -->
+      <!-- Sugerencias personalizadas según historial -->
       <div id="smart-recommendations-container" class="u-display-none u-margin-bottom-1-25rem u-margin-top-1-25rem">
-        <h3 class="u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent u-margin-0-0-0-75rem-0">💡 SUGERIDOS PARA TI SEGÚN TUS GUSTOS</h3>
+        <h3 class="u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent u-margin-0-0-0-75rem-0"><i data-lucide="lightbulb" class="client-icon" aria-hidden="true"></i> SUGERIDOS PARA TI SEGÚN TUS GUSTOS</h3>
         <div id="smart-recommendations-grid" class="u-display-flex u-gap-0-85rem u-overflow-x-auto u-padding-bottom-0-5rem">
           <!-- Creados dinámicamente -->
         </div>
@@ -108,7 +109,7 @@
 
       <section id="home-guia-section" class="home-guia-section" hidden>
         <div class="home-guia-header">
-          <span>🎬 GUÍA Y NOVEDADES EN VIVO</span>
+          <span><i data-lucide="film" class="client-icon" aria-hidden="true"></i> GUÍA Y NOVEDADES EN VIVO</span>
         </div>
         <div id="home-guia-grid" class="home-guia-grid"></div>
       </section>
@@ -123,12 +124,15 @@
     <!-- 4. MENÚ & BÚSQUEDA -->
     <div id="screen-menu" class="screen u-padding-1-25rem">
       <div class="form-group u-margin-bottom-0-75rem">
-        <input type="text" id="menu-search-input" class="form-control" placeholder="🔍 Buscar por nombre o ingrediente..." oninput="filterMenuProducts()">
+        <label class="client-menu-search-control" for="menu-search-input">
+          <i data-lucide="search" class="client-icon" aria-hidden="true"></i>
+          <input type="text" id="menu-search-input" class="form-control" placeholder="Buscar por nombre o ingrediente..." aria-label="Buscar por nombre o ingrediente" data-client-input="filterMenuProducts">
+        </label>
       </div>
       <div id="menu-filter-pills" class="client-menu-filter-pills">
-        <button type="button" class="menu-filter-pill is-active" data-menu-filter="todos" onclick="setMenuModeFilter('todos')">🍽️ Todos</button>
-        <button type="button" class="menu-filter-pill" data-menu-filter="promo" onclick="setMenuModeFilter('promo')">🔥 En Promoción</button>
-        <button type="button" class="menu-filter-pill" data-menu-filter="favoritos" onclick="setMenuModeFilter('favoritos')">❤️ Favoritos</button>
+        <button type="button" class="menu-filter-pill is-active" data-menu-filter="todos" data-client-action="setMenuModeFilter" data-client-arg-1="todos"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> Todos</button>
+        <button type="button" class="menu-filter-pill" data-menu-filter="promo" data-client-action="setMenuModeFilter" data-client-arg-1="promo"><i data-lucide="flame" class="client-icon" aria-hidden="true"></i> En Promoción</button>
+        <button type="button" class="menu-filter-pill" data-menu-filter="favoritos" data-client-action="setMenuModeFilter" data-client-arg-1="favoritos"><i data-lucide="heart" class="client-icon" aria-hidden="true"></i> Favoritos</button>
       </div>
       <div class="product-toon-grid" id="menu-products-grid">
         <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
@@ -148,7 +152,7 @@
         </ol>
       </nav>
       <header class="client-section-heading">
-        <div><small>REVISA ANTES DE CONTINUAR</small><h2>🛒 Tu pedido</h2></div>
+        <div><small>REVISA ANTES DE CONTINUAR</small><h2><i data-lucide="shopping-cart" class="client-icon" aria-hidden="true"></i> Tu pedido</h2></div>
         <span id="client-cart-count" class="client-cart-count">0 artículos</span>
       </header>
       <div class="client-cart-grid">
@@ -156,29 +160,30 @@
           <div id="toon-cart-items" class="client-cart-list" aria-live="polite"></div>
 
           <section id="cart-upsell-section" class="cart-upsell-section" hidden>
-            <h3 class="cart-upsell-title">🍟 ¿Acompañas tu pedido con algo más?</h3>
+            <h3 class="cart-upsell-title"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> ¿Acompañas tu pedido con algo más?</h3>
             <div id="cart-upsell-grid" class="cart-upsell-grid"></div>
           </section>
         </div>
 
         <div class="client-cart-summary-col u-background-token-toon-card u-padding-1-25rem u-border-radius-token-radius-md u-margin-1-25rem-0 u-border-1px-solid-token-toon-border">
           <div class="checkout-coupon-box">
-            <label for="checkout-coupon-code" class="u-font-size-0-8rem u-font-weight-800">🎟️ ¿Tienes un código de cupón?</label>
+            <label for="checkout-coupon-code" class="u-font-size-0-8rem u-font-weight-800"><i data-lucide="ticket" class="client-icon" aria-hidden="true"></i> ¿Tienes un código de cupón?</label>
             <div class="checkout-coupon-row">
               <input type="text" id="checkout-coupon-code" class="form-control" maxlength="50" placeholder="Ej. COMBO20">
-              <button type="button" class="btn btn-outline" onclick="applyCheckoutCoupon()">Aplicar</button>
+              <button type="button" class="btn btn-outline" data-client-action="applyCheckoutCoupon">Aplicar</button>
             </div>
             <small id="checkout-coupon-status" class="checkout-coupon-status"></small>
           </div>
 
           <div class="checkout-tip-box">
-            <label class="u-font-size-0-8rem u-font-weight-800">💛 Propina opcional para el equipo</label>
+            <label for="checkout-tip-amount" class="u-font-size-0-8rem u-font-weight-800">Propina opcional para el equipo (USD)</label>
             <div id="cart-tip-pills" class="checkout-tip-pills">
-              <button type="button" class="tip-pill-btn is-active" data-tip-mode="none" onclick="setCheckoutTipMode('none')">Sin propina</button>
-              <button type="button" class="tip-pill-btn" data-tip-mode="5pct" onclick="setCheckoutTipMode('5pct')">5%</button>
-              <button type="button" class="tip-pill-btn" data-tip-mode="10pct" onclick="setCheckoutTipMode('10pct')">10%</button>
-              <button type="button" class="tip-pill-btn" data-tip-mode="2usd" onclick="setCheckoutTipMode('2usd')">+$2.00</button>
+              <button type="button" class="tip-pill-btn" data-tip-amount="1" data-client-action="setCheckoutTipAmount" data-client-arg-1="1" data-client-arg-1-type="number">$1</button>
+              <button type="button" class="tip-pill-btn" data-tip-amount="2" data-client-action="setCheckoutTipAmount" data-client-arg-1="2" data-client-arg-1-type="number">$2</button>
+              <button type="button" class="tip-pill-btn" data-tip-amount="5" data-client-action="setCheckoutTipAmount" data-client-arg-1="5" data-client-arg-1-type="number">$5</button>
+              <input id="checkout-tip-amount" class="form-control checkout-tip-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="Monto de propina en dólares" aria-describedby="checkout-tip-status" data-client-input="updateCheckoutTipAmountFromInput" data-client-arg-1="$value" data-client-arg-1-type="special">
             </div>
+            <small id="checkout-tip-status" class="checkout-tip-status" role="status" aria-live="polite">Escribe un monto o selecciona uno sugerido.</small>
           </div>
 
           <div class="u-display-flex u-justify-content-space-between u-color-token-text-muted u-margin-bottom-0-5rem"><span>Subtotal</span><span id="cart-subtotal">$0.00</span></div>
@@ -191,7 +196,7 @@
         </div>
       </div>
 
-      <button class="btn-gold checkout-submit-button u-width-100" onclick="startCheckoutFlow()">CONTINUAR · ENTREGA</button>
+      <button class="btn-gold checkout-submit-button u-width-100" data-client-action="startCheckoutFlow">CONTINUAR · ENTREGA</button>
     </div>
 
     <!-- 6. CHECKOUT 2/5: MODALIDAD Y DATOS DE ENTREGA -->
@@ -214,38 +219,38 @@
         <div class="form-group">
           <label for="checkout-type">MODALIDAD DEL PEDIDO</label>
           <div class="checkout-mode-pills" id="checkout-mode-pills" role="group" aria-label="Elegir modalidad de entrega">
-            <button type="button" class="checkout-mode-pill is-active" data-mode="mesa" onclick="setCheckoutModalityQuick('mesa')">🍽️ En Mesa (QR)</button>
-            <button type="button" class="checkout-mode-pill" data-mode="delivery" onclick="setCheckoutModalityQuick('delivery')">🛵 Delivery</button>
-            <button type="button" class="checkout-mode-pill" data-mode="llevar" onclick="setCheckoutModalityQuick('llevar')">🛍️ Para Llevar</button>
+            <button type="button" class="checkout-mode-pill is-active" data-mode="mesa" data-client-action="setCheckoutModalityQuick" data-client-arg-1="mesa"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> En Mesa (QR)</button>
+            <button type="button" class="checkout-mode-pill" data-mode="delivery" data-client-action="setCheckoutModalityQuick" data-client-arg-1="delivery"><i data-lucide="bike" class="client-icon" aria-hidden="true"></i> Delivery</button>
+            <button type="button" class="checkout-mode-pill" data-mode="llevar" data-client-action="setCheckoutModalityQuick" data-client-arg-1="llevar"><i data-lucide="shopping-bag" class="client-icon" aria-hidden="true"></i> Para Llevar</button>
           </div>
-          <select id="checkout-type" class="form-control" onchange="toggleCheckoutFields()">
-            <option value="mesa">🍽️ Pedido en Local / Mesa (Vía QR)</option>
-            <option value="delivery">🛵 Delivery (Entrega a Domicilio)</option>
-            <option value="llevar">🛍️ Para Llevar / Mostrador</option>
+          <select id="checkout-type" class="form-control" data-client-change="toggleCheckoutFields">
+            <option value="mesa"> Pedido en Local / Mesa (Vía QR)</option>
+            <option value="delivery"> Delivery (Entrega a Domicilio)</option>
+            <option value="llevar"> Para Llevar / Mostrador</option>
           </select>
         </div>
       </section>
 
       <div id="section-checkout-mesa" class="checkout-step-card checkout-table-card">
         <div class="u-display-flex u-justify-content-space-between u-align-items-center">
-          <h4 class="u-color-token-cyan-accent u-font-weight-800 u-margin-0 u-font-size-0-95rem">📱 UBICACIÓN VALIDADA POR QR</h4>
-          <button type="button" onclick="openQrScannerModal()" class="u-background-transparent u-border-1px-solid-token-cyan-accent u-color-token-cyan-accent u-font-size-0-75rem u-border-radius-12px u-padding-0-2rem-0-5rem u-cursor-pointer">📷 Escanear QR de Mesa</button>
+          <h4 class="u-color-token-cyan-accent u-font-weight-800 u-margin-0 u-font-size-0-95rem"><i data-lucide="smartphone" class="client-icon" aria-hidden="true"></i> UBICACIÓN VALIDADA POR QR</h4>
+          <button type="button" data-client-action="openQrScannerModal" class="u-background-transparent u-border-1px-solid-token-cyan-accent u-color-token-cyan-accent u-font-size-0-75rem u-border-radius-12px u-padding-0-2rem-0-5rem u-cursor-pointer"><i data-lucide="camera" class="client-icon" aria-hidden="true"></i> Escanear QR de Mesa</button>
         </div>
         <p class="u-font-size-0-85rem u-color-hex-fff u-margin-0-5rem-0-0-75rem-0">Estás pidiendo directamente en: <strong id="checkout-mesa-name">Escanea el QR de tu mesa</strong></p>
         
         <label class="checkout-choice-label">MODALIDAD DE COBRO EN MESA</label>
         <div class="checkout-choice-grid">
           <label class="checkout-choice">
-            <input type="radio" name="modo_pago" value="PAGAR_ANTES" checked onchange="syncMesaPaymentMode(this.value)"> <span><strong>Pagar antes</strong><small>Pago anticipado en Caja o Pago Móvil.</small></span>
+            <input type="radio" name="modo_pago" value="PAGAR_ANTES" checked data-client-change="syncMesaPaymentMode" data-client-arg-1="$value" data-client-arg-1-type="special"> <span><strong>Pagar antes</strong><small>Pago anticipado en Caja o Pago Móvil.</small></span>
           </label>
           <label class="checkout-choice">
-            <input type="radio" name="modo_pago" value="PAGAR_DESPUES" onchange="syncMesaPaymentMode(this.value)"> <span><strong>Pagar después (Cuenta abierta)</strong><small>Disfruta y paga en Caja al salir.</small></span>
+            <input type="radio" name="modo_pago" value="PAGAR_DESPUES" data-client-change="syncMesaPaymentMode" data-client-arg-1="$value" data-client-arg-1-type="special"> <span><strong>Pagar después (Cuenta abierta)</strong><small>Disfruta y paga en Caja al salir.</small></span>
           </label>
         </div>
       </div>
 
       <div id="section-checkout-delivery" class="checkout-step-card checkout-delivery-card u-display-none">
-        <h4 class="u-color-token-cyan-accent u-font-weight-900 u-margin-top-0 u-font-size-1rem">🛵 DATOS Y UBICACIÓN PARA DELIVERY</h4>
+        <h4 class="u-color-token-cyan-accent u-font-weight-900 u-margin-top-0 u-font-size-1rem"><i data-lucide="bike" class="client-icon" aria-hidden="true"></i> DATOS Y UBICACIÓN PARA DELIVERY</h4>
         <div class="form-group u-margin-bottom-0-75rem">
           <label for="deliv-nombre" class="u-color-token-text-primary u-font-size-0-82rem">Nombre completo de quien recibe</label>
           <input type="text" id="deliv-nombre" class="form-control" autocomplete="name" maxlength="160" placeholder="Ej. Juan Pérez">
@@ -258,9 +263,9 @@
           <label for="deliv-direccion" class="u-color-token-text-primary u-font-size-0-82rem">Dirección o referencia de entrega</label>
           <textarea id="deliv-direccion" class="form-control" rows="2" maxlength="500" autocomplete="street-address" placeholder="Av., edificio, urbanización, piso o punto de referencia"></textarea>
         </div>
-        <button class="btn btn-outline u-width-100 u-margin-bottom-0p65rem" type="button" onclick="openDeliveryMapModal()">🗺️ Elegir punto en el mapa</button>
-        <button class="btn-gold u-width-100 u-padding-0-85rem u-font-size-0-95rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000 u-font-weight-900 u-display-flex u-align-items-center u-justify-content-center u-gap-0-5rem" type="button" onclick="getDeviceGPSLocation()">
-          <span>📍 USAR MI UBICACIÓN ACTUAL DEL CELULAR</span>
+        <button class="btn btn-outline u-width-100 u-margin-bottom-0p65rem" type="button" data-client-action="openDeliveryMapModal"><i data-lucide="map" class="client-icon" aria-hidden="true"></i> Elegir punto en el mapa</button>
+        <button class="btn-gold u-width-100 u-padding-0-85rem u-font-size-0-95rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000 u-font-weight-900 u-display-flex u-align-items-center u-justify-content-center u-gap-0-5rem" type="button" data-client-action="getDeviceGPSLocation">
+          <span><i data-lucide="map-pin" class="client-icon" aria-hidden="true"></i> USAR MI UBICACIÓN ACTUAL DEL CELULAR</span>
         </button>
         <div id="gps-status-badge" class="u-font-size-0-82rem u-color-token-cyan-accent u-font-weight-800 u-display-none u-margin-top-0-6rem u-text-align-center"></div>
       </div>
@@ -269,8 +274,8 @@
         Retira tu pedido en el mostrador. Podrás coordinar el pago en el siguiente paso.
       </div>
       <div class="checkout-navigation">
-        <button class="btn btn-outline" type="button" onclick="showScreen('screen-carrito')">← Volver al carrito</button>
-        <button class="btn-gold" type="button" onclick="continueToOrderSummary()">CONTINUAR · RESUMEN →</button>
+        <button class="btn btn-outline" type="button" data-client-action="showScreen" data-client-arg-1="screen-carrito">← Volver al carrito</button>
+        <button class="btn-gold" type="button" data-client-action="continueToOrderSummary">CONTINUAR · RESUMEN →</button>
       </div>
     </div>
 
@@ -291,7 +296,7 @@
       </header>
       <section id="checkout-order-summary" class="checkout-step-card checkout-summary-card" aria-live="polite">
         <div id="checkout-summary-destination" class="checkout-destination-summary"></div>
-        <div class="checkout-step-title"><span>✓</span><div><h3>Productos y total</h3><small>Confirma cantidades, cargos y destino.</small></div></div>
+        <div class="checkout-step-title"><span><i data-lucide="check" class="client-icon" aria-hidden="true"></i></span><div><h3>Productos y total</h3><small>Confirma cantidades, cargos y destino.</small></div></div>
         <div id="checkout-cart-items" class="checkout-cart-items"></div>
         <h4>Resumen de pago</h4>
         <div class="u-display-grid u-gap-0p45rem">
@@ -306,8 +311,8 @@
         </div>
       </section>
       <div class="checkout-navigation">
-        <button class="btn btn-outline" type="button" onclick="showScreen('screen-checkout-delivery')">← Volver a entrega</button>
-        <button class="btn-gold" type="button" onclick="continueToPayment()">CONTINUAR · MÉTODO DE PAGO →</button>
+        <button class="btn btn-outline" type="button" data-client-action="showScreen" data-client-arg-1="screen-checkout-delivery">← Volver a entrega</button>
+        <button class="btn-gold" type="button" data-client-action="continueToPayment">CONTINUAR · MÉTODO DE PAGO →</button>
       </div>
     </div>
 
@@ -330,31 +335,31 @@
         <div class="checkout-step-title"><span>4</span><div><h3>Elige el método de pago</h3><small>El estado se actualizará en seguimiento cuando Caja lo confirme.</small></div></div>
         <div id="checkout-step4-mesa-mode" class="checkout-step4-mesa-card u-display-none">
           <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-0-5rem">
-            <strong class="u-color-token-cyan-accent u-font-size-0-85rem">🍽️ MESA ASIGNADA POR QR</strong>
+            <strong class="u-color-token-cyan-accent u-font-size-0-85rem"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> MESA ASIGNADA POR QR</strong>
             <span id="checkout-step4-mesa-label" class="u-color-token-gold-accent u-font-weight-900 u-font-size-0-9rem">Sin mesa</span>
           </div>
           <label class="checkout-choice-label">MODALIDAD DE COBRO EN MESA</label>
           <div class="checkout-choice-grid">
             <label class="checkout-choice">
-              <input type="radio" name="modo_pago_step4" value="PAGAR_ANTES" checked onchange="syncMesaPaymentMode(this.value)"> <span><strong>Pagar antes</strong><small>Caja o Pago Móvil ahora.</small></span>
+              <input type="radio" name="modo_pago_step4" value="PAGAR_ANTES" checked data-client-change="syncMesaPaymentMode" data-client-arg-1="$value" data-client-arg-1-type="special"> <span><strong>Pagar antes</strong><small>Caja o Pago Móvil ahora.</small></span>
             </label>
             <label class="checkout-choice">
-              <input type="radio" name="modo_pago_step4" value="PAGAR_DESPUES" onchange="syncMesaPaymentMode(this.value)"> <span><strong>Pagar después</strong><small>Cuenta abierta al salir.</small></span>
+              <input type="radio" name="modo_pago_step4" value="PAGAR_DESPUES" data-client-change="syncMesaPaymentMode" data-client-arg-1="$value" data-client-arg-1-type="special"> <span><strong>Pagar después</strong><small>Cuenta abierta al salir.</small></span>
             </label>
           </div>
         </div>
         <div class="form-group" id="checkout-payment-method-group">
           <label for="checkout-payment">FORMA DE PAGO</label>
-          <select id="checkout-payment" class="form-control" onchange="updateCheckoutPaymentFields()">
-            <option value="Efectivo">💵 Efectivo (USD o Bs.)</option>
-            <option value="Punto de Venta">💳 Punto de venta en Caja</option>
-            <option value="Pago Móvil">📱 Pago Móvil (verificación manual)</option>
+          <select id="checkout-payment" class="form-control" data-client-change="updateCheckoutPaymentFields">
+            <option value="Efectivo"> Efectivo (USD o Bs.)</option>
+            <option value="Punto de Venta"> Punto de venta en Caja</option>
+            <option value="Pago Móvil"> Pago Móvil (verificación manual)</option>
           </select>
         </div>
         <small id="checkout-rate-info" class="u-display-block u-color-token-text-muted u-margin-neg-0p5rem-0-0p75rem"></small>
         <div id="checkout-currency-group" class="form-group">
           <label for="checkout-currency">MONEDA DE PAGO</label>
-          <select id="checkout-currency" class="form-control" onchange="updateCheckoutAmountHint()">
+          <select id="checkout-currency" class="form-control" data-client-change="updateCheckoutAmountHint">
             <option value="VES">Bolívares (Bs.)</option>
             <option value="USD">Dólares (USD)</option>
           </select>
@@ -385,19 +390,19 @@
           </div>
           <div class="form-group">
             <label for="checkout-payment-reference">ÚLTIMOS 4 NÚMEROS DE REFERENCIA (SOLO NÚMEROS) *</label>
-            <input id="checkout-payment-reference" type="text" class="form-control" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Ej. 4821" oninput="sanitizeFourDigitRef(this)">
+            <input id="checkout-payment-reference" type="text" class="form-control" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="Ej. 4821" data-client-input="sanitizeFourDigitRef" data-client-arg-1="$element" data-client-arg-1-type="special">
           </div>
           <div class="form-group">
             <label for="checkout-payment-screenshot">CAPTURA DE PANTALLA DEL PAGO MÓVIL (OBLIGATORIA) *</label>
-            <input id="checkout-payment-screenshot" type="file" accept="image/png,image/jpeg,image/webp" class="form-control" onchange="uploadMobilePaymentScreenshot(event)">
+            <input id="checkout-payment-screenshot" type="file" accept="image/png,image/jpeg,image/webp" class="form-control" data-client-change="uploadMobilePaymentScreenshot" data-client-arg-1="$event" data-client-arg-1-type="special">
             <div id="checkout-pm-ocr-status" class="pm-ocr-status" role="status" aria-live="polite" hidden></div>
             <img id="checkout-pm-screenshot-preview" class="pm-screenshot-preview" alt="Captura del comprobante de Pago Móvil" hidden>
           </div>
         </div>
       </section>
       <div class="checkout-navigation">
-        <button class="btn btn-outline" type="button" onclick="showScreen('screen-checkout-summary')">← Volver al resumen</button>
-        <button class="btn-gold checkout-submit-button" type="button" onclick="submitFinalOrder()">CONFIRMAR PEDIDO · IR A SEGUIMIENTO →</button>
+        <button class="btn btn-outline" type="button" data-client-action="showScreen" data-client-arg-1="screen-checkout-summary">← Volver al resumen</button>
+        <button class="btn-gold checkout-submit-button" type="button" data-client-action="submitFinalOrder">CONFIRMAR PEDIDO · IR A SEGUIMIENTO →</button>
       </div>
     </div>
 
@@ -413,7 +418,7 @@
         </ol>
       </nav>
       <div class="u-background-token-toon-card u-padding-1-75rem-1-25rem u-border-radius-token-radius-md u-border-1px-solid-token-gold-accent">
-        <span class="u-font-size-3rem">🔥</span>
+        <span class="u-font-size-3rem"><i data-lucide="flame" class="client-icon" aria-hidden="true"></i></span>
         <h2 id="track-order-num" class="u-font-size-1-5rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-5rem">PEDIDO #1092</h2>
         <div id="track-order-status" class="u-font-size-1-2rem u-font-weight-800 u-margin-bottom-0-5rem">CONSULTANDO PEDIDO…</div>
         <p id="track-order-info" class="u-color-token-text-muted u-font-size-0-85rem">Estamos consultando el estado más reciente.</p>
@@ -421,15 +426,15 @@
         <div id="track-visual-stepper" class="tracking-visual-stepper" aria-hidden="true"></div>
         <div id="track-order-progress" role="status" aria-live="polite" class="u-text-align-left u-background-rgba-255-255-255-0p03 u-border-1px-solid-token-toon-border u-border-radius-12px u-padding-1rem u-margin-top-1rem"></div>
         <div id="track-delivery-code" hidden class="u-margin-top-1rem u-padding-1rem u-border-1px-solid-token-gold-accent u-border-radius-12px u-background-rgba-255-183-3-0p1">
-          <strong>🔐 Código de entrega</strong>
+          <strong><i data-lucide="lock" class="client-icon" aria-hidden="true"></i> Código de entrega</strong>
           <p class="u-margin-0p4rem-0-0">Comparte este código con el repartidor solo cuando recibas tu pedido.</p>
           <strong id="track-delivery-code-value" class="u-display-block u-font-size-1-6rem u-letter-spacing-0p2rem u-color-token-gold-accent u-margin-top-0p4rem"></strong>
         </div>
         <div id="track-order-map" class="u-margin-top-1rem"></div>
-        <button class="btn-outline u-width-100 u-margin-top-0p75rem" onclick="refreshTrackedOrder()">🔄 Actualizar estado</button>
+        <button class="btn-outline u-width-100 u-margin-top-0p75rem" data-client-action="refreshTrackedOrder"><i data-lucide="refresh-cw" class="client-icon" aria-hidden="true"></i> Actualizar estado</button>
 
-        <button class="btn-gold u-width-100 u-margin-top-1-25rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000 u-font-weight-900" onclick="openServiceRatingModal()">⭐ DEJAR MI CALIFICACIÓN DEL SERVICIO</button>
-        <button class="btn-gold u-width-100 u-margin-top-0-75rem" onclick="showScreen('screen-home')">VER MÁS PRODUCTOS O CONTINUAR</button>
+        <button class="btn-gold u-width-100 u-margin-top-1-25rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000 u-font-weight-900" data-client-action="openServiceRatingModal"><i data-lucide="star" class="client-icon" aria-hidden="true"></i> DEJAR MI CALIFICACIÓN DEL SERVICIO</button>
+        <button class="btn-gold u-width-100 u-margin-top-0-75rem" data-client-action="showScreen" data-client-arg-1="screen-home">VER MÁS PRODUCTOS O CONTINUAR</button>
       </div>
     </div>
 
@@ -444,41 +449,41 @@
       
       <!-- Encabezado de Usuario / Invitado -->
       <div id="profile-info-card" class="u-text-align-center u-margin-bottom-1-25rem">
-        <div id="profile-avatar" class="u-width-80px u-height-80px u-border-radius-50 u-background-token-gold-gradient u-display-inline-flex u-align-items-center u-justify-content-center u-font-size-2-2rem u-color-hex-000 u-font-weight-900 u-margin-0-auto-0-5rem-auto u-box-shadow-0-0-25px-rgba-255-183-3-0-4">👤</div>
+        <div id="profile-avatar" class="u-width-80px u-height-80px u-border-radius-50 u-background-token-gold-gradient u-display-inline-flex u-align-items-center u-justify-content-center u-font-size-2-2rem u-color-hex-000 u-font-weight-900 u-margin-0-auto-0-5rem-auto u-box-shadow-0-0-25px-rgba-255-183-3-0-4"><i data-lucide="user" class="client-icon" aria-hidden="true"></i></div>
         <h2 id="profile-name" class="u-font-size-1-35rem u-font-weight-900 u-color-hex-fff u-margin-0">Cliente Invitado</h2>
         <p id="profile-email" class="u-color-token-text-muted u-font-size-0-85rem u-margin-top-0-2rem">Navegando en modo pedido flash</p>
-        <button id="btn-client-tour" type="button" class="btn btn-outline u-margin-top-0-5rem u-border-radius-20px u-font-size-0-75rem" onclick="startClientTour(true)">❓ Ver guía interactiva</button>
+        <button id="btn-client-tour" type="button" class="btn btn-outline u-margin-top-0-5rem u-border-radius-20px u-font-size-0-75rem" data-client-action="startClientTour" data-client-arg-1="true" data-client-arg-1-type="boolean"><i data-lucide="circle-help" class="client-icon" aria-hidden="true"></i> Ver guía interactiva</button>
       </div>
 
       <!-- Tarjeta de Puntos Acumulados -->
       <div class="u-background-linear-gradient-135deg-rgba-255-183-3-0-18-rgba-0-245-212-0-12 u-border-1-5px-solid-token-gold-accent u-border-radius-16px u-padding-1-1rem u-margin-bottom-1-25rem u-text-align-center u-box-shadow-0-8px-20px-rgba-0-0-0-0-3">
         <span class="u-font-size-0-78rem u-color-token-gold-accent u-font-weight-800 u-text-transform-uppercase">MIS PUNTOS DE FIDELIDAD:</span>
-        <div id="profile-points-display" class="u-font-size-2-2rem u-font-weight-900 u-color-hex-fff u-margin-top-0-15rem">0 Puntos 🏆</div>
+        <div id="profile-points-display" class="u-font-size-2-2rem u-font-weight-900 u-color-hex-fff u-margin-top-0-15rem">0 Puntos <i data-lucide="trophy" class="client-icon" aria-hidden="true"></i></div>
         <small class="u-color-token-cyan-accent u-font-size-0-75rem u-font-weight-700">Los puntos varían por plato y se acreditan al confirmar el pago.</small>
       </div>
       <section id="profile-loyalty-panel" aria-labelledby="loyalty-title" class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-16px u-padding-1rem u-margin-bottom-1-25rem">
-        <h3 id="loyalty-title" class="u-margin-0-0-0p5rem u-color-token-gold-accent">🎁 Recompensas y movimientos</h3>
+        <h3 id="loyalty-title" class="u-margin-0-0-0p5rem u-color-token-gold-accent"><i data-lucide="gift" class="client-icon" aria-hidden="true"></i> Recompensas y movimientos</h3>
         <p id="loyalty-progress" class="u-color-token-text-muted u-font-size-0p85rem u-margin-0p5rem-0">Inicia sesión para consultar tus puntos.</p>
         <div id="loyalty-rewards" class="u-display-grid u-gap-0p5rem"></div>
         <div id="loyalty-history" aria-live="polite" class="u-display-grid u-gap-0p4rem u-margin-top-0p75rem"></div>
       </section>
 
-      <!-- ALGORITMO: ⚡ REPETIR PEDIDO ANTERIOR CON 1-CLIC EN PERFIL -->
+      <!-- Repetir pedido anterior en un clic desde el perfil -->
       <div id="profile-reorder-container" class="u-display-none u-background-linear-gradient-135deg-rgba-0-245-212-0-12-rgba-255-183-3-0-15 u-border-1-5px-solid-token-cyan-accent u-border-radius-16px u-padding-1-1rem u-margin-bottom-1-25rem u-box-shadow-0-8px-25px-rgba-0-245-212-0-2">
         <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-0-5rem">
-          <span class="u-font-size-0-78rem u-color-token-cyan-accent u-font-weight-900 u-letter-spacing-0-5px">⚡ REPETIR TU PEDIDO FAVORITO ANTERIOR</span>
+          <span class="u-font-size-0-78rem u-color-token-cyan-accent u-font-weight-900 u-letter-spacing-0-5px"><i data-lucide="zap" class="client-icon" aria-hidden="true"></i> REPETIR TU PEDIDO FAVORITO ANTERIOR</span>
           <span class="u-font-size-0-75rem u-background-token-cyan-accent u-color-hex-000 u-padding-0-15rem-0-55rem u-border-radius-20px u-font-weight-900">1-CLIC</span>
         </div>
         <div id="profile-reorder-summary" class="u-font-size-0-95rem u-font-weight-900 u-color-hex-fff u-margin-bottom-0-2rem"></div>
         <small class="u-color-token-text-muted u-display-block u-margin-bottom-0-75rem">Verificaremos existencias y precios actuales antes de agregarlo al carrito.</small>
-        <button class="btn-gold u-width-100 u-padding-0-75rem u-font-weight-900 u-font-size-0-95rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" onclick="repeatLastOrderOneClick()">
-          ⚡ REPETIR PEDIDO #<span id="profile-reorder-price-val"></span>
+        <button class="btn-gold u-width-100 u-padding-0-75rem u-font-weight-900 u-font-size-0-95rem u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" data-client-action="repeatLastOrderOneClick">
+          <i data-lucide="zap" class="client-icon" aria-hidden="true"></i> REPETIR PEDIDO #<span id="profile-reorder-price-val"></span>
         </button>
       </div>
 
-      <!-- ALGORITMO: 💡 SUGERENCIAS PERSONALIZADAS SEGÚN HISTORIAL EN PERFIL -->
+      <!-- Sugerencias personalizadas según historial en el perfil -->
       <div id="profile-smart-recommendations-container" class="u-display-none u-margin-bottom-1-25rem">
-        <h3 class="u-font-size-1-05rem u-font-weight-900 u-color-token-gold-accent u-margin-0-0-0-75rem-0">💡 SUGERIDOS PARA TI SEGÚN TUS GUSTOS</h3>
+        <h3 class="u-font-size-1-05rem u-font-weight-900 u-color-token-gold-accent u-margin-0-0-0-75rem-0"><i data-lucide="lightbulb" class="client-icon" aria-hidden="true"></i> SUGERIDOS PARA TI SEGÚN TUS GUSTOS</h3>
         <div id="profile-smart-recommendations-grid" class="u-display-flex u-gap-0-85rem u-overflow-x-auto u-padding-bottom-0-5rem">
           <!-- Creados dinámicamente -->
         </div>
@@ -486,11 +491,11 @@
 
       <!-- Botones de Acción de Autenticación & Registro -->
       <div id="profile-actions-container" class="u-display-flex u-flex-direction-column u-gap-0-75rem">
-        <button class="btn-gold u-width-100 u-font-size-1rem" onclick="openModal('client-login-modal')">
-          🔑 INICIAR SESIÓN EN MI CUENTA
+        <button class="btn-gold u-width-100 u-font-size-1rem" data-client-action="openModal" data-client-arg-1="client-login-modal">
+          <i data-lucide="key" class="client-icon" aria-hidden="true"></i> INICIAR SESIÓN EN MI CUENTA
         </button>
-        <button class="btn-gold u-width-100 u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" onclick="openModal('client-register-modal')">
-          📝 REGISTRARME COMO NUEVO CLIENTE (+50 PTS)
+        <button class="btn-gold u-width-100 u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" data-client-action="openModal" data-client-arg-1="client-register-modal">
+          <i data-lucide="pen-line" class="client-icon" aria-hidden="true"></i> REGISTRARME COMO NUEVO CLIENTE (+50 PTS)
         </button>
       </div>
     </div>
@@ -498,13 +503,13 @@
     <!-- MODAL DE REGISTRO DE CLIENTE USUARIO DENTRO DE LA PLATAFORMA -->
     <div class="product-modal-backdrop" id="client-register-modal">
       <div class="product-modal-card auth-modal-card">
-        <button class="modal-close-btn" type="button" onclick="closeModal('client-register-modal')">&times;</button>
+        <button class="modal-close-btn" type="button" data-client-action="closeModal" data-client-arg-1="client-register-modal">&times;</button>
         <div class="auth-mode-tabs">
-          <button type="button" class="auth-mode-tab" onclick="closeModal('client-register-modal'); openModal('client-login-modal')">🔑 Iniciar Sesión</button>
-          <button type="button" class="auth-mode-tab is-active">🎁 Crear Cuenta (+50 Pts)</button>
+          <button type="button" class="auth-mode-tab" data-client-action="switch-register-to-login"><i data-lucide="key" class="client-icon" aria-hidden="true"></i> Iniciar Sesión</button>
+          <button type="button" class="auth-mode-tab is-active"><i data-lucide="gift" class="client-icon" aria-hidden="true"></i> Crear Cuenta (+50 Pts)</button>
         </div>
         <div class="auth-modal-header">
-          <div class="auth-modal-icon">🎁</div>
+          <div class="auth-modal-icon"><i data-lucide="gift" class="client-icon" aria-hidden="true"></i></div>
           <h3 class="u-font-size-1-3rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-2rem">CREA TU CUENTA CLIENTE</h3>
           <p class="u-color-token-text-muted u-font-size-0-82rem">Acumula puntos en cada pedido y repite tus favoritos en un clic.</p>
         </div>
@@ -537,20 +542,20 @@
           <label for="reg-pass" class="u-color-token-text-primary u-font-size-0-8rem">Contraseña</label>
           <div class="password-input-wrapper">
             <input type="password" id="reg-pass" class="form-control" placeholder="Mínimo 12 caracteres" minlength="12" maxlength="72" autocomplete="new-password">
-            <button type="button" class="password-toggle-btn" id="toggle-client-reg-pass" onclick="toggleClientPasswordVisibility('reg-pass', 'toggle-client-reg-pass')" aria-label="Mostrar u ocultar contraseña" aria-pressed="false">
+            <button type="button" class="password-toggle-btn" id="toggle-client-reg-pass" data-client-action="toggleClientPasswordVisibility" data-client-arg-1="reg-pass" data-client-arg-2="toggle-client-reg-pass" aria-label="Mostrar u ocultar contraseña" aria-pressed="false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             </button>
           </div>
           <small class="auth-pass-hint">Usa al menos 12 caracteres entre letras y números.</small>
         </div>
 
-        <button type="button" class="btn-gold u-width-100 u-font-size-1-1rem u-padding-0-85rem" onclick="submitClientUserRegistration()">
-          🚀 REGISTRARME Y GANAR +50 PUNTOS
+        <button type="button" class="btn-gold u-width-100 u-font-size-1-1rem u-padding-0-85rem" data-client-action="submitClientUserRegistration">
+          <i data-lucide="rocket" class="client-icon" aria-hidden="true"></i> REGISTRARME Y GANAR +50 PUNTOS
         </button>
 
         <div class="auth-modal-footer">
           <span class="u-color-token-text-muted">¿Ya tienes cuenta?</span>
-          <a onclick="closeModal('client-register-modal'); openModal('client-login-modal')" class="u-color-token-cyan-accent u-font-weight-800 u-cursor-pointer u-margin-left-0-3rem">Iniciar Sesión</a>
+          <a data-client-action="switch-register-to-login" class="u-color-token-cyan-accent u-font-weight-800 u-cursor-pointer u-margin-left-0-3rem">Iniciar Sesión</a>
         </div>
       </div>
     </div>
@@ -558,13 +563,13 @@
     <!-- MODAL DE INICIO DE SESIÓN CLIENTE -->
     <div class="product-modal-backdrop" id="client-login-modal">
       <div class="product-modal-card auth-modal-card">
-        <button class="modal-close-btn" type="button" onclick="closeModal('client-login-modal')">&times;</button>
+        <button class="modal-close-btn" type="button" data-client-action="closeModal" data-client-arg-1="client-login-modal">&times;</button>
         <div class="auth-mode-tabs">
-          <button type="button" class="auth-mode-tab is-active">🔑 Iniciar Sesión</button>
-          <button type="button" class="auth-mode-tab" onclick="closeModal('client-login-modal'); openModal('client-register-modal')">🎁 Crear Cuenta (+50 Pts)</button>
+          <button type="button" class="auth-mode-tab is-active"><i data-lucide="key" class="client-icon" aria-hidden="true"></i> Iniciar Sesión</button>
+          <button type="button" class="auth-mode-tab" data-client-action="switch-login-to-register"><i data-lucide="gift" class="client-icon" aria-hidden="true"></i> Crear Cuenta (+50 Pts)</button>
         </div>
         <div class="auth-modal-header">
-          <div class="auth-modal-icon">🔑</div>
+          <div class="auth-modal-icon"><i data-lucide="key" class="client-icon" aria-hidden="true"></i></div>
           <h3 class="u-font-size-1-3rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-2rem">BIENVENIDO DE NUEVO</h3>
           <p class="u-color-token-text-muted u-font-size-0-82rem">Ingresa para canjear puntos y repetir tus pedidos favoritos.</p>
         </div>
@@ -577,7 +582,7 @@
           <label for="login-pass-input" class="u-color-token-text-primary u-font-size-0-8rem">Contraseña</label>
           <div class="password-input-wrapper">
             <input type="password" id="login-pass-input" class="form-control" placeholder="••••••••" autocomplete="current-password">
-            <button type="button" class="password-toggle-btn" id="toggle-client-pass" onclick="toggleClientPasswordVisibility('login-pass-input', 'toggle-client-pass')" aria-label="Mostrar u ocultar contraseña" aria-pressed="false">
+            <button type="button" class="password-toggle-btn" id="toggle-client-pass" data-client-action="toggleClientPasswordVisibility" data-client-arg-1="login-pass-input" data-client-arg-2="toggle-client-pass" aria-label="Mostrar u ocultar contraseña" aria-pressed="false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             </button>
           </div>
@@ -590,20 +595,20 @@
           </label>
         </div>
 
-        <button type="button" class="btn-gold u-width-100 u-font-size-1-1rem u-padding-0-85rem" onclick="submitClientLogin()">
-          🔑 INICIAR SESIÓN
+        <button type="button" class="btn-gold u-width-100 u-font-size-1-1rem u-padding-0-85rem" data-client-action="submitClientLogin">
+          <i data-lucide="key" class="client-icon" aria-hidden="true"></i> INICIAR SESIÓN
         </button>
 
         <div class="auth-modal-footer">
           <span class="u-color-token-text-muted">¿No tienes cuenta?</span>
-          <a onclick="closeModal('client-login-modal'); openModal('client-register-modal')" class="u-color-token-cyan-accent u-font-weight-800 u-cursor-pointer u-margin-left-0-3rem">Regístrate (+50 Pts)</a>
+          <a data-client-action="switch-login-to-register" class="u-color-token-cyan-accent u-font-weight-800 u-cursor-pointer u-margin-left-0-3rem">Regístrate (+50 Pts)</a>
         </div>
       </div>
     </div>
 
     <!-- WIDGET CARRITO FLOTANTE (REQUERIMIENTO #1) -->
-    <div class="floating-cart-widget u-display-none" id="floating-cart-btn" onclick="showScreen('screen-carrito')">
-      <span>🛒 VER PEDIDO</span>
+    <div class="floating-cart-widget u-display-none" id="floating-cart-btn" role="button" tabindex="0" aria-label="Abrir carrito" data-client-action="showScreen" data-client-arg-1="screen-carrito">
+      <span><i data-lucide="shopping-cart" class="client-icon" aria-hidden="true"></i> VER PEDIDO</span>
       <span class="floating-cart-badge" id="floating-cart-count">0</span>
       <span id="floating-cart-price" class="u-border-left-1px-solid-rgba-0-0-0-0-3 u-padding-left-0-5rem">$0.00</span>
     </div>
@@ -612,33 +617,33 @@
     <nav class="bottom-bar" id="app-bottom-nav">
       <ul>
         <li>
-          <a class="nav-item active" onclick="showScreen('screen-home')" title="Inicio">
-            <span>🏠</span>
+          <a class="nav-item active" role="button" tabindex="0" data-client-action="showScreen" data-client-arg-1="screen-home" title="Inicio">
+            <span><i data-lucide="home" class="client-icon" aria-hidden="true"></i></span>
             <small>Inicio</small>
           </a>
         </li>
         <li>
-          <a class="nav-item" onclick="openQrScannerModal()" title="Escanear QR con Cámara">
-            <span class="u-color-token-cyan-accent u-font-size-1-4rem u-filter-drop-shadow-0-0-8px-token-cyan-accent">📷</span>
+          <a class="nav-item" role="button" tabindex="0" data-client-action="openQrScannerModal" title="Escanear QR con Cámara">
+            <span class="u-color-token-cyan-accent u-font-size-1-4rem u-filter-drop-shadow-0-0-8px-token-cyan-accent"><i data-lucide="camera" class="client-icon" aria-hidden="true"></i></span>
             <small class="u-color-token-cyan-accent u-font-weight-800">Escanear QR</small>
           </a>
         </li>
         <li>
-          <a class="nav-item u-position-relative" onclick="showScreen('screen-carrito')" title="Carrito">
-            <span>🛒</span>
+          <a class="nav-item u-position-relative" role="button" tabindex="0" data-client-action="showScreen" data-client-arg-1="screen-carrito" title="Carrito">
+            <span><i data-lucide="shopping-cart" class="client-icon" aria-hidden="true"></i></span>
             <small>Carrito</small>
             <span class="badge badge-PENDIENTE u-position-absolute u-top-neg-4px u-right-4px u-font-size-0-65rem u-padding-2px-6px" id="nav-cart-badge">0</span>
           </a>
         </li>
         <li>
-          <a class="nav-item" onclick="showScreen('screen-historial')" title="Pedidos">
-            <span>📋</span>
+          <a class="nav-item" role="button" tabindex="0" data-client-action="showScreen" data-client-arg-1="screen-historial" title="Pedidos">
+            <span><i data-lucide="clipboard-list" class="client-icon" aria-hidden="true"></i></span>
             <small>Pedidos</small>
           </a>
         </li>
         <li>
-          <a class="nav-item" onclick="showScreen('screen-perfil')" title="Perfil">
-            <span>👤</span>
+          <a class="nav-item" role="button" tabindex="0" data-client-action="showScreen" data-client-arg-1="screen-perfil" title="Perfil">
+            <span><i data-lucide="user" class="client-icon" aria-hidden="true"></i></span>
             <small>Perfil</small>
           </a>
         </li>
@@ -650,8 +655,8 @@
   <!-- MODAL ESCANER QR DE MESA CON CÁMARA REAL (SOLO MESAS REGISTRADAS O QR ESCANEADO) -->
   <div class="product-modal-backdrop" id="qr-scanner-modal">
     <div class="product-modal-card u-max-width-440px u-padding-1-75rem u-text-align-center">
-      <button type="button" class="modal-close-btn" onclick="closeQrScannerModal()">&times;</button>
-      <span class="u-font-size-2-8rem">📷</span>
+      <button type="button" class="modal-close-btn" data-client-action="closeQrScannerModal">&times;</button>
+      <span class="u-font-size-2-8rem"><i data-lucide="camera" class="client-icon" aria-hidden="true"></i></span>
       <h3 class="u-font-size-1-4rem u-font-weight-900 u-color-token-cyan-accent u-margin-top-0-3rem">ESCANEAR CÓDIGO QR DE MESA</h3>
       <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-top-0-2rem u-margin-bottom-1rem">Apunta la cámara del dispositivo al código QR impreso en tu mesa. Solo se asignan mesas registradas por el administrador.</p>
 
@@ -661,29 +666,29 @@
       <div id="qr-scanner-admin-status" class="qr-admin-status-box">
         Verificando mesas registradas por el restaurante…
       </div>
-      <button type="button" class="btn btn-outline u-width-100" onclick="startRealCameraQrScanner()">🔄 Reintentar cámara QR</button>
+      <button type="button" class="btn btn-outline u-width-100" data-client-action="startRealCameraQrScanner"><i data-lucide="refresh-cw" class="client-icon" aria-hidden="true"></i> Reintentar cámara QR</button>
     </div>
   </div>
 
   <!-- MODAL DE SELECCIÓN DE MODALIDAD (MESA / LLEVAR / DELIVERY) - ESTILO CASHEA -->
   <div class="product-modal-backdrop" id="order-modality-modal">
     <div class="product-modal-card u-max-width-460px u-padding-1-75rem u-text-align-center">
-      <button class="modal-close-btn" onclick="closeModal('order-modality-modal')">&times;</button>
-      <span class="u-font-size-2-8rem">⚡</span>
+      <button class="modal-close-btn" data-client-action="closeModal" data-client-arg-1="order-modality-modal">&times;</button>
+      <span class="u-font-size-2-8rem"><i data-lucide="zap" class="client-icon" aria-hidden="true"></i></span>
       <h3 class="u-font-size-1-4rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-3rem">¿CÓMO DESEAS RECIBIR TU PEDIDO?</h3>
       <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-bottom-1-25rem">Selecciona tu preferencia para procesar tu orden al instante.</p>
 
       <div class="u-display-flex u-flex-direction-column u-gap-0-85rem u-margin-bottom-1-25rem">
-        <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" onclick="selectOrderModality('mesa')">
-          <span>🍽️ COMER EN MESA (CÁMARA QR)</span>
+        <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" data-client-action="selectOrderModality" data-client-arg-1="mesa">
+          <span><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> COMER EN MESA (CÁMARA QR)</span>
           <span>→</span>
         </button>
-        <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-ffb703-hex-ff7a00 u-color-hex-000" onclick="selectOrderModality('llevar')">
-          <span>🛍️ PARA LLEVAR (MOSTRADOR)</span>
+        <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-ffb703-hex-ff7a00 u-color-hex-000" data-client-action="selectOrderModality" data-client-arg-1="llevar">
+          <span><i data-lucide="shopping-bag" class="client-icon" aria-hidden="true"></i> PARA LLEVAR (MOSTRADOR)</span>
           <span>→</span>
         </button>
-        <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-a855f7-hex-6366f1 u-color-hex-fff" onclick="selectOrderModality('delivery')">
-          <span>🛵 DELIVERY (CON MAPA GPS)</span>
+        <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-a855f7-hex-6366f1 u-color-hex-fff" data-client-action="selectOrderModality" data-client-arg-1="delivery">
+          <span><i data-lucide="bike" class="client-icon" aria-hidden="true"></i> DELIVERY (CON MAPA GPS)</span>
           <span>→</span>
         </button>
       </div>
@@ -693,17 +698,17 @@
   <!-- MODAL SELECCIÓN MODO PAGO EN MESA (PAGAR ANTES VS PAGAR DESPUÉS) -->
   <div class="product-modal-backdrop" id="mesa-payment-option-modal">
     <div class="product-modal-card u-max-width-440px u-padding-1-75rem u-text-align-center">
-      <button class="modal-close-btn" onclick="closeModal('mesa-payment-option-modal')">&times;</button>
-      <span class="u-font-size-2-8rem">💳</span>
+      <button class="modal-close-btn" data-client-action="closeModal" data-client-arg-1="mesa-payment-option-modal">&times;</button>
+      <span class="u-font-size-2-8rem"><i data-lucide="credit-card" class="client-icon" aria-hidden="true"></i></span>
       <h3 class="u-font-size-1-4rem u-font-weight-900 u-color-token-cyan-accent u-margin-top-0-3rem">OPCIÓN DE PAGO EN MESA</h3>
       <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-bottom-1-25rem">¿Deseas pagar ahora o mantener tu cuenta abierta para pagar al salir?</p>
 
       <div class="u-display-flex u-flex-direction-column u-gap-0-85rem">
-        <button class="btn-gold u-padding-1rem u-font-size-1rem" onclick="chooseMesaPaymentMode('PAGAR_ANTES')">
-          ⚡ CONTINUAR AL PAGO
+        <button class="btn-gold u-padding-1rem u-font-size-1rem" data-client-action="chooseMesaPaymentMode" data-client-arg-1="PAGAR_ANTES">
+          <i data-lucide="zap" class="client-icon" aria-hidden="true"></i> CONTINUAR AL PAGO
         </button>
-        <button class="btn-gold u-padding-1rem u-font-size-1rem u-background-rgba-255-255-255-0-08 u-border-1px-solid-token-gold-accent u-color-hex-fff" onclick="chooseMesaPaymentMode('PAGAR_DESPUES')">
-          🧾 CUENTA ABIERTA (PAGAR AL SALIR)
+        <button class="btn-gold u-padding-1rem u-font-size-1rem u-background-rgba-255-255-255-0-08 u-border-1px-solid-token-gold-accent u-color-hex-fff" data-client-action="chooseMesaPaymentMode" data-client-arg-1="PAGAR_DESPUES">
+          <i data-lucide="receipt" class="client-icon" aria-hidden="true"></i> CUENTA ABIERTA (PAGAR AL SALIR)
         </button>
       </div>
     </div>
@@ -712,8 +717,8 @@
   <!-- MODAL SELECCIÓN DE UBICACIÓN MAPA DELIVERY (LEAFLET GPS PICKER) -->
   <div class="product-modal-backdrop" id="delivery-map-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('delivery-map-modal')">&times;</button>
-      <h3 class="u-font-size-1-2rem u-font-weight-900 u-color-token-cyan-accent u-margin-top-0">📍 SELECCIONA TU UBICACIÓN DE ENTREGA</h3>
+      <button class="modal-close-btn" data-client-action="closeModal" data-client-arg-1="delivery-map-modal">&times;</button>
+      <h3 class="u-font-size-1-2rem u-font-weight-900 u-color-token-cyan-accent u-margin-top-0"><i data-lucide="map-pin" class="client-icon" aria-hidden="true"></i> SELECCIONA TU UBICACIÓN DE ENTREGA</h3>
       <p class="u-color-token-text-muted u-font-size-0-82rem u-margin-bottom-0-75rem">Arrastra el marcador en el mapa para fijar tu dirección exacta de entrega.</p>
 
       <div id="leaflet-map-container" class="u-width-100 u-height-240px u-border-radius-12px u-border-2px-solid-token-cyan-accent u-margin-bottom-0-85rem"></div>
@@ -723,8 +728,8 @@
         <input type="text" id="map-address-input" class="form-control" placeholder="Ej. Res. Las Flores, Apto 4B, frente a la farmacia">
       </div>
 
-      <button class="btn-gold u-width-100 u-font-size-1rem" onclick="confirmDeliveryMapLocation()">
-        ✅ CONFIRMAR UBICACIÓN Y CONTINUAR
+      <button class="btn-gold u-width-100 u-font-size-1rem" data-client-action="confirmDeliveryMapLocation">
+        <i data-lucide="circle-check" class="client-icon" aria-hidden="true"></i> CONFIRMAR UBICACIÓN Y CONTINUAR
       </button>
     </div>
   </div>
@@ -732,25 +737,25 @@
   <!-- MODAL CALIFICACIÓN DEL SERVICIO / RATING CON ESTRELLAS -->
   <div class="product-modal-backdrop" id="service-rating-modal">
     <div class="product-modal-card u-max-width-400px u-padding-1-75rem u-text-align-center">
-      <button class="modal-close-btn" onclick="closeModal('service-rating-modal')">&times;</button>
-      <span class="u-font-size-2-8rem">⭐</span>
+      <button class="modal-close-btn" data-client-action="closeModal" data-client-arg-1="service-rating-modal">&times;</button>
+      <span class="u-font-size-2-8rem"><i data-lucide="star" class="client-icon" aria-hidden="true"></i></span>
       <h3 class="u-font-size-1-3rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-2rem">¡CALIFICA TU EXPERIENCIA!</h3>
       <p class="u-color-token-text-muted u-font-size-0-82rem u-margin-bottom-1rem">¿Qué tal estuvo tu atención y la comida hoy en Donde David?</p>
 
       <div id="star-rating-picker" class="u-font-size-2rem u-display-flex u-justify-content-center u-gap-0-5rem u-margin-bottom-1rem u-cursor-pointer">
-        <span onclick="setRatingStars(1)">⭐</span>
-        <span onclick="setRatingStars(2)">⭐</span>
-        <span onclick="setRatingStars(3)">⭐</span>
-        <span onclick="setRatingStars(4)">⭐</span>
-        <span onclick="setRatingStars(5)">⭐</span>
+        <button type="button" class="client-rating-star" aria-label="Calificar con 1 estrella" data-client-action="setRatingStars" data-client-arg-1="1" data-client-arg-1-type="number"><i data-lucide="star" class="client-icon" aria-hidden="true"></i></button>
+        <button type="button" class="client-rating-star" aria-label="Calificar con 2 estrellas" data-client-action="setRatingStars" data-client-arg-1="2" data-client-arg-1-type="number"><i data-lucide="star" class="client-icon" aria-hidden="true"></i></button>
+        <button type="button" class="client-rating-star" aria-label="Calificar con 3 estrellas" data-client-action="setRatingStars" data-client-arg-1="3" data-client-arg-1-type="number"><i data-lucide="star" class="client-icon" aria-hidden="true"></i></button>
+        <button type="button" class="client-rating-star" aria-label="Calificar con 4 estrellas" data-client-action="setRatingStars" data-client-arg-1="4" data-client-arg-1-type="number"><i data-lucide="star" class="client-icon" aria-hidden="true"></i></button>
+        <button type="button" class="client-rating-star" aria-label="Calificar con 5 estrellas" data-client-action="setRatingStars" data-client-arg-1="5" data-client-arg-1-type="number"><i data-lucide="star" class="client-icon" aria-hidden="true"></i></button>
       </div>
 
       <div class="form-group u-margin-bottom-1rem">
         <textarea id="rating-comment-input" class="form-control" rows="2" placeholder="Déjanos un comentario o sugerencia..."></textarea>
       </div>
 
-      <button class="btn-gold u-width-100 u-font-size-1rem" onclick="submitServiceRating()">
-        🌟 ENVIAR CALIFICACIÓN Y FINALIZAR
+      <button class="btn-gold u-width-100 u-font-size-1rem" data-client-action="submitServiceRating">
+        <i data-lucide="star" class="client-icon" aria-hidden="true"></i> ENVIAR CALIFICACIÓN Y FINALIZAR
       </button>
     </div>
   </div>
@@ -758,11 +763,11 @@
   <!-- MODAL DE DETALLE Y PERSONALIZACIÓN DE INGREDIENTES Y EXTRAS POR CATEGORÍA (REQUERIMIENTO #2 & #5) -->
   <div class="product-modal-backdrop" id="product-detail-modal">
     <div class="product-modal-card product-detail-card">
-      <button class="modal-close-btn" type="button" aria-label="Cerrar detalle del producto" onclick="closeProductModal()">&times;</button>
-      <div class="product-hero-media-wrap" onclick="openDishLightbox()" role="button" tabindex="0" aria-label="Ampliar y ver galería de fotos del plato">
+      <button class="modal-close-btn" type="button" aria-label="Cerrar detalle del producto" data-client-action="closeProductModal">&times;</button>
+      <div class="product-hero-media-wrap" data-client-action="openDishLightbox" role="button" tabindex="0" aria-label="Ampliar y ver galería de fotos del plato">
         <img id="modal-product-img" src="" class="product-hero-img" alt="Producto">
         <video id="modal-product-hero-video" class="product-hero-img" muted loop playsinline controls hidden></video>
-        <span id="modal-hero-zoom-badge" class="product-hero-zoom-badge">🔍 Toca para ver fotos</span>
+        <span id="modal-hero-zoom-badge" class="product-hero-zoom-badge"><i data-lucide="search" class="client-icon" aria-hidden="true"></i> Toca para ver fotos</span>
       </div>
       <div id="modal-product-thumb-strip" class="dish-thumb-strip" hidden aria-label="Miniaturas del plato"></div>
       <div class="modal-content-body">
@@ -776,15 +781,15 @@
         <div id="modal-product-allergens" role="note" class="u-display-none u-margin-bottom-1rem u-padding-0p7rem u-border-1px-solid-token-gold-accent u-border-radius-8px u-color-token-gold-accent u-font-size-0p82rem"></div>
 
         <!-- 1. Sección Ingredientes del Producto (Toca para remover) -->
-        <div class="option-group-title">🛠️ INGREDIENTES INCLUIDOS EN ESTE PLATO:</div>
+        <div class="option-group-title"><i data-lucide="wrench" class="client-icon" aria-hidden="true"></i> INGREDIENTES INCLUIDOS EN ESTE PLATO:</div>
         <div class="con-todo-box">
           <label class="u-display-flex u-align-items-center u-gap-0-6rem u-cursor-pointer u-width-100" for="modal-con-todo-check">
-            <span class="u-font-size-1-35rem">🔥</span>
+            <span class="u-font-size-1-35rem"><i data-lucide="flame" class="client-icon" aria-hidden="true"></i></span>
             <div class="u-flex-1">
               <strong class="u-color-token-gold-accent u-font-size-0-95rem u-display-block">¡CON TODO! (Recomendado)</strong>
               <small class="u-color-token-text-muted u-font-size-0-75rem">Incluye todos los ingredientes, vegetales y salsas de la casa</small>
             </div>
-            <input type="checkbox" id="modal-con-todo-check" checked onchange="toggleConTodoIngredients(this.checked)">
+            <input type="checkbox" id="modal-con-todo-check" checked data-client-change="toggleConTodoIngredients" data-client-arg-1="$checked" data-client-arg-1-type="special">
           </label>
         </div>
         <div id="modal-ingredients-list" class="u-margin-bottom-1-25rem">
@@ -792,14 +797,14 @@
         </div>
 
         <!-- 2. Sección Extras Recomendados según Categoría -->
-        <div class="option-group-title u-color-token-cyan-accent">✨ EXTRAS RECOMENDADOS PARA ESTA CATEGORÍA:</div>
+        <div class="option-group-title u-color-token-cyan-accent"><i data-lucide="sparkles" class="client-icon" aria-hidden="true"></i> EXTRAS RECOMENDADOS PARA ESTA CATEGORÍA:</div>
         <div id="modal-extras-list" class="u-margin-bottom-1-25rem">
           <!-- Generados dinámicamente por categoría -->
         </div>
 
         <!-- Observaciones especiales -->
         <div class="form-group u-margin-bottom-1-25rem">
-          <label class="u-font-size-0-82rem u-color-token-text-primary">📝 Observación Especial para Cocina</label>
+          <label class="u-font-size-0-82rem u-color-token-text-primary"><i data-lucide="pen-line" class="client-icon" aria-hidden="true"></i> Observación Especial para Cocina</label>
           <input type="text" id="modal-product-notes" class="form-control" placeholder="Ej. Bien cocido, sin sal adicional...">
         </div>
 
@@ -807,26 +812,26 @@
         <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-1-25rem-0-1rem-0">
           <span class="u-font-weight-800 u-font-size-0-95rem">CANTIDAD:</span>
           <div class="u-display-flex u-align-items-center u-gap-0-75rem">
-            <button class="btn-gold u-padding-0-3rem-0-8rem u-font-size-0-9rem" onclick="adjustModalQty(-1)">-</button>
+            <button type="button" class="btn-gold u-padding-0-3rem-0-8rem u-font-size-0-9rem" data-client-action="adjustModalQty" data-client-arg-1="-1" data-client-arg-1-type="number">-</button>
             <span id="modal-qty-val" class="u-font-size-1-3rem u-font-weight-900 u-color-token-gold-accent">1</span>
-            <button class="btn-gold u-padding-0-3rem-0-8rem u-font-size-0-9rem" onclick="adjustModalQty(1)">+</button>
+            <button type="button" class="btn-gold u-padding-0-3rem-0-8rem u-font-size-0-9rem" data-client-action="adjustModalQty" data-client-arg-1="1" data-client-arg-1-type="number">+</button>
           </div>
         </div>
 
-        <button class="btn-gold product-detail-add-button" id="modal-add-to-cart-btn" type="button" onclick="addModalProductToCart()">🛒 AGREGAR AL CARRITO</button>
+        <button class="btn-gold product-detail-add-button" id="modal-add-to-cart-btn" type="button" data-client-action="addModalProductToCart"><i data-lucide="shopping-cart" class="client-icon" aria-hidden="true"></i> AGREGAR AL CARRITO</button>
       </div>
     </div>
   </div>
 
   <!-- VISOR AMPLIADO DE GALERÍA Y DETALLE DEL PLATO -->
-  <div class="dish-lightbox-backdrop" id="product-gallery-lightbox" role="dialog" aria-modal="true" aria-label="Galería y detalle del plato" onclick="if(event.target === this) closeDishLightbox()">
+  <div class="dish-lightbox-backdrop" id="product-gallery-lightbox" role="dialog" aria-modal="true" aria-label="Galería y detalle del plato" data-client-action="close-lightbox-backdrop">
     <div class="dish-lightbox-card">
-      <button type="button" class="modal-close-btn dish-lightbox-close" aria-label="Cerrar galería" onclick="closeDishLightbox()">&times;</button>
+      <button type="button" class="modal-close-btn dish-lightbox-close" aria-label="Cerrar galería" data-client-action="closeDishLightbox">&times;</button>
       <div class="dish-lightbox-media-col">
         <div id="dish-lightbox-stage" class="dish-lightbox-stage">
-          <button type="button" id="dish-lightbox-prev" class="dish-lightbox-nav prev" aria-label="Foto anterior" onclick="stepDishLightbox(-1)">&#8249;</button>
+          <button type="button" id="dish-lightbox-prev" class="dish-lightbox-nav prev" aria-label="Foto anterior" data-client-action="stepDishLightbox" data-client-arg-1="-1" data-client-arg-1-type="number">&#8249;</button>
           <div id="dish-lightbox-canvas" class="dish-lightbox-canvas"></div>
-          <button type="button" id="dish-lightbox-next" class="dish-lightbox-nav next" aria-label="Siguiente foto" onclick="stepDishLightbox(1)">&#8250;</button>
+          <button type="button" id="dish-lightbox-next" class="dish-lightbox-nav next" aria-label="Siguiente foto" data-client-action="stepDishLightbox" data-client-arg-1="1" data-client-arg-1-type="number">&#8250;</button>
           <span id="dish-lightbox-counter" class="dish-lightbox-counter">1 / 1</span>
         </div>
         <div id="dish-lightbox-thumbs" class="dish-lightbox-thumbs" aria-label="Imágenes del plato"></div>
@@ -837,18 +842,18 @@
         <div id="dish-lightbox-price" class="dish-lightbox-price">$0.00</div>
         <p id="dish-lightbox-desc" class="dish-lightbox-desc"></p>
         <div id="dish-lightbox-meta" class="dish-lightbox-meta"></div>
-        <button type="button" id="dish-lightbox-order-btn" class="btn-gold u-width-100" onclick="orderFromDishLightbox()">🛒 Personalizar y pedir</button>
+        <button type="button" id="dish-lightbox-order-btn" class="btn-gold u-width-100" data-client-action="orderFromDishLightbox"><i data-lucide="shopping-cart" class="client-icon" aria-hidden="true"></i> Personalizar y pedir</button>
       </div>
     </div>
   </div>
   <!-- MODAL GRUPO DE PRODUCTOS EN PROMOCIÓN -->
   <div class="product-modal-backdrop" id="promo-products-modal">
     <div class="product-modal-card promo-group-modal-card">
-      <button type="button" class="modal-close-btn" aria-label="Cerrar promoción" onclick="closeModal('promo-products-modal')">&times;</button>
+      <button type="button" class="modal-close-btn" aria-label="Cerrar promoción" data-client-action="closeModal" data-client-arg-1="promo-products-modal">&times;</button>
       <div class="promo-group-hero">
         <img id="promo-modal-banner" class="promo-group-thumb" src="/static/img/logo.png" alt="Promoción">
         <div>
-          <span id="promo-modal-discount" class="badge">🔥 PROMO</span>
+          <span id="promo-modal-discount" class="badge"><i data-lucide="flame" class="client-icon" aria-hidden="true"></i> PROMO</span>
           <h3 id="promo-modal-title" class="u-font-size-1-2rem u-font-weight-900 u-color-token-gold-accent promo-group-title">Promoción activa</h3>
           <p id="promo-modal-desc" class="u-color-token-text-muted u-font-size-0-82rem u-margin-0"></p>
           <small id="promo-modal-coupon" class="u-color-token-cyan-accent u-font-weight-800"></small>
@@ -860,18 +865,19 @@
           <small id="promo-modal-regular-sum" class="promo-bundle-regular-strike"></small>
         </div>
         <div class="promo-bundle-qty-stepper" aria-label="Cantidad de combos">
-          <button type="button" class="btn btn-outline promo-bundle-qty-btn" aria-label="Disminuir combos" onclick="adjustPromoBundleQty(-1)">-</button>
+          <button type="button" class="btn btn-outline promo-bundle-qty-btn" aria-label="Disminuir combos" data-client-action="adjustPromoBundleQty" data-client-arg-1="-1" data-client-arg-1-type="number">-</button>
           <strong id="promo-bundle-qty-val">1</strong>
-          <button type="button" class="btn btn-outline promo-bundle-qty-btn" aria-label="Aumentar combos" onclick="adjustPromoBundleQty(1)">+</button>
+          <button type="button" class="btn btn-outline promo-bundle-qty-btn" aria-label="Aumentar combos" data-client-action="adjustPromoBundleQty" data-client-arg-1="1" data-client-arg-1-type="number">+</button>
         </div>
       </div>
       <div id="promo-group-products-list" class="promo-group-products-list"></div>
-      <button type="button" id="promo-add-all-btn" class="btn-gold u-width-100" onclick="addAllPromoGroupToCart()">🛒 AGREGAR GRUPO AL CARRITO</button>
+      <button type="button" id="promo-add-all-btn" class="btn-gold u-width-100" data-client-action="addAllPromoGroupToCart"><i data-lucide="shopping-cart" class="client-icon" aria-hidden="true"></i> AGREGAR GRUPO AL CARRITO</button>
     </div>
   </div>
 
   <!-- Driver.js Library script para Tour Interactivo de Clientes -->
   <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
@@ -957,7 +963,7 @@
         }
 
         if (!mesaVal) {
-          showToast(`📸 QR Escaneado: ${qrData}`, "info");
+          showClientToast(`QR escaneado: ${qrData}`, "info");
           closeQrScannerModal();
           return;
         }
@@ -981,7 +987,7 @@
           currentDetectedMesa = mesaVal;
           isTableQrSession = true;
         }
-        showToast(`📸 QR Escaneado: Mesa #${mesaVal}`, "success");
+        showClientToast(`QR escaneado: Mesa #${mesaVal}`, "success");
       } catch(e) {
         showToast(e.message || `No se pudo validar la mesa escaneada.`, "danger");
       }

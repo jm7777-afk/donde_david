@@ -1,128 +1,91 @@
-# Design System — DONDE DAVID Enterprise
+# Design System — DONDE DAVID
 
-El **Design System de DONDE DAVID** centraliza todos los tokens visuales, la psicología del color, la escala tipográfica, el sistema de espaciado y la librería de componentes para asegurar coherencia visual y funcional en toda la plataforma.
+Sistema visual para pedidos QR, POS, cocina, servicio, delivery y administración. La interfaz usa tema oscuro con acentos gastronómicos cálidos, controles táctiles y estados accesibles. No altera rutas, contratos ni reglas del negocio.
 
----
+## Tokens canónicos
 
-## 🎨 1. DESIGN TOKENS (`:root`)
+Los tokens `--dd-*` de `backend/static/css/global.css` son la fuente única. Los nombres históricos se mantienen como alias para migrar hojas de estilo gradualmente; no se deben asignar valores independientes a esos alias.
 
-```css
-:root {
-  /* Brand Palette */
-  --brand-navy: #071A3D;      /* Estructura, sidebar, headers, modo oscuro */
-  --brand-navy-dark: #0B2557; /* Superficie secundaria navy */
-  --brand-blue: #0879E8;      /* Tecnología, links, estados activos */
-  --brand-blue-light: #EAF4FF;/* Fondos suaves de información */
-  --brand-orange: #FF7A00;    /* CTAs primarios, precios destacados, acción */
-  --brand-orange-dark: #D95F00;/* Hover de CTAs */
-  --brand-yellow: #FFC400;    /* Promociones, insignias "BOOM!", estrellas */
+### Color
 
-  /* Semantic Feedback */
-  --success: #22C55E;         /* Pedido listo, pagado, disponible */
-  --danger: #F21D1D;          /* Errores, urgencia >15 min en KDS, cancelaciones */
-  --warning: #F59E0B;         /* En cola, atención requerida */
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `--dd-color-canvas` | `#0B1220` | Fondo principal |
+| `--dd-color-surface` | `#111C2D` | Tarjetas y paneles |
+| `--dd-color-surface-raised` | `#1A2940` | Hover y superficie elevada |
+| `--dd-color-text-primary` | `#F8FAFC` | Texto principal sobre tema oscuro |
+| `--dd-color-text-secondary` | `#B6C2D2` | Texto secundario sobre tema oscuro |
+| `--dd-color-text-muted` | `#A8B4C4` | Ayuda y metadatos sobre tema oscuro |
+| `--dd-color-text-on-light` | `#111827` | Texto sobre superficies claras |
+| `--dd-color-text-on-light-secondary` | `#64748B` | Texto secundario sobre blanco |
+| `--dd-color-orange` | `#FF7A00` | CTA; usar texto oscuro |
+| `--dd-color-orange-hover` | `#D95F00` | Hover CTA; usar texto oscuro |
+| `--dd-color-yellow` | `#F5C451` | Acento y promociones; usar texto oscuro en rellenos |
+| `--dd-color-blue` | `#0759B0` | Botón azul con texto blanco |
+| `--dd-color-cyan` | `#35D0C0` | Indicadores sobre fondo oscuro |
+| `--dd-color-success` | `#22C55E` | Estado positivo; usar texto oscuro en rellenos |
+| `--dd-color-danger` | `#FF6B6B` | Estado de error sobre fondo oscuro |
+| `--dd-color-danger-surface` | `#B91C1C` | Botón destructivo con texto blanco |
 
-  /* Theme Surfaces (Dark Theme Default) */
-  --bg-main: #0B111E;
-  --bg-surface: #111827;
-  --bg-card: rgba(17, 24, 39, 0.85);
-  --color-dark: #111318;
-  --color-border: #1E293B;
+El texto atenuado `#A8B4C4` alcanza **8.91:1** sobre el canvas y **8.14:1** sobre la superficie. Los pares de botones base cumplen AA: texto oscuro sobre naranja **6.79:1**, texto blanco sobre azul **6.85:1**, texto oscuro sobre verde **7.79:1** y blanco sobre rojo oscuro **6.47:1**. Confirmar cualquier nuevo par sobre su superficie real; no comunicar estados únicamente con color.
 
-  /* Typography Colors */
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --text-muted: #64748B;
+### Espaciado, radios y profundidad
 
-  /* Borders & Dividers */
-  --border: #1E293B;
-  --disabled: #334155;
+| Escala | Tokens |
+| --- | --- |
+| Espaciado | `--dd-space-0`, `--dd-space-1` (4px), `--dd-space-2` (8px), `--dd-space-3` (12px), `--dd-space-4` (16px), `--dd-space-5` (20px), `--dd-space-6` (24px), `--dd-space-8` (32px), `--dd-space-10` (40px), `--dd-space-12` (48px), `--dd-space-16` (64px) |
+| Radios | `--dd-radius-xs` (6px), `--dd-radius-sm` (8px), `--dd-radius-md` (12px), `--dd-radius-lg` (16px), `--dd-radius-xl` (24px), `--dd-radius-full` |
+| Sombras | `--dd-shadow-sm`, `--dd-shadow-md`, `--dd-shadow-lg`, `--dd-shadow-orange`, `--dd-shadow-blue` |
 
-  /* Border Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
-  --radius-full: 9999px;
+### Tipografía y movimiento
 
-  /* Shadows (Depth & Glow) */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
-  --shadow-orange: 0 6px 20px rgba(255, 122, 0, 0.35);
-  --shadow-glow: 0 0 20px rgba(8, 121, 232, 0.25);
+- UI y encabezados: `--dd-font-sans` / `--dd-font-display` (Plus Jakarta Sans con fallback del sistema).
+- Cifras, precios e identificadores: `--dd-font-mono` (JetBrains Mono) y `font-variant-numeric: tabular-nums`.
+- Escala fluida con `clamp()`, cuerpo con interlineado mínimo 1.5.
+- `--dd-ease-out`, `--dd-duration-fast` (150ms), `--dd-duration-base` (200ms), `--dd-duration-slow` (250ms).
+- El modo `prefers-reduced-motion` reduce animaciones y transiciones globalmente.
 
-  /* Spacing Scale */
-  --spacing-4: 4px;
-  --spacing-8: 8px;
-  --spacing-12: 12px;
-  --spacing-16: 16px;
-  --spacing-24: 24px;
-  --spacing-32: 32px;
-  --spacing-48: 48px;
-  --spacing-64: 64px;
+## Alias de compatibilidad
 
-  /* Micro-interactions */
-  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-smooth: 250ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-```
+Se conservan referencias antiguas como alias hacia tokens canónicos:
 
----
+- Marca: `--brand-orange`, `--brand-orange-dark`, `--brand-yellow`, `--brand-blue`.
+- Tema: `--bg-app`, `--bg-surface`, `--bg-card`, `--toon-bg`, `--toon-card`, `--toon-border`.
+- Acentos: `--accent-gold`, `--gold-accent`, `--gold-gradient`, `--accent-cyan`, `--cyan-accent`, `--neon-red`, `--neon-green`, `--neon-blue`.
+- Texto y controles: `--text-primary`, `--text-secondary`, `--text-muted`, `--text-main`, `--color-primary`, `--color-orange`, `--color-success`, `--color-danger`.
+- Escala: `--space-*`, `--radius-*`, `--shadow-*` y `--transition-*`.
 
-## 🔤 2. ESCALA TIPOGRÁFICA (INTER + OUTFIT)
+Los valores específicos para superficies claras (`--color-text`, `--color-text-secondary`, `--color-surface`) se mantienen para pantallas o formularios claros. En `body.toon-theme` y `body.pos-body`, los aliases de texto se ajustan a los pares de tema oscuro.
 
-- **H1**: `font-weight: 900`, `font-size: clamp(2.2rem, 5vw, 3.8rem)` (Impactante).
-- **H2**: `font-weight: 800`, `font-size: clamp(1.6rem, 3vw, 2.5rem)`.
-- **H3**: `font-weight: 800`, `font-size: 1.25rem`.
-- **Body**: `font-weight: 400`, `font-size: 1rem`, `line-height: 1.5`.
-- **Labels**: `font-weight: 700`, `font-size: 0.88rem`.
-- **Numbers & Prices**: `font-weight: 900`, `font-family: 'Outfit', sans-serif`.
+## Componentes y responsive
 
----
+- **Iconografía:** Lucide 0.468.0 como biblioteca SVG estándar en la portada, navegación compartida, acceso de personal, Cliente, Caja, Cocina/KDS, Meseros, Delivery, Gerencia y Administración. Los iconos decorativos llevan `aria-hidden="true"`; categorías con iconos antiguos se asignan a nombres Lucide conocidos y usan `utensils` como alternativa. Los emojis provenientes de contenido ingresado por usuarios se conservan como texto.
+- **Acciones:** naranja para CTA, azul oscuro para acción secundaria, rojo oscuro para acciones destructivas; alto mínimo táctil de 44px.
+- **Tarjetas, tablas y formularios:** bordes sutiles, foco `:focus-visible` y superficies semánticas. En móvil, tablas densas conservan desplazamiento horizontal o se presentan como elementos apilados.
+- **Estados:** icono o etiqueta textual además del color para pendiente, preparación, listo, error y urgencia.
+- **Navegación:** drawer o navegación adaptada al rol; navegación inferior donde corresponda.
+- **Breakpoints de verificación manual:** 360px (móvil), 768px (tablet) y 1280px (escritorio).
+- **Motion:** transiciones breves y `prefers-reduced-motion`; evitar animación que distraiga de la operación.
+- **Renderizado seguro:** texto de usuario por `textContent` o escapado antes de insertarlo en HTML. Evitar nuevos `onclick` y estilos inline; los componentes nuevos de la portada y módulos delegan acciones desde atributos `data-*`.
+- **Cocina y Meseros:** las acciones dinámicas usan delegación de eventos mediante `data-kds-action` y `data-mesero-action`; los detalles visuales de pedidos se definen en sus hojas CSS.
+- **Administración:** acciones estáticas y dinámicas usan `data-admin-action` con delegación; los estilos de plantillas se mantienen en `css/pages/admin-index.css` y los iconos Lucide se procesan al cargar o actualizar contenido.
+- **Navegación compartida:** `appShell.js` usa `data-shell-action` y `data-shell-call` con lista permitida; los estilos del drawer están en `toon-theme.css`.
+- **Delivery y Gerencia:** acciones usan `data-delivery-action` y `data-manager-action`; tarjetas, estados e iconos se renderizan desde sus hojas CSS y Lucide.
+- **Portada:** promociones, productos, publicaciones y reseñas usan clases de `css/pages/index.css`; los datos de reseñas se escapan antes de interpolarse y las acciones se enlazan mediante navegación semántica o delegación.
+- **Propinas en Cliente y Caja:** monto fijo editable en USD; los importes sugeridos son atajos y no porcentajes. Caja usa $1, $2 y $5, y conserva `propina` como importe monetario en el payload existente.
 
-## 🧩 3. LIBRERÍA DE COMPONENTES REUTILIZABLES
-
-1. **Button**:
-   - `Primary / CTA`: Fondo Naranja `#FF7A00` (`.btn-cta`).
-   - `Secondary`: Fondo Azul `#0879E8` (`.btn-primary`).
-   - `Danger`: Fondo Rojo `#F21D1D` (`.btn-danger`).
-   - `Success`: Fondo Verde `#22C55E` (`.btn-success`).
-   - `Outline`: Fondo transparente con borde `#1E293B` (`.btn-outline`).
-2. **Componente Card Reutilizable (`.card`)**:
-   - Glassmorphism translúcido `backdrop-filter: blur(12px)`.
-   - Sombras y elevación en hover `translateY(-4px)` con `box-shadow` e iluminación de borde.
-   - Animación de entrada fluida `.fade-in` con `@keyframes fadeIn`.
-   - Variaciones: `.product-card` (borde naranja en hover) y `.review-card` (borde amarillo en hover).
-3. **Barra de Navegación Inferior (`.bottom-bar`)**:
-   - Posicionamiento fijo `position: fixed; bottom: 0; left: 0; width: 100%`.
-   - Glassmorphic blur con backdrop-filter y estado activo resaltado (`.active`) con retroalimentación táctil/hover.
-   - Visualización en móviles y pantallas reducidas (`< 900px`), ocultando el sidebar tradicional.
-4. **Modo Oscuro / Modo Claro (`toggleThemeMode()`)**:
-   - Interruptor con cambio dinámico de variables y clases (`body.light-theme`).
-   - Persistencia automática de preferencia en `localStorage` (`app_theme`).
-5. **Form Inputs**:
-   - Padding (`0.75rem 1rem`), min-height de `44px`, borde `#1E293B` y anillo de foco visible (`:focus-visible`).
-6. **Multimodal Badges (WCAG 2.1)**:
-   - Icono + Texto + Color (`.badge-PENDIENTE`, `.badge-EN_PREPARACION`, `.badge-LISTO`, `.badge-CANCELADO`).
-7. **Toasts**:
-   - Notificaciones emergentes superiores con timer y auto-dismiss (`toast-success`, `toast-warning`, `toast-danger`).
-
----
-
-## 📐 4. GUÍA VISUAL DEL FLUJO DE UI
+## Arquitectura funcional
 
 ```mermaid
 graph TD
-    A[Landing Page / QR Mesa] -->|Pide en línea| B[App Cliente]
-    A -->|Personal del Local| C[Portal Personal / Login]
-    C -->|Rol Admin| D[Dashboard Admin SaaS]
-    C -->|Rol Cocina| E[Monitor KDS Cocina]
-    C -->|Rol Caja| F[Caja POS & Cobros]
-    C -->|Rol Mesero| G[Panel Mesero]
-
-    B -->|WebSocket Real-Time| E
-    E -->|Estado Cambiado| G
-    F -->|Cierre Turno & Facturación| D
+    A[Portada / QR] --> B[App Cliente]
+    A --> C[Acceso Personal]
+    C --> D[Administración y Gerencia]
+    C --> E[Cocina / KDS]
+    C --> F[Caja POS]
+    C --> G[Meseros]
+    C --> H[Delivery]
+    B -->|Tiempo real| E
+    E --> G
+    F --> D
 ```

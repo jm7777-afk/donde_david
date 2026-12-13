@@ -1,32 +1,29 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@600;700;800;900&display=swap');
 
 :root {
-  /* Dynamic Surface & Background Tokens (Default Dark Theme) */
-  --bg-app: #080c14;
-  --bg-surface: #101726;
-  --bg-surface-hover: #182238;
-  --bg-card: #0f1623;
+  /* Compatibility aliases for legacy theme selectors */
+  --bg-app: var(--dd-color-canvas);
+  --bg-surface: var(--dd-color-surface);
+  --bg-surface-hover: var(--dd-color-surface-raised);
+  --bg-card: var(--dd-color-surface);
   --bg-card-secondary: rgba(255, 255, 255, 0.04);
-  --bg-modal: #0f1623;
+  --bg-modal: var(--dd-color-surface);
 
-  /* Dynamic Text Tokens */
-  --text-primary: #ffffff;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --text-inverse: #080c14;
+  --text-primary: var(--dd-color-text-primary);
+  --text-secondary: var(--dd-color-text-secondary);
+  --text-muted: var(--dd-color-text-muted);
+  --text-inverse: var(--dd-color-canvas);
 
-  /* Dynamic Border & Shadow Tokens */
-  --border-color: rgba(255, 255, 255, 0.12);
-  --border-color-strong: rgba(255, 188, 13, 0.4);
-  --shadow-subtle: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --border-color: var(--dd-color-border);
+  --border-color-strong: rgba(245, 196, 81, 0.4);
+  --shadow-subtle: var(--dd-shadow-md);
 
-  /* Brand Accents */
-  --accent-gold: #ffc400;
-  --accent-gold-gradient: linear-gradient(135deg, #ffc400 0%, #ff7a00 100%);
-  --accent-cyan: #00f5d4;
-  --accent-red: #ff4757;
-  --accent-green: #22c55e;
-  --accent-blue: #0879e8;
+  --accent-gold: var(--dd-color-yellow);
+  --accent-gold-gradient: linear-gradient(135deg, var(--dd-color-yellow) 0%, var(--dd-color-orange) 100%);
+  --accent-cyan: var(--dd-color-cyan);
+  --accent-red: var(--dd-color-danger);
+  --accent-green: var(--dd-color-success);
+  --accent-blue: var(--dd-color-blue);
 
   /* Backward Compatibility Aliases */
   --toon-bg: var(--bg-app);
@@ -43,12 +40,11 @@
   --neon-blue: var(--accent-blue);
   
   --text-main: var(--text-primary);
-  --text-muted: var(--text-secondary);
   --text-dim: #cbd5e1;
 
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-sm: var(--dd-radius-sm);
+  --radius-md: var(--dd-radius-md);
+  --radius-lg: var(--dd-radius-lg);
 }
 
 body.toon-theme {
@@ -57,7 +53,7 @@ body.toon-theme {
     radial-gradient(circle at 10% 10%, rgba(255, 183, 3, 0.08) 0%, transparent 40%),
     radial-gradient(circle at 90% 90%, rgba(0, 245, 212, 0.06) 0%, transparent 40%);
   color: var(--text-main);
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--dd-font-sans);
   min-height: 100vh;
   margin: 0;
   padding: 0;
@@ -412,18 +408,89 @@ h1.hero-title {
   position: absolute;
   top: 12px;
   right: 12px;
-  background: rgba(0,0,0,0.6);
-  border: none;
-  color: #fff;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: 1.2rem;
+  width: 44px;
+  height: 44px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border-radius: 10px;
+  font-size: 1.35rem;
   cursor: pointer;
   z-index: 10;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, transform var(--duration-fast) var(--ease-out-expo);
+}
+
+.modal-close-btn:hover {
+  background: rgba(242, 29, 29, 0.14);
+  border-color: rgba(242, 29, 29, 0.45);
+  color: #FCA5A5;
+  transform: scale(1.04);
+}
+
+.product-modal-backdrop {
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: opacity var(--duration-slow) var(--ease-out-expo);
+}
+
+.product-modal-card,
+.modal-card {
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: 0 24px 70px rgba(2, 6, 23, 0.48);
+  animation: modalUp var(--duration-slow) var(--ease-out-expo);
+}
+
+.product-modal-card {
+  padding: clamp(20px, 3vw, 28px);
+}
+
+.product-modal-card h2,
+.product-modal-card h3,
+.modal-card h2,
+.modal-card h3 {
+  margin-right: 52px;
+  color: var(--text-primary);
+  letter-spacing: -0.025em;
+}
+
+.product-modal-card .form-group,
+.modal-card .form-group {
+  margin-bottom: 16px;
+}
+
+.product-modal-card .form-control,
+.modal-card .form-control,
+.product-modal-card select,
+.modal-card select {
+  min-height: 48px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease, background var(--duration-fast) ease;
+}
+
+.product-modal-card .form-control:focus,
+.modal-card .form-control:focus,
+.product-modal-card select:focus,
+.modal-card select:focus {
+  border-color: var(--accent-gold);
+  background: #101A2B;
+  box-shadow: 0 0 0 4px rgba(245, 196, 81, 0.10);
+}
+
+.product-modal-card .form-group label,
+.modal-card .form-group label {
+  margin-bottom: 8px;
+  color: #CBD5E1;
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 .product-hero-img {
   width: 100%;
@@ -1398,6 +1465,7 @@ select.form-control option, select option {
   color: #000;
   border: none;
   border-radius: 12px;
+  min-height: 44px;
   padding: 0.45rem 0.85rem;
   display: flex;
   align-items: center;
@@ -1456,6 +1524,7 @@ select.form-control option, select option {
   align-items: center;
   gap: 0.85rem;
   width: 100%;
+  min-height: 44px;
   padding: 0.85rem 1rem;
   margin-bottom: 0.4rem;
   background: rgba(255, 255, 255, 0.04);
@@ -1464,6 +1533,9 @@ select.form-control option, select option {
   color: #ffffff;
   font-weight: 800;
   font-size: 0.95rem;
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition: all 0.2s ease;
   box-sizing: border-box;
@@ -1475,35 +1547,109 @@ select.form-control option, select option {
   transform: translateX(4px);
 }
 
-/* Shared operational UI: reduce visual noise and keep controls easy to scan and tap. */
-:root {
-  --bg-app: #0b1220;
-  --bg-surface: #111c2d;
-  --bg-surface-hover: #1a2940;
-  --bg-card: #111a29;
-  --bg-modal: #101a2a;
-  --border-color: rgba(148, 163, 184, 0.2);
-  --text-secondary: #b6c2d2;
-  --text-muted: #94a3b8;
-  --accent-gold: #f5c451;
-  --accent-cyan: #35d0c0;
-  --shadow-subtle: 0 8px 24px rgba(0, 0, 0, 0.22);
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
+.universal-mobile-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--toon-border);
+}
+.universal-mobile-drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.universal-mobile-drawer-logo {
+  width: auto;
+  height: 42px;
+  object-fit: contain;
+}
+.universal-mobile-drawer-title {
+  color: var(--gold-accent);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+.universal-mobile-drawer-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.universal-mobile-drawer-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.universal-mobile-drawer-content {
+  flex: 1;
+}
+.universal-mobile-drawer-section-title,
+.universal-mobile-drawer-admin-title {
+  margin-bottom: 0.6rem;
+  color: var(--cyan-accent);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.universal-mobile-drawer-admin-title {
+  margin: 1.25rem 0 0.6rem;
+  color: var(--gold-accent);
+}
+.universal-mobile-drawer-footer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--toon-border);
+}
+.universal-mobile-drawer-logout {
+  color: #ff6b78;
+  border-color: rgba(255, 71, 87, 0.3);
+}
+.universal-mobile-drawer-card .lucide,
+.universal-role-badge .lucide,
+.bcv-rate-badge .lucide,
+.universal-mobile-hamburger-trigger .lucide {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.universal-mobile-drawer-close .lucide {
+  width: 22px;
+  height: 22px;
+}
+.universal-role-badge.header-pill-btn {
+  min-height: 44px;
+  cursor: pointer;
 }
 
+/* Shared operational UI: reduce visual noise and keep controls easy to scan and tap. */
 body.toon-theme {
   background-color: var(--bg-app);
   background-image: none;
   color: var(--text-primary);
   font-family: var(--font-sans);
+  --color-text-secondary: var(--dd-color-text-secondary);
+  --color-text: var(--dd-color-text-primary);
 }
 
 body.pos-body {
   background: var(--bg-app);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  --color-text-secondary: var(--dd-color-text-secondary);
+  --color-text: var(--dd-color-text-primary);
+}
+
+body.toon-theme :focus-visible,
+body.pos-body :focus-visible {
+  outline-color: var(--dd-color-focus-dark);
 }
 
 .universal-header {
@@ -1589,6 +1735,10 @@ select {
 
 :focus-visible {
   outline-color: var(--accent-gold);
+}
+
+:where([hidden]) {
+  display: none !important;
   outline-offset: 3px;
 }
 

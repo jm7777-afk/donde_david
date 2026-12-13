@@ -126,3 +126,440 @@
   border: 1px solid rgba(34, 197, 94, 0.45);
   color: #4ade80;
 }
+
+/* Tactical waiter operation surface */
+body.toon-theme {
+  background: #0A0F1D;
+}
+
+.mesero-layout {
+  max-width: 1480px;
+  padding: clamp(16px, 2.5vw, 28px);
+}
+
+.mesero-layout > section,
+.mesero-salon-summary,
+.mesero-filters-bar {
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 12px;
+  background: #111827;
+}
+
+.mesero-layout > section {
+  padding: 16px !important;
+}
+
+.mesero-section-heading {
+  align-items: flex-end;
+  margin-top: 8px;
+  margin-bottom: 16px;
+}
+
+.mesero-section-heading h2 {
+  letter-spacing: -0.03em;
+}
+
+.mesero-salon-summary {
+  margin-bottom: 12px;
+  padding: 10px;
+  background: #0D1525;
+}
+
+.mesero-summary-pill {
+  min-height: 64px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: #111827;
+  color: #CBD5E1;
+}
+
+.mesero-summary-pill strong {
+  color: #F8FAFC;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.mesero-filters-bar {
+  margin-bottom: 16px;
+  padding: 8px;
+  background: #0D1525;
+}
+
+.mesero-filter-chip {
+  min-height: 44px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: #111827;
+  color: #CBD5E1;
+  border-radius: 10px;
+  transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+
+.mesero-filter-chip.is-active {
+  border-color: rgba(255, 122, 0, 0.48);
+  background: rgba(255, 122, 0, 0.12);
+  color: #FDBA74;
+}
+
+.mesas-grid-mesero {
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.mesa-card-mesero {
+  min-height: 144px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-left-width: 4px;
+  border-radius: 12px;
+  background: #111827;
+  box-shadow: none;
+  transition: transform var(--duration-base) var(--ease-out-expo), border-color var(--duration-base) ease, background var(--duration-base) ease;
+}
+
+.mesa-card-mesero:hover {
+  transform: translateY(-2px);
+  background: #131C2E;
+}
+
+.mesa-card-mesero.OCUPADA {
+  border-color: rgba(242, 29, 29, 0.58);
+  background: rgba(242, 29, 29, 0.08);
+}
+
+.mesa-card-mesero.LIBRE {
+  border-color: rgba(34, 197, 94, 0.58);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.mesa-card-mesero.PENDIENTE_LIMPIEZA,
+.mesa-card-mesero.EN_LIMPIEZA {
+  border-color: rgba(251, 191, 36, 0.58);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.mesa-card-mesero strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.mesa-ready-pill {
+  border: 1px solid rgba(34, 197, 94, 0.38);
+  background: rgba(34, 197, 94, 0.12);
+  color: #86EFAC;
+}
+
+.waiter-product-row {
+  min-height: 52px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: #111827;
+}
+
+@media (max-width: 600px) {
+  .mesero-layout {
+    padding: 12px;
+  }
+
+  .mesero-section-heading {
+    align-items: stretch;
+  }
+
+  .mesero-filters-bar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .mesero-filter-chip {
+    flex: 0 0 auto;
+  }
+
+  .mesas-grid-mesero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mesa-card-mesero {
+    min-height: 132px;
+    padding: 12px 8px;
+  }
+}
+
+.mesa-card-mesero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mesa-card-mesero.mesa-state-occupied {
+  border-color: rgba(248, 113, 113, 0.58);
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.mesa-card-mesero.mesa-state-free {
+  border-color: rgba(74, 222, 128, 0.58);
+  background: rgba(74, 222, 128, 0.08);
+}
+
+.mesa-card-mesero.mesa-state-pending-cleaning,
+.mesa-card-mesero.mesa-state-cleaning {
+  border-color: rgba(251, 191, 36, 0.58);
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.mesa-number {
+  color: #fff;
+  font-size: 1.2rem;
+}
+
+.mesa-zone {
+  color: #67e8f9;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.mesa-client {
+  margin: 0.2rem 0;
+  color: #cbd5e1;
+  font-size: 0.85rem;
+}
+
+.mesa-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: #0d1525;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.mesa-status-free { color: #86efac; }
+.mesa-status-occupied { color: #fca5a5; }
+.mesa-status-pending-cleaning,
+.mesa-status-cleaning { color: #fcd34d; }
+.mesa-status-unknown { color: #cbd5e1; }
+
+.mesa-occupancy,
+.mesa-pending-requests {
+  color: #fcd34d;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.mesa-action {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+}
+
+.mesero-summary-pill span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mesero-summary-free span { color: #86efac; }
+.mesero-summary-occupied span { color: #fca5a5; }
+.mesero-summary-cleaning span { color: #fcd34d; }
+.mesero-summary-requests span { color: #7dd3fc; }
+
+.waiter-product-info {
+  min-width: 0;
+}
+
+.waiter-product-stock {
+  display: block;
+  color: #fcd34d;
+}
+
+.waiter-product-quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.waiter-quantity-button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0.35rem;
+}
+
+.waiter-products-empty,
+.mesero-requests-empty,
+.mesero-orders-empty {
+  padding: 1.25rem;
+  border: 1px dashed rgba(148, 163, 184, 0.24);
+  border-radius: var(--radius-md);
+  color: #cbd5e1;
+  text-align: center;
+}
+
+.mesero-request-card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  background: #0d1525;
+}
+
+.mesero-request-card > strong {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mesero-request-card p {
+  margin: 0;
+  color: #e2e8f0;
+}
+
+.mesero-request-time {
+  color: #cbd5e1;
+}
+
+.mesero-request-card .btn {
+  min-height: 44px;
+}
+
+.mesero-order-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.1rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: var(--radius-md);
+  background: #111827;
+}
+
+.mesero-order-card.is-ready {
+  border-color: rgba(74, 222, 128, 0.58);
+}
+
+.mesero-order-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mesero-order-title {
+  color: #fff;
+  font-size: 1.2rem;
+}
+
+.mesero-order-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  color: #07101f;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.mesero-order-status.is-ready { background: #86efac; }
+.mesero-order-status.is-preparing { background: #fcd34d; }
+
+.mesero-order-elapsed {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.mesero-order-elapsed.is-urgent {
+  color: #fca5a5;
+}
+
+.mesero-order-customer,
+.mesero-order-total {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.mesero-order-customer { color: #f8fafc; }
+.mesero-order-total { color: #fcd34d; font-weight: 800; }
+
+.mesero-order-drinks {
+  margin: 0.65rem 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #22d3ee;
+  border-radius: 8px;
+  background: rgba(34, 211, 238, 0.1);
+  color: #fff;
+}
+
+.mesero-order-drinks strong {
+  display: block;
+  color: #a5f3fc;
+  font-size: 0.8rem;
+}
+
+.mesero-order-drinks div {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.mesero-order-dishes {
+  margin: 0.45rem 0;
+  color: #cbd5e1;
+  font-size: 0.9rem;
+}
+
+.mesero-order-dishes strong {
+  color: #f8fafc;
+}
+
+.mesero-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed rgba(148, 163, 184, 0.24);
+}
+
+.mesero-order-action {
+  flex: 1 1 9rem;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #fbbf24;
+  background: transparent;
+  color: #fcd34d;
+  font-size: 0.82rem;
+}
+
+.mesero-order-waiting {
+  flex: 1;
+  align-self: center;
+  color: #cbd5e1;
+  font-size: 0.85rem;
+}
+
+.mesero-order-card [data-lucide],
+.mesa-card-mesero [data-lucide],
+.mesero-summary-pill [data-lucide],
+.mesero-filter-chip [data-lucide],
+.mesero-request-card [data-lucide],
+.waiter-product-quantity [data-lucide] {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+
+@media (max-width: 600px) {
+  .mesero-order-card {
+    padding: 0.9rem;
+  }
+
+  .mesero-order-actions .mesero-order-action {
+    flex-basis: 100%;
+  }
+}

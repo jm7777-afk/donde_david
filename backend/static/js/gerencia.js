@@ -5,6 +5,19 @@ if (!Auth.requireRole("gerente", { allowAdminOverride: false })) {
   window.setInterval(loadManagerDashboard, 60000);
 }
 
+document.addEventListener("click", event => {
+  const button = event.target instanceof Element
+    ? event.target.closest("[data-manager-action]")
+    : null;
+  if (!button) return;
+
+  if (button.dataset.managerAction === "refresh") {
+    loadManagerDashboard();
+  } else if (button.dataset.managerAction === "logout") {
+    Auth.logout();
+  }
+});
+
 async function loadManagerDashboard() {
   const error = document.getElementById("manager-error");
   error.hidden = true;
@@ -29,13 +42,23 @@ async function loadManagerDashboard() {
         : "Sin turno",
       "manager-tips-today": `$${Number(dashboard.propinas_hoy || 0).toFixed(2)}`,
       "manager-avg-prep": `${Number(dashboard.tiempo_promedio_cocina_min || 0).toFixed(1)} min`,
-      "manager-avg-rating": dashboard.total_resenas
-        ? `${Number(dashboard.calificacion_promedio || 0).toFixed(1)} ★ (${dashboard.total_resenas})`
-        : "Sin reseñas",
     };
     Object.entries(values).forEach(([id, value]) => {
       document.getElementById(id).textContent = String(value);
     });
+    const rating = document.getElementById("manager-avg-rating");
+    if (dashboard.total_resenas) {
+      const icon = document.createElement("i");
+      icon.dataset.lucide = "star";
+      icon.setAttribute("aria-hidden", "true");
+      rating.replaceChildren(
+        icon,
+        document.createTextNode(` ${Number(dashboard.calificacion_promedio || 0).toFixed(1)} (${dashboard.total_resenas})`)
+      );
+      if (typeof window.renderAppIcons === "function") window.renderAppIcons(rating);
+    } else {
+      rating.textContent = "Sin reseñas";
+    }
     const timestamp = new Date(dashboard.fecha_consulta);
     document.getElementById("manager-updated").textContent = `Última actualización: ${timestamp.toLocaleString()}`;
     renderManagerOverdueOrders(dashboard.pedidos_atrasados_detalle || []);

@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Donde David - Panel de Administración General</title>
+  <title>Panel de Administración</title>
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
@@ -27,31 +28,31 @@
     <!-- El menú se abre sobre el contenido para conservar el ancho útil del panel. -->
     <aside class="admin-sidebar" id="admin-sidebar-drawer" aria-label="Navegación de administración" aria-hidden="true">
       <div class="admin-sidebar-title">
-        <span>⚙️ PANEL DE CONTROL</span>
-        <button class="admin-sidebar-close" type="button" aria-label="Cerrar menú" onclick="closeAdminDrawer()">×</button>
+        <span><i data-lucide="settings" aria-hidden="true"></i> PANEL DE CONTROL</span>
+        <button class="admin-sidebar-close" type="button" aria-label="Cerrar menú" data-admin-event="click" data-admin-action="closeAdminDrawer" data-admin-args="[]">×</button>
       </div>
       <p class="admin-sidebar-group">Resumen</p>
-      <button class="admin-sidebar-btn active" id="btn-orders-panel" onclick="switchTab('dashboard')">📊 Resumen y Ventas</button>
+      <button class="admin-sidebar-btn active" id="btn-orders-panel" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;dashboard&quot;]"><i data-lucide="bar-chart-3" aria-hidden="true"></i> Resumen y Ventas</button>
 
       <p class="admin-sidebar-group">Menú y Promos</p>
-      <button class="admin-sidebar-btn" id="nav-menu-items" onclick="switchTab('productos')">🍔 Productos</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('categorias')">📂 Categorías</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('promociones')">🔥 Promociones</button>
+      <button class="admin-sidebar-btn" id="nav-menu-items" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;productos&quot;]"><i data-lucide="utensils" aria-hidden="true"></i> Productos</button>
+      <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;categorias&quot;]"><i data-lucide="folder-open" aria-hidden="true"></i> Categorías</button>
+      <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;promociones&quot;]"><i data-lucide="flame" aria-hidden="true"></i> Promociones</button>
 
       <p class="admin-sidebar-group">Salón e Inventario</p>
-      <button class="admin-sidebar-btn" onclick="switchTab('mesas')">🍽️ Mesas y QR</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('inventario')">📦 Insumos y Stock</button>
+      <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;mesas&quot;]"><i data-lucide="utensils" aria-hidden="true"></i> Mesas y QR</button>
+      <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;inventario&quot;]"><i data-lucide="package" aria-hidden="true"></i> Insumos y Stock</button>
 
       <p class="admin-sidebar-group">Mi Sitio Web</p>
-      <button class="admin-sidebar-btn" onclick="switchTab('publicaciones')">📰 Novedades Web</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('resenas')">⭐ Reseñas</button>
-      <button class="admin-sidebar-btn" onclick="switchTab('portal')">🌐 Datos del Local y Tasa</button>
+      <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;publicaciones&quot;]"><i data-lucide="newspaper" aria-hidden="true"></i> Novedades Web</button>
+      <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;resenas&quot;]"><i data-lucide="star" aria-hidden="true"></i> Reseñas</button>
+      <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;portal&quot;]"><i data-lucide="globe-2" aria-hidden="true"></i> Datos del Local y Tasa</button>
 
       <p class="admin-sidebar-group">Sistema y Accesos</p>
-      <button class="admin-sidebar-btn" onclick="switchTab('usuarios')">👥 Usuarios</button>
-      <button class="admin-sidebar-btn" id="btn-system-maintenance" onclick="switchTab('auditoria')">🛠️ Sistema y Seguridad</button>
-      <button class="admin-sidebar-btn" type="button" onclick="closeAdminDrawer(); openAdminScreensModal()">🖥️ Pantallas del Local</button>
-      <button class="admin-sidebar-btn" type="button" onclick="Auth.logout()">🚪 Cerrar Sesión</button>
+      <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;usuarios&quot;]"><i data-lucide="users-round" aria-hidden="true"></i> Usuarios</button>
+      <button class="admin-sidebar-btn" id="btn-system-maintenance" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;auditoria&quot;]"><i data-lucide="wrench" aria-hidden="true"></i> Sistema y Seguridad</button>
+      <button class="admin-sidebar-btn" type="button" data-admin-event="click" data-admin-actions="[[&quot;closeAdminDrawer&quot;,[]],[&quot;openAdminScreensModal&quot;,[]]]"><i data-lucide="monitor" aria-hidden="true"></i> Pantallas del Local</button>
+      <button class="admin-sidebar-btn" type="button" data-admin-event="click" data-admin-action="adminLogout" data-admin-args="[]"><i data-lucide="log-out" aria-hidden="true"></i> Cerrar Sesión</button>
     </aside>
 
     <!-- Contenido Principal Administrador con Soporte Touch Swipe -->
@@ -60,66 +61,75 @@
     <!-- TAB 1: DASHBOARD & MÉTRICAS DE VENTAS CON FILTROS -->
     <div id="tab-dashboard" class="tab-content active">
 
+      <header class="admin-page-heading">
+        <div>
+          <span class="admin-page-eyebrow">Centro de operación</span>
+          <h1>Resumen y ventas</h1>
+          <p>Actividad del restaurante, canales de venta y indicadores clave.</p>
+        </div>
+        <span class="admin-live-status"><span></span> Datos en tiempo real</span>
+      </header>
+
       <div class="admin-iva-quick-bar">
         <div>
-          <strong class="u-color-token-gold-accent u-font-size-0-95rem">🧾 CONTROL RÁPIDO DE IVA</strong>
+          <strong class="u-color-token-gold-accent u-font-size-0-95rem"><i data-lucide="receipt" aria-hidden="true"></i> CONTROL RÁPIDO DE IVA</strong>
           <div class="u-color-token-text-muted u-font-size-0-8rem">Habilita o deshabilita el cobro de impuesto en pedidos de clientes y caja POS al instante.</div>
         </div>
         <div class="admin-iva-quick-controls">
-          <span id="admin-iva-status-pill" class="iva-status-pill">🟢 IVA Activo (16%)</span>
-          <button type="button" id="admin-iva-toggle-btn" class="btn-gold" onclick="toggleAdminIvaQuick()">Deshabilitar IVA</button>
+          <span id="admin-iva-status-pill" class="iva-status-pill"><i data-lucide="circle-check" aria-hidden="true"></i> IVA Activo (16%)</span>
+          <button type="button" id="admin-iva-toggle-btn" class="btn-gold" data-admin-event="click" data-admin-action="toggleAdminIvaQuick" data-admin-args="[]">Deshabilitar IVA</button>
         </div>
       </div>
 
       <!-- Barra de Filtros de Ventas por Categoría y Método de Pago (Estilo Cashea) -->
-      <div class="u-background-token-toon-card u-border-1px-solid-token-gold-accent u-border-radius-token-radius-md u-padding-1rem u-margin-bottom-1-25rem u-display-flex u-flex-wrap-wrap u-gap-1rem u-align-items-center u-justify-content-space-between">
+      <div class="admin-dashboard-filters u-background-token-toon-card u-border-1px-solid-token-gold-accent u-border-radius-token-radius-md u-padding-1rem u-margin-bottom-1-25rem u-display-flex u-flex-wrap-wrap u-gap-1rem u-align-items-center u-justify-content-space-between">
         <div class="u-display-flex u-align-items-center u-gap-0-5rem">
-          <span class="u-font-size-1-2rem">🔍</span>
+          <span class="u-font-size-1-2rem"><i data-lucide="search" aria-hidden="true"></i></span>
           <strong class="u-color-token-gold-accent u-font-size-0-95rem">FILTROS DE RECAUDACIÓN Y VENTAS:</strong>
         </div>
         <div class="u-display-flex u-gap-0-75rem u-flex-wrap-wrap">
-          <select id="filter-metrics-category" class="form-control u-width-auto u-min-width-180px u-font-weight-700" onchange="applyAdminMetricFilters()">
-            <option value="todas">🍔 Categoría: Todas (Comida, Postres, Bebidas)</option>
-            <option value="comidas">🍔 Solo Comidas Principal</option>
-            <option value="postres">🍰 Solo Postres & Dulces</option>
-            <option value="bebidas">🥤 Solo Bebidas & Refrescos</option>
+          <select id="filter-metrics-category" class="form-control u-width-auto u-min-width-180px u-font-weight-700" data-admin-event="change" data-admin-action="applyAdminMetricFilters" data-admin-args="[]">
+            <option value="todas"> Categoría: Todas (Comida, Postres, Bebidas)</option>
+            <option value="comidas"> Solo Comidas Principal</option>
+            <option value="postres"> Solo Postres & Dulces</option>
+            <option value="bebidas"> Solo Bebidas & Refrescos</option>
           </select>
 
-          <select id="filter-metrics-payment" class="form-control u-width-auto u-min-width-180px u-font-weight-700" onchange="applyAdminMetricFilters()">
-            <option value="todos">💵 Pago: Todos los Métodos</option>
-            <option value="Efectivo">💵 Efectivo ($ USD / Bs.)</option>
-            <option value="Pago Móvil">📱 Pago Móvil / Transferencia</option>
-            <option value="Tarjeta">💳 Tarjeta Débito / Crédito</option>
-            <option value="Divisas">💰 Divisas USD</option>
+          <select id="filter-metrics-payment" class="form-control u-width-auto u-min-width-180px u-font-weight-700" data-admin-event="change" data-admin-action="applyAdminMetricFilters" data-admin-args="[]">
+            <option value="todos"> Pago: Todos los Métodos</option>
+            <option value="Efectivo"> Efectivo ($ USD / Bs.)</option>
+            <option value="Pago Móvil"> Pago Móvil / Transferencia</option>
+            <option value="Tarjeta"> Tarjeta Débito / Crédito</option>
+            <option value="Divisas"> Divisas USD</option>
           </select>
-          <button type="button" class="btn btn-outline" onclick="exportSalesReportCsv('excel')">📥 Exportar Excel/CSV</button>
-          <button type="button" class="btn btn-outline" onclick="loadProfitabilityAndSlaReport()">📊 Rentabilidad &amp; SLA</button>
-          <button type="button" class="btn btn-outline" onclick="printAdminDashboardSummary()">🖨️ Imprimir Resumen</button>
+          <button type="button" class="btn btn-outline" data-admin-event="click" data-admin-action="exportSalesReportCsv" data-admin-args="[&quot;excel&quot;]"><i data-lucide="download" aria-hidden="true"></i> Exportar Excel/CSV</button>
+          <button type="button" class="btn btn-outline" data-admin-event="click" data-admin-action="loadProfitabilityAndSlaReport" data-admin-args="[]"><i data-lucide="bar-chart-3" aria-hidden="true"></i> Rentabilidad &amp; SLA</button>
+          <button type="button" class="btn btn-outline" data-admin-event="click" data-admin-action="printAdminDashboardSummary" data-admin-args="[]"><i data-lucide="printer" aria-hidden="true"></i> Imprimir Resumen</button>
         </div>
       </div>
 
       <!-- KPI Grid: Ventas de Hoy, Semanales, Mensuales y Recaudación Total -->
       <div class="kpi-grid u-margin-bottom-1-5rem">
-        <div class="kpi-card">
-          <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700">☀️ VENTAS DE HOY</div>
+        <div class="kpi-card kpi-card--today">
+          <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700"><i data-lucide="sun" aria-hidden="true"></i> VENTAS DE HOY</div>
           <div id="stat-sales-today" class="u-font-size-1-6rem u-font-weight-900 u-color-token-gold-accent">$0.00</div>
-          <small class="u-color-token-neon-green u-font-weight-800">⚡ Operaciones del día</small>
+          <small class="u-color-token-neon-green u-font-weight-800"><i data-lucide="zap" aria-hidden="true"></i> Operaciones del día</small>
         </div>
 
-        <div class="kpi-card">
-          <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700">📅 VENTAS DE LA SEMANA</div>
+        <div class="kpi-card kpi-card--week">
+          <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700"><i data-lucide="calendar-days" aria-hidden="true"></i> VENTAS DE LA SEMANA</div>
           <div id="stat-sales-week" class="u-font-size-1-6rem u-font-weight-900 u-color-hex-38bdf8">$0.00</div>
           <small id="stat-pct-week" class="u-color-token-text-muted u-font-weight-800">Sin datos comparables</small>
         </div>
 
-        <div class="kpi-card">
-          <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700">📊 VENTAS MENSUALES</div>
+        <div class="kpi-card kpi-card--month">
+          <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700"><i data-lucide="bar-chart-3" aria-hidden="true"></i> VENTAS MENSUALES</div>
           <div id="stat-sales-month" class="u-font-size-1-6rem u-font-weight-900 u-color-hex-a855f7">$0.00</div>
           <small id="stat-pct-month" class="u-color-token-text-muted u-font-weight-800">Sin datos comparables</small>
         </div>
 
-        <div class="kpi-card">
-          <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700">💰 RECAUDACIÓN TOTAL</div>
+        <div class="kpi-card kpi-card--total">
+          <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700"><i data-lucide="wallet" aria-hidden="true"></i> RECAUDACIÓN TOTAL</div>
           <div id="stat-sales-total" class="u-font-size-1-6rem u-font-weight-900 u-color-token-neon-green">$0.00</div>
           <small class="u-color-token-text-muted">Acumulado histórico</small>
         </div>
@@ -128,44 +138,44 @@
       <!-- Métricas Operativas & Resumen de Canales de Venta -->
       <div class="u-display-grid u-grid-template-columns-1fr-1fr u-gap-1-5rem u-margin-bottom-1-5rem">
         
-        <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-1-25rem">
-          <h3 class="u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0">🛵 RESUMEN DE VENTAS POR CANAL Y PORCENTAJES</h3>
+        <div class="admin-channel-panel u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-1-25rem">
+          <h3 class="u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0"><i data-lucide="bike" aria-hidden="true"></i> RESUMEN DE VENTAS POR CANAL Y PORCENTAJES</h3>
           <div class="u-margin-top-1rem">
             <div class="u-display-flex u-justify-content-space-between u-font-size-0-88rem u-margin-bottom-0-3rem">
-              <span>🍽️ Ventas en Mesa (Vía QR)</span>
+              <span><i data-lucide="utensils" aria-hidden="true"></i> Ventas en Mesa (Vía QR)</span>
               <strong id="pct-canal-mesa" class="u-color-token-cyan-accent">0%</strong>
             </div>
             <div class="u-background-rgba-255-255-255-0-08 u-height-10px u-border-radius-5px u-overflow-hidden u-margin-bottom-1rem">
-              <div id="bar-canal-mesa" class="u-background-token-cyan-accent u-width-0 u-height-100"></div>
+              <progress id="bar-canal-mesa" class="admin-channel-progress" max="100" value="0" aria-label="Ventas en mesa"></progress>
             </div>
 
             <div class="u-display-flex u-justify-content-space-between u-font-size-0-88rem u-margin-bottom-0-3rem">
-              <span>🛵 Pedidos por Delivery</span>
+              <span><i data-lucide="bike" aria-hidden="true"></i> Pedidos por Delivery</span>
               <strong id="pct-canal-delivery" class="u-color-token-neon-red">0%</strong>
             </div>
             <div class="u-background-rgba-255-255-255-0-08 u-height-10px u-border-radius-5px u-overflow-hidden u-margin-bottom-1rem">
-              <div id="bar-canal-delivery" class="u-background-token-neon-red u-width-0 u-height-100"></div>
+              <progress id="bar-canal-delivery" class="admin-channel-progress" max="100" value="0" aria-label="Ventas por delivery"></progress>
             </div>
 
             <div class="u-display-flex u-justify-content-space-between u-font-size-0-88rem u-margin-bottom-0-3rem">
-              <span>🛍️ Para Llevar / Mostrador</span>
+              <span><i data-lucide="shopping-bag" aria-hidden="true"></i> Para Llevar / Mostrador</span>
               <strong id="pct-canal-llevar" class="u-color-token-gold-accent">0%</strong>
             </div>
             <div class="u-background-rgba-255-255-255-0-08 u-height-10px u-border-radius-5px u-overflow-hidden">
-              <div id="bar-canal-llevar" class="u-background-token-gold-accent u-width-0 u-height-100"></div>
+              <progress id="bar-canal-llevar" class="admin-channel-progress" max="100" value="0" aria-label="Ventas para llevar"></progress>
             </div>
           </div>
         </div>
 
-        <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-1-25rem">
-          <h3 class="u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0">⚡ OPERACIONES EN TIEMPO REAL</h3>
+        <div class="admin-live-panel u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-1-25rem">
+          <h3 class="u-font-size-1-1rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0"><i data-lucide="zap" aria-hidden="true"></i> OPERACIONES EN TIEMPO REAL</h3>
           <div class="u-display-grid u-grid-template-columns-repeat-2-1fr u-gap-0-75rem u-margin-top-1rem">
             <div class="u-background-rgba-255-255-255-0-03 u-padding-0-85rem u-border-radius-8px u-border-1px-solid-token-toon-border">
               <small class="u-color-token-text-muted">Ingredientes en Stock Crítico</small>
               <div id="stat-critical" class="u-font-size-1-4rem u-font-weight-900 u-color-token-neon-red">3 insumos</div>
             </div>
-            <div onclick="openRealtimeOpsModal()" class="u-background-rgba-0-245-212-0-08 u-padding-0-85rem u-border-radius-8px u-border-1px-solid-token-cyan-accent u-cursor-pointer">
-              <small class="u-color-token-cyan-accent u-font-weight-800">⚡ Pedidos Activos (Toca para ver)</small>
+            <div data-admin-event="click" data-admin-action="openRealtimeOpsModal" data-admin-args="[]" class="u-background-rgba-0-245-212-0-08 u-padding-0-85rem u-border-radius-8px u-border-1px-solid-token-cyan-accent u-cursor-pointer">
+              <small class="u-color-token-cyan-accent u-font-weight-800"><i data-lucide="zap" aria-hidden="true"></i> Pedidos Activos (Toca para ver)</small>
               <div id="stat-cocina" class="u-font-size-1-4rem u-font-weight-900 u-color-token-cyan-accent">12 pedidos</div>
             </div>
             <div class="u-background-rgba-255-255-255-0-03 u-padding-0-85rem u-border-radius-8px u-border-1px-solid-token-toon-border">
@@ -184,40 +194,40 @@
   <!-- MODAL DE OPERACIONES EN TIEMPO REAL (PEDIDOS EN ESPERA, SALIDOS, TIEMPO, MESAS, MONTO EN CAJA) -->
   <div class="product-modal-backdrop" id="realtime-ops-modal">
     <div class="product-modal-card u-max-width-520px u-padding-1-75rem">
-      <button class="modal-close-btn" onclick="closeModal('realtime-ops-modal')">&times;</button>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;realtime-ops-modal&quot;]">&times;</button>
       <div class="u-text-align-center u-margin-bottom-1rem">
-        <span class="u-font-size-2-5rem">⚡</span>
+        <span class="u-font-size-2-5rem"><i data-lucide="zap" aria-hidden="true"></i></span>
         <h3 class="u-font-size-1-4rem u-font-weight-900 u-color-token-cyan-accent u-margin-top-0-3rem">OPERACIONES EN TIEMPO REAL</h3>
         <p class="u-color-token-text-muted u-font-size-0-85rem">Monitoreo en vivo de comandas, tiempos de cocina, mesas ocupadas y saldo de caja.</p>
       </div>
 
       <div class="u-display-grid u-grid-template-columns-1fr-1fr u-gap-0-75rem u-margin-bottom-1-25rem">
         <div class="u-background-rgba-255-255-255-0-05 u-padding-0-75rem u-border-radius-8px u-text-align-center u-border-1px-solid-token-toon-border">
-          <small class="u-color-token-text-muted">🍽️ Mesas Ocupadas</small>
+          <small class="u-color-token-text-muted"><i data-lucide="utensils" aria-hidden="true"></i> Mesas Ocupadas</small>
           <div id="modal-ops-mesas" class="u-font-size-1-2rem u-font-weight-900 u-color-token-neon-green">0 / 0 Mesas</div>
         </div>
         <div class="u-background-rgba-255-255-255-0-05 u-padding-0-75rem u-border-radius-8px u-text-align-center u-border-1px-solid-token-toon-border">
-          <small class="u-color-token-text-muted">💰 Monto en Caja</small>
+          <small class="u-color-token-text-muted"><i data-lucide="wallet" aria-hidden="true"></i> Monto en Caja</small>
           <div id="modal-ops-caja" class="u-font-size-1-2rem u-font-weight-900 u-color-token-gold-accent">$0.00</div>
         </div>
       </div>
 
-      <h4 class="u-font-size-0-95rem u-font-weight-800 u-color-hex-fff u-margin-bottom-0-5rem">🔥 DESGLOSE DE COMANDAS EN COCINA:</h4>
+      <h4 class="u-font-size-0-95rem u-font-weight-800 u-color-hex-fff u-margin-bottom-0-5rem"><i data-lucide="flame" aria-hidden="true"></i> DESGLOSE DE COMANDAS EN COCINA:</h4>
       <div id="modal-ops-orders-list" class="u-max-height-260px u-overflow-y-auto u-display-flex u-flex-direction-column u-gap-0-6rem">
         <!-- Generado dinámicamente -->
       </div>
     </div>
   </div>
 
-      <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-1-5rem">
-        <h3 class="u-font-size-1-2rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0">🏆 Top Productos e Ingredientes Más Vendidos</h3>
+      <div class="admin-top-products u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-1-5rem">
+        <h3 class="u-font-size-1-2rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0"><i data-lucide="trophy" aria-hidden="true"></i> Top Productos e Ingredientes Más Vendidos</h3>
         <div id="top-products-container"></div>
       </div>
 
       <section id="admin-profit-sla-panel" class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-1-5rem u-margin-top-1rem u-display-none">
         <div class="u-display-flex u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-0-5rem u-margin-bottom-0-75rem">
-          <h3 class="u-margin-0 u-color-token-cyan-accent">📈 REPORTE DE RENTABILIDAD &amp; SLA DE COCINA</h3>
-          <span id="admin-sla-summary-pill" class="badge">⏱️ Cargando SLA...</span>
+          <h3 class="u-margin-0 u-color-token-cyan-accent"><i data-lucide="trending-up" aria-hidden="true"></i> REPORTE DE RENTABILIDAD &amp; SLA DE COCINA</h3>
+          <span id="admin-sla-summary-pill" class="badge"><i data-lucide="timer" aria-hidden="true"></i> Cargando SLA...</span>
         </div>
         <div id="admin-profitability-list"></div>
       </section>
@@ -225,27 +235,27 @@
       <section id="admin-30d-report-panel" class="admin-30d-panel">
         <div class="admin-30d-header">
           <div>
-            <h3>📊 Productos Más Vendidos &amp; Movimiento</h3>
+            <h3><i data-lucide="bar-chart-3" aria-hidden="true"></i> Productos Más Vendidos &amp; Movimiento</h3>
             <small class="u-color-token-text-muted">Rendimiento de productos vendidos y movimientos recientes de inventario.</small>
           </div>
           <div class="admin-30d-actions">
-            <select id="report-30d-days" class="form-control" aria-label="Período del reporte" onchange="loadTop30DaysReport()">
+            <select id="report-30d-days" class="form-control" aria-label="Período del reporte" data-admin-event="change" data-admin-action="loadTop30DaysReport" data-admin-args="[]">
               <option value="30" selected>Últimos 30 días</option>
               <option value="15">Últimos 15 días</option>
               <option value="7">Últimos 7 días</option>
               <option value="90">Últimos 90 días</option>
             </select>
-            <button type="button" class="btn btn-outline" onclick="exportTop30DaysReport('csv')">📥 Exportar CSV</button>
-            <button type="button" class="btn btn-outline" onclick="exportTop30DaysReport('excel')">📊 Exportar Excel</button>
+            <button type="button" class="btn btn-outline" data-admin-event="click" data-admin-action="exportTop30DaysReport" data-admin-args="[&quot;csv&quot;]"><i data-lucide="download" aria-hidden="true"></i> Exportar CSV</button>
+            <button type="button" class="btn btn-outline" data-admin-event="click" data-admin-action="exportTop30DaysReport" data-admin-args="[&quot;excel&quot;]"><i data-lucide="bar-chart-3" aria-hidden="true"></i> Exportar Excel</button>
           </div>
         </div>
         <div class="admin-30d-summary">
-          <span id="top-30d-summary-units" class="badge">📦 0 unidades vendidas</span>
-          <span id="top-30d-summary-revenue" class="badge">💵 $0.00 USD generados</span>
+          <span id="top-30d-summary-units" class="badge"><i data-lucide="package" aria-hidden="true"></i> 0 unidades vendidas</span>
+          <span id="top-30d-summary-revenue" class="badge"><i data-lucide="banknote" aria-hidden="true"></i> $0.00 USD generados</span>
         </div>
         <div class="admin-30d-grid">
           <div class="admin-30d-card">
-            <h4>🏆 Top Productos Más Vendidos</h4>
+            <h4><i data-lucide="trophy" aria-hidden="true"></i> Top Productos Más Vendidos</h4>
             <table class="admin-30d-table">
               <thead>
                 <tr>
@@ -263,7 +273,7 @@
             </table>
           </div>
           <div class="admin-30d-card">
-            <h4>🔄 Movimientos de Productos e Inventario</h4>
+            <h4><i data-lucide="refresh-cw" aria-hidden="true"></i> Movimientos de Productos e Inventario</h4>
             <table class="admin-30d-table">
               <thead>
                 <tr>
@@ -287,12 +297,12 @@
     <!-- TAB 2: PRODUCTOS Y EDICION DE INGREDIENTES -->
     <div id="tab-productos" class="tab-content">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
-        <h2>🍔 PRODUCTOS DEL CATÁLOGO & INGREDIENTES EDITABLES</h2>
-        <button class="btn-gold" onclick="openProductModal()">➕ Crear Producto</button>
+        <h2><i data-lucide="utensils" aria-hidden="true"></i> PRODUCTOS DEL CATÁLOGO & INGREDIENTES EDITABLES</h2>
+        <button class="btn-gold" data-admin-event="click" data-admin-action="openProductModal" data-admin-args="[]"><i data-lucide="plus" aria-hidden="true"></i> Crear Producto</button>
       </div>
       <div class="u-display-flex u-gap-0p65rem u-flex-wrap-wrap u-margin-bottom-1rem">
-        <input id="products-search" class="form-control u-flex-1 u-min-width-220px" type="search" placeholder="Buscar por producto o categoría" oninput="renderProducts()">
-        <select id="products-sort" class="form-control u-width-auto u-min-width-180px" onchange="renderProducts()" aria-label="Ordenar catálogo">
+        <input id="products-search" class="form-control u-flex-1 u-min-width-220px" type="search" placeholder="Buscar por producto o categoría" data-admin-event="input" data-admin-action="renderProducts" data-admin-args="[]">
+        <select id="products-sort" class="form-control u-width-auto u-min-width-180px" data-admin-event="change" data-admin-action="renderProducts" data-admin-args="[]" aria-label="Ordenar catálogo">
           <option value="category-name">Categoría y nombre</option>
           <option value="name">Nombre del producto</option>
           <option value="newest">Más recientes</option>
@@ -323,8 +333,8 @@
     <!-- TAB 3: PUBLICACIONES WEB -->
     <div id="tab-publicaciones" class="tab-content">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
-        <h2>📰 PUBLICACIONES Y NOVEDADES WEB PÚBLICA</h2>
-        <button class="btn-gold" onclick="openModal('add-publicacion-modal')">➕ Nueva Publicación</button>
+        <h2><i data-lucide="newspaper" aria-hidden="true"></i> PUBLICACIONES Y NOVEDADES WEB PÚBLICA</h2>
+        <button class="btn-gold" data-admin-event="click" data-admin-action="openModal" data-admin-args="[&quot;add-publicacion-modal&quot;]"><i data-lucide="plus" aria-hidden="true"></i> Nueva Publicación</button>
       </div>
 
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-overflow-x-auto">
@@ -346,8 +356,8 @@
     <!-- TAB 4: PROMOCIONES ("BOOM! PROMO DEL DIA") -->
     <div id="tab-promociones" class="tab-content">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-gap-0p75rem u-flex-wrap-wrap u-margin-bottom-0p5rem">
-        <h2>🔥 PROMOCIONES DE CARRUSELES</h2>
-        <button class="btn-gold" onclick="openNewPromoModal()">➕ Nueva promoción</button>
+        <h2><i data-lucide="flame" aria-hidden="true"></i> PROMOCIONES DE CARRUSELES</h2>
+        <button class="btn-gold" data-admin-event="click" data-admin-action="openNewPromoModal" data-admin-args="[]"><i data-lucide="plus" aria-hidden="true"></i> Nueva promoción</button>
       </div>
       <p class="u-color-token-text-muted u-margin-0-0-1-25rem">Las promociones activas se muestran en ambos carruseles: inicio del cliente (<code>home-promo-banner-container</code>) y portada web (<code>landing-hero-carousel-container</code>). Editar o desactivar aquí actualiza los dos.</p>
 
@@ -371,17 +381,17 @@
 
     <!-- TAB 6: PORTAL WEB & TASA DE CAMBIO -->
     <div id="tab-portal" class="tab-content">
-      <h2>🌐 TASA DE CAMBIO DE REFERENCIA Y CONFIGURACIÓN DEL PORTAL</h2>
+      <h2><i data-lucide="globe-2" aria-hidden="true"></i> TASA DE CAMBIO DE REFERENCIA Y CONFIGURACIÓN DEL PORTAL</h2>
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-clamp-1rem-3vw-1-5rem u-margin-top-1rem u-max-width-1100px">
         
         <div class="admin-currency-grid">
           <div class="admin-currency-card">
-            <label for="cfg-tasa-cambio" class="admin-currency-label">💵 TASA USD (1 USD = Bs.)</label>
+            <label for="cfg-tasa-cambio" class="admin-currency-label"><i data-lucide="banknote" aria-hidden="true"></i> TASA USD (1 USD = Bs.)</label>
             <input type="number" step="0.0001" id="cfg-tasa-cambio" class="form-control admin-currency-input" placeholder="Sin tasa guardada">
             <small id="cfg-tasa-status" role="status" class="admin-currency-status">Consulta externa con caché; puedes guardar manualmente si el proveedor no responde.</small>
           </div>
           <div class="admin-currency-card is-eur">
-            <label for="cfg-tasa-eur" class="admin-currency-label">💶 TASA EURO (1 EUR = Bs.)</label>
+            <label for="cfg-tasa-eur" class="admin-currency-label"><i data-lucide="banknote" aria-hidden="true"></i> TASA EURO (1 EUR = Bs.)</label>
             <input type="number" step="0.0001" id="cfg-tasa-eur" class="form-control admin-currency-input" placeholder="Sin tasa EUR guardada">
             <small id="cfg-tasa-eur-status" role="status" class="admin-currency-status">Tasa Euro oficial o manual. Se mantiene hasta actualizarse.</small>
           </div>
@@ -390,20 +400,20 @@
         <div class="admin-divisas-panel">
           <div class="admin-divisas-header">
             <div>
-              <strong>🌐 Otras Divisas Configuradas</strong>
+              <strong><i data-lucide="globe-2" aria-hidden="true"></i> Otras Divisas Configuradas</strong>
               <small class="admin-currency-status">Agrega divisas adicionales (COP, GBP, BRL, etc.) y su tasa en Bs.</small>
             </div>
-            <button type="button" class="btn btn-outline" onclick="addExtraCurrencyRow()">➕ Agregar divisa</button>
+            <button type="button" class="btn btn-outline" data-admin-event="click" data-admin-action="addExtraCurrencyRow" data-admin-args="[]"><i data-lucide="plus" aria-hidden="true"></i> Agregar divisa</button>
           </div>
           <div id="admin-divisas-list" class="admin-divisas-list"></div>
         </div>
 
         <div class="admin-currency-actions">
-          <button class="btn btn-outline" type="button" onclick="refreshBcvRate()">🔄 Consultar USD y EUR ahora</button>
-          <button class="btn-gold" type="button" onclick="submitCurrencyRatesOnly()">📢 Guardar tasas y notificar al equipo</button>
+          <button class="btn btn-outline" type="button" data-admin-event="click" data-admin-action="refreshBcvRate" data-admin-args="[]"><i data-lucide="refresh-cw" aria-hidden="true"></i> Consultar USD y EUR ahora</button>
+          <button class="btn-gold" type="button" data-admin-event="click" data-admin-action="submitCurrencyRatesOnly" data-admin-args="[]"><i data-lucide="megaphone" aria-hidden="true"></i> Guardar tasas y notificar al equipo</button>
         </div>
 
-        <h3>🏷️ Identidad y portada pública</h3>
+        <h3><i data-lucide="tag" aria-hidden="true"></i> Identidad y portada pública</h3>
         <p class="u-color-token-text-muted u-font-size-0p88rem">Estos textos se muestran en el encabezado, la portada y el pie de página del sitio público. Usa el nombre comercial correcto y guarda los cambios para verlos publicados.</p>
         <div class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-260px-1fr u-gap-0-1rem">
           <div class="form-group">
@@ -412,7 +422,7 @@
           </div>
           <div class="form-group">
             <label for="cfg-direccion-restaurante">Ubicación / sede</label>
-            <input type="text" id="cfg-direccion-restaurante" class="form-control" maxlength="160" placeholder="📍 Valencia • Sede Principal">
+            <input type="text" id="cfg-direccion-restaurante" class="form-control" maxlength="160" placeholder=" Valencia • Sede Principal">
           </div>
           <div class="form-group">
             <label for="cfg-landing-titulo">Título principal de portada</label>
@@ -428,7 +438,7 @@
           </div>
         </div>
 
-        <h3>🔗 Enlaces y atención al cliente</h3>
+        <h3><i data-lucide="link" aria-hidden="true"></i> Enlaces y atención al cliente</h3>
         <div class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-240px-1fr u-gap-0-1rem">
           <div class="form-group">
             <label for="cfg-footer-enlaces-titulo">Título de enlaces</label>
@@ -464,7 +474,7 @@
           </div>
         </div>
 
-        <h3>📞 Datos de contacto</h3>
+        <h3><i data-lucide="phone" aria-hidden="true"></i> Datos de contacto</h3>
         <div class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-240px-1fr u-gap-0-1rem">
           <div class="form-group">
             <label>Número WhatsApp Oficial</label>
@@ -492,14 +502,14 @@
           <input type="password" id="cfg-google-maps-api-key" class="form-control" maxlength="500" autocomplete="off" placeholder="AIza...">
           <small class="u-display-block u-color-token-text-muted u-margin-top-0p35rem">Google exige una clave pública de navegador. Restringe su uso por HTTP referrer a los dominios de tu web y habilita Maps JavaScript API en Google Cloud. Si se deja vacío, se usa OpenStreetMap.</small>
         </div>
-        <h3>🧾 Impuesto al Valor Agregado (IVA)</h3>
+        <h3><i data-lucide="receipt" aria-hidden="true"></i> Impuesto al Valor Agregado (IVA)</h3>
         <p class="u-color-token-text-muted u-font-size-0p85rem">Activa o desactiva el cobro de IVA en la caja y en los pedidos de clientes, y ajusta el porcentaje legal aplicable.</p>
         <div class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-240px-1fr u-gap-0-1rem">
           <div class="form-group">
             <label for="cfg-iva-activo">Estado del IVA</label>
             <select id="cfg-iva-activo" class="form-control">
-              <option value="true">🟢 Activo (Cobrar IVA)</option>
-              <option value="false">🔴 Desactivado (0% IVA)</option>
+              <option value="true"> Activo (Cobrar IVA)</option>
+              <option value="false"> Desactivado (0% IVA)</option>
             </select>
           </div>
           <div class="form-group">
@@ -508,13 +518,13 @@
           </div>
         </div>
 
-        <h3>🕒 Horario Comercial de Pedidos</h3>
+        <h3><i data-lucide="clock-3" aria-hidden="true"></i> Horario Comercial de Pedidos</h3>
         <div class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-240px-1fr u-gap-0-1rem">
           <div class="form-group">
             <label for="cfg-validar-horario">Restringir pedidos fuera de horario</label>
             <select id="cfg-validar-horario" class="form-control">
-              <option value="false">🟢 Desactivado (24h / Pruebas)</option>
-              <option value="true">🔒 Activo según horario</option>
+              <option value="false"> Desactivado (24h / Pruebas)</option>
+              <option value="true"> Activo según horario</option>
             </select>
           </div>
           <div class="form-group">
@@ -527,21 +537,21 @@
           </div>
         </div>
 
-        <h3>📱 Datos para Pago Móvil</h3>
+        <h3><i data-lucide="smartphone" aria-hidden="true"></i> Datos para Pago Móvil</h3>
         <p class="u-color-token-text-muted u-font-size-0p85rem">Estos datos se muestran al cliente. No se guardan credenciales bancarias.</p>
         <div class="form-group"><label>Banco</label><input type="text" id="cfg-pm-banco" class="form-control" maxlength="100"></div>
         <div class="form-group"><label>Teléfono afiliado</label><input type="text" id="cfg-pm-telefono" class="form-control" maxlength="30"></div>
         <div class="form-group"><label>RIF / documento del titular</label><input type="text" id="cfg-pm-rif" class="form-control" maxlength="30"></div>
         <div class="form-group"><label>Titular</label><input type="text" id="cfg-pm-titular" class="form-control" maxlength="120"></div>
-        <button class="btn-gold u-width-100 u-margin-top-1rem u-font-size-1-05rem" onclick="submitSavePortalConfigs()">💾 GUARDAR CONFIGURACIONES Y TASA DE CAMBIO</button>
+        <button class="btn-gold u-width-100 u-margin-top-1rem u-font-size-1-05rem" data-admin-event="click" data-admin-action="submitSavePortalConfigs" data-admin-args="[]"><i data-lucide="save" aria-hidden="true"></i> GUARDAR CONFIGURACIONES Y TASA DE CAMBIO</button>
       </div>
     </div>
 
     <!-- TAB 8: MESAS -->
     <div id="tab-mesas" class="tab-content">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
-        <h2>🍽️ DISTRIBUCIÓN DE MESAS & CÓDIGOS QR</h2>
-        <button class="btn-gold" onclick="openModal('add-mesa-modal')">➕ Agregar Nueva Mesa</button>
+        <h2><i data-lucide="utensils" aria-hidden="true"></i> DISTRIBUCIÓN DE MESAS & CÓDIGOS QR</h2>
+        <button class="btn-gold" data-admin-event="click" data-admin-action="openModal" data-admin-args="[&quot;add-mesa-modal&quot;]"><i data-lucide="plus" aria-hidden="true"></i> Agregar Nueva Mesa</button>
       </div>
       <div class="mesas-grid" id="admin-mesas-grid"></div>
     </div>
@@ -549,10 +559,10 @@
     <!-- TAB 9: INVENTARIO -->
     <div id="tab-inventario" class="tab-content">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-0-5rem u-margin-bottom-1-25rem">
-        <h2>📦 CONTROL DE INSUMOS E INVENTARIO</h2>
+        <h2><i data-lucide="package" aria-hidden="true"></i> CONTROL DE INSUMOS E INVENTARIO</h2>
         <div class="u-display-flex u-gap-0-5rem u-flex-wrap-wrap">
-          <button type="button" class="btn btn-outline" onclick="openCompraInventarioModal()">🛒 Registrar Compra / Proveedor</button>
-          <button class="btn-gold" onclick="openModal('add-insumo-modal')">➕ Nuevo Insumo</button>
+          <button type="button" class="btn btn-outline" data-admin-event="click" data-admin-action="openCompraInventarioModal" data-admin-args="[]"><i data-lucide="shopping-cart" aria-hidden="true"></i> Registrar Compra / Proveedor</button>
+          <button class="btn-gold" data-admin-event="click" data-admin-action="openModal" data-admin-args="[&quot;add-insumo-modal&quot;]"><i data-lucide="plus" aria-hidden="true"></i> Nuevo Insumo</button>
         </div>
       </div>
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-overflow-x-auto">
@@ -575,8 +585,8 @@
     <!-- TAB 10: CATEGORIAS -->
     <div id="tab-categorias" class="tab-content">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
-        <h2>📂 CATEGORÍAS CON FOTOS</h2>
-        <button class="btn-gold" onclick="openModal('category-modal')">➕ Nueva Categoría</button>
+        <h2><i data-lucide="folder-open" aria-hidden="true"></i> CATEGORÍAS CON FOTOS</h2>
+        <button class="btn-gold" data-admin-event="click" data-admin-action="openModal" data-admin-args="[&quot;category-modal&quot;]"><i data-lucide="plus" aria-hidden="true"></i> Nueva Categoría</button>
       </div>
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-overflow-x-auto">
         <table class="u-width-100 u-border-collapse-collapse u-text-align-left">
@@ -596,8 +606,8 @@
     <!-- TAB 11: USUARIOS Y PERSONAL -->
     <div id="tab-usuarios" class="tab-content">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-flex-wrap-wrap u-gap-1rem">
-        <h2 class="u-margin-0">👥 USUARIOS Y PERSONAL DEL SISTEMA</h2>
-        <button class="btn-gold" onclick="openCreateUserModal()">➕ CREAR NUEVO USUARIO / PERSONAL</button>
+        <h2 class="u-margin-0"><i data-lucide="users-round" aria-hidden="true"></i> USUARIOS Y PERSONAL DEL SISTEMA</h2>
+        <button class="btn-gold" data-admin-event="click" data-admin-action="openCreateUserModal" data-admin-args="[]"><i data-lucide="plus" aria-hidden="true"></i> CREAR NUEVO USUARIO / PERSONAL</button>
       </div>
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-overflow-x-auto u-margin-top-1rem">
         <table class="u-width-100 u-border-collapse-collapse u-text-align-left">
@@ -622,10 +632,10 @@
     <div id="tab-resenas" class="tab-content">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem u-flex-wrap-wrap u-gap-1rem">
         <div>
-          <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent">⭐ CALIFICACIONES Y RESEÑAS DE CLIENTES</h2>
+          <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent"><i data-lucide="star" aria-hidden="true"></i> CALIFICACIONES Y RESEÑAS DE CLIENTES</h2>
           <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-top-0-2rem">Visualiza y gestiona las puntuaciones enviadas por los comensales al finalizar sus pedidos.</p>
         </div>
-        <button class="btn-gold" onclick="openModal('resena-modal')">➕ Nueva Reseña Destacada</button>
+        <button class="btn-gold" data-admin-event="click" data-admin-action="openModal" data-admin-args="[&quot;resena-modal&quot;]"><i data-lucide="plus" aria-hidden="true"></i> Nueva Reseña Destacada</button>
       </div>
 
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-overflow-x-auto">
@@ -646,40 +656,40 @@
     <!-- TAB 13: AUDITORÍA Y TRAZABILIDAD DEL SISTEMA -->
     <div id="tab-auditoria" class="tab-content">
       <div class="admin-system-subtabs" role="tablist" aria-label="Sistema y Seguridad">
-        <button type="button" class="admin-system-subtab is-active" onclick="switchTab('auditoria')">📜 Auditoría</button>
-        <button type="button" class="admin-system-subtab" onclick="switchTab('logs')">📋 Logs del Servidor</button>
-        <button type="button" class="admin-system-subtab" onclick="switchTab('backups')">💾 Respaldos y BD</button>
+        <button type="button" class="admin-system-subtab is-active" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;auditoria&quot;]"><i data-lucide="scroll" aria-hidden="true"></i> Auditoría</button>
+        <button type="button" class="admin-system-subtab" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;logs&quot;]"><i data-lucide="clipboard-list" aria-hidden="true"></i> Logs del Servidor</button>
+        <button type="button" class="admin-system-subtab" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;backups&quot;]"><i data-lucide="save" aria-hidden="true"></i> Respaldos y BD</button>
       </div>
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem u-flex-wrap-wrap u-gap-1rem">
         <div>
-          <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent">📜 AUDITORÍA Y TRAZABILIDAD</h2>
+          <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent"><i data-lucide="scroll" aria-hidden="true"></i> AUDITORÍA Y TRAZABILIDAD</h2>
           <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-top-0-2rem">Registro permanente de acciones de usuarios, mutaciones de inventario y eventos de seguridad.</p>
         </div>
         <div class="u-display-flex u-gap-0-5rem u-flex-wrap-wrap">
-          <button class="btn-gold" onclick="loadAuditoria()">🔄 Actualizar</button>
-          <button class="btn-gold u-background-rgba-34-197-94-0-15 u-color-token-neon-green" onclick="exportAuditoriaCSV()">📥 Exportar CSV</button>
+          <button class="btn-gold" data-admin-event="click" data-admin-action="loadAuditoria" data-admin-args="[]"><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar</button>
+          <button class="btn-gold u-background-rgba-34-197-94-0-15 u-color-token-neon-green" data-admin-event="click" data-admin-action="exportAuditoriaCSV" data-admin-args="[]"><i data-lucide="download" aria-hidden="true"></i> Exportar CSV</button>
         </div>
       </div>
 
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-1rem u-margin-bottom-1-25rem u-display-flex u-flex-wrap-wrap u-gap-1rem u-align-items-center">
         <div class="u-flex-1">
           <label class="u-font-size-0-75rem u-color-token-text-muted u-display-block u-margin-bottom-0-25rem">Buscar término o usuario</label>
-          <input type="text" id="audit-search-input" class="product-modal-input" placeholder="Usuario, acción, IP..." onkeyup="if(event.key==='Enter') loadAuditoria()">
+          <input type="text" id="audit-search-input" class="product-modal-input" placeholder="Usuario, acción, IP..." data-admin-event="keyup" data-admin-key="Enter" data-admin-action="loadAuditoria">
         </div>
         <div>
           <label class="u-font-size-0-75rem u-color-token-text-muted u-display-block u-margin-bottom-0-25rem">Tipo de Acción</label>
-          <select id="audit-action-filter" class="product-modal-input" onchange="loadAuditoria()">
+          <select id="audit-action-filter" class="product-modal-input" data-admin-event="change" data-admin-action="loadAuditoria" data-admin-args="[]">
             <option value="">Todas las acciones</option>
           </select>
         </div>
         <div>
           <label class="u-font-size-0-75rem u-color-token-text-muted u-display-block u-margin-bottom-0-25rem">Recurso Afectado</label>
-          <select id="audit-resource-filter" class="product-modal-input" onchange="loadAuditoria()">
+          <select id="audit-resource-filter" class="product-modal-input" data-admin-event="change" data-admin-action="loadAuditoria" data-admin-args="[]">
             <option value="">Todos los recursos</option>
           </select>
         </div>
         <div class="u-align-self-flex-end">
-          <button class="btn-gold" onclick="loadAuditoria()">Filtrar</button>
+          <button class="btn-gold" data-admin-event="click" data-admin-action="loadAuditoria" data-admin-args="[]">Filtrar</button>
         </div>
       </div>
 
@@ -705,20 +715,20 @@
     <!-- TAB 14: OBSERVABILIDAD Y LOGS DEL SISTEMA -->
     <div id="tab-logs" class="tab-content">
       <div class="admin-system-subtabs" role="tablist" aria-label="Sistema y Seguridad">
-        <button type="button" class="admin-system-subtab" onclick="switchTab('auditoria')">📜 Auditoría</button>
-        <button type="button" class="admin-system-subtab is-active" onclick="switchTab('logs')">📋 Logs del Servidor</button>
-        <button type="button" class="admin-system-subtab" onclick="switchTab('backups')">💾 Respaldos y BD</button>
+        <button type="button" class="admin-system-subtab" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;auditoria&quot;]"><i data-lucide="scroll" aria-hidden="true"></i> Auditoría</button>
+        <button type="button" class="admin-system-subtab is-active" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;logs&quot;]"><i data-lucide="clipboard-list" aria-hidden="true"></i> Logs del Servidor</button>
+        <button type="button" class="admin-system-subtab" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;backups&quot;]"><i data-lucide="save" aria-hidden="true"></i> Respaldos y BD</button>
       </div>
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem u-flex-wrap-wrap u-gap-1rem">
         <div>
-          <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent">📋 OBSERVABILIDAD Y LOGS DEL SISTEMA</h2>
+          <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent"><i data-lucide="clipboard-list" aria-hidden="true"></i> OBSERVABILIDAD Y LOGS DEL SISTEMA</h2>
           <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-top-0-2rem">Transmisión de eventos de servidor, latencias HTTP y captura de excepciones en producción.</p>
         </div>
         <div class="u-display-flex u-gap-0-5rem u-flex-wrap-wrap">
-          <button class="btn-gold" onclick="loadLogs()">🔄 Refrescar</button>
-          <button class="btn-gold" onclick="downloadLogs('app')">⬇️ App Log</button>
-          <button class="btn-gold u-background-rgba-239-68-68-0-2 u-color-token-neon-red" onclick="downloadLogs('error')">⬇️ Error Log</button>
-          <button class="btn-gold u-background-rgba-239-68-68-0-2 u-color-token-neon-red" onclick="clearLogsPrompt()">🗑️ Limpiar</button>
+          <button class="btn-gold" data-admin-event="click" data-admin-action="loadLogs" data-admin-args="[]"><i data-lucide="refresh-cw" aria-hidden="true"></i> Refrescar</button>
+          <button class="btn-gold" data-admin-event="click" data-admin-action="downloadLogs" data-admin-args="[&quot;app&quot;]"><i data-lucide="download" aria-hidden="true"></i> App Log</button>
+          <button class="btn-gold u-background-rgba-239-68-68-0-2 u-color-token-neon-red" data-admin-event="click" data-admin-action="downloadLogs" data-admin-args="[&quot;error&quot;]"><i data-lucide="download" aria-hidden="true"></i> Error Log</button>
+          <button class="btn-gold u-background-rgba-239-68-68-0-2 u-color-token-neon-red" data-admin-event="click" data-admin-action="clearLogsPrompt" data-admin-args="[]"><i data-lucide="trash-2" aria-hidden="true"></i> Limpiar</button>
         </div>
       </div>
 
@@ -746,11 +756,11 @@
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-padding-1rem u-margin-bottom-1-25rem u-display-flex u-flex-wrap-wrap u-gap-1rem u-align-items-center">
         <div class="u-flex-1">
           <label class="u-font-size-0-75rem u-color-token-text-muted u-display-block u-margin-bottom-0-25rem">Buscar en logs</label>
-          <input type="text" id="log-search-input" class="product-modal-input" placeholder="Ruta, error, status, IP..." onkeyup="if(event.key==='Enter') loadLogs()">
+          <input type="text" id="log-search-input" class="product-modal-input" placeholder="Ruta, error, status, IP..." data-admin-event="keyup" data-admin-key="Enter" data-admin-action="loadLogs">
         </div>
         <div>
           <label class="u-font-size-0-75rem u-color-token-text-muted u-display-block u-margin-bottom-0-25rem">Nivel de Gravedad</label>
-          <select id="log-level-filter" class="product-modal-input" onchange="loadLogs()">
+          <select id="log-level-filter" class="product-modal-input" data-admin-event="change" data-admin-action="loadLogs" data-admin-args="[]">
             <option value="ALL">TODOS LOS NIVELES</option>
             <option value="INFO">INFO</option>
             <option value="WARNING">WARNING</option>
@@ -760,7 +770,7 @@
         </div>
         <div>
           <label class="u-font-size-0-75rem u-color-token-text-muted u-display-block u-margin-bottom-0-25rem">Líneas</label>
-          <select id="log-limit-filter" class="product-modal-input" onchange="loadLogs()">
+          <select id="log-limit-filter" class="product-modal-input" data-admin-event="change" data-admin-action="loadLogs" data-admin-args="[]">
             <option value="100">100 líneas</option>
             <option value="250" selected>250 líneas</option>
             <option value="500">500 líneas</option>
@@ -768,7 +778,7 @@
           </select>
         </div>
         <div class="u-display-flex u-align-items-center u-gap-0-5rem u-margin-top-auto">
-          <input type="checkbox" id="log-autorefresh-toggle" onchange="toggleLogAutoRefresh(this.checked)">
+          <input type="checkbox" id="log-autorefresh-toggle" data-admin-event="change" data-admin-action="toggleLogAutoRefresh" data-admin-args="[&quot;__checked__&quot;]">
           <label for="log-autorefresh-toggle" class="u-font-size-0-8rem u-color-token-text-muted">Auto-refrescar (5s)</label>
         </div>
       </div>
@@ -782,18 +792,18 @@
     <!-- TAB 15: COPIAS DE SEGURIDAD Y RECUPERACIÓN (BACKUPS) -->
     <div id="tab-backups" class="tab-content">
       <div class="admin-system-subtabs" role="tablist" aria-label="Sistema y Seguridad">
-        <button type="button" class="admin-system-subtab" onclick="switchTab('auditoria')">📜 Auditoría</button>
-        <button type="button" class="admin-system-subtab" onclick="switchTab('logs')">📋 Logs del Servidor</button>
-        <button type="button" class="admin-system-subtab is-active" onclick="switchTab('backups')">💾 Respaldos y BD</button>
+        <button type="button" class="admin-system-subtab" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;auditoria&quot;]"><i data-lucide="scroll" aria-hidden="true"></i> Auditoría</button>
+        <button type="button" class="admin-system-subtab" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;logs&quot;]"><i data-lucide="clipboard-list" aria-hidden="true"></i> Logs del Servidor</button>
+        <button type="button" class="admin-system-subtab is-active" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;backups&quot;]"><i data-lucide="save" aria-hidden="true"></i> Respaldos y BD</button>
       </div>
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem u-flex-wrap-wrap u-gap-1rem">
         <div>
-          <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent">💾 COPIAS DE SEGURIDAD (BACKUPS)</h2>
+          <h2 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent"><i data-lucide="save" aria-hidden="true"></i> COPIAS DE SEGURIDAD (BACKUPS)</h2>
           <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-top-0-2rem">Creación de snapshots íntegros, descarga segura y restauración ante desastres.</p>
         </div>
         <div class="u-display-flex u-gap-0-5rem u-flex-wrap-wrap">
-          <button class="btn-gold" onclick="promptCreateBackup()">➕ Generar Respaldo Ahora</button>
-          <button type="button" class="btn btn-danger" onclick="promptFormatDatabase()">🗑️ Formatear BD</button>
+          <button class="btn-gold" data-admin-event="click" data-admin-action="promptCreateBackup" data-admin-args="[]"><i data-lucide="plus" aria-hidden="true"></i> Generar Respaldo Ahora</button>
+          <button type="button" class="btn btn-danger" data-admin-event="click" data-admin-action="promptFormatDatabase" data-admin-args="[]"><i data-lucide="trash-2" aria-hidden="true"></i> Formatear BD</button>
         </div>
       </div>
 
@@ -840,7 +850,7 @@
   <!-- MODAL: DETALLES DE AUDITORÍA Y TRAZABILIDAD -->
   <div class="product-modal-backdrop" id="audit-detail-modal">
     <div class="product-modal-card u-max-width-580px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('audit-detail-modal')">&times;</button>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;audit-detail-modal&quot;]">&times;</button>
       <h3 class="u-margin-0 u-font-weight-900 u-color-token-gold-accent u-margin-bottom-1rem" id="audit-modal-title">Detalle de Auditoría</h3>
       <div id="audit-modal-meta" class="u-font-size-0-85rem u-color-token-text-muted u-margin-bottom-1rem"></div>
       
@@ -854,17 +864,17 @@
         <div class="audit-diff-viewer" id="audit-modal-new">Sin datos nuevos registrados.</div>
       </div>
 
-      <button class="btn-gold u-width-100" onclick="closeModal('audit-detail-modal')">Cerrar Detalle</button>
+      <button class="btn-gold u-width-100" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;audit-detail-modal&quot;]">Cerrar Detalle</button>
     </div>
   </div>
 
   <!-- MODAL WIZARD: ASISTENTE DE CONFIGURACIÓN INICIAL -->
   <div class="product-modal-backdrop" id="wizard-modal">
     <div class="product-modal-card u-max-width-580px u-padding-2rem">
-      <button class="modal-close-btn" onclick="closeModal('wizard-modal')">&times;</button>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;wizard-modal&quot;]">&times;</button>
 
       <div class="u-text-align-center u-margin-bottom-1-5rem">
-        <span class="u-font-size-2-5rem">🚀</span>
+        <span class="u-font-size-2-5rem"><i data-lucide="rocket" aria-hidden="true"></i></span>
         <h2 class="u-font-size-1-5rem u-font-weight-900 u-color-token-gold-accent u-margin-0-3rem-0-0-0">CONFIGURACIÓN INICIAL DEL RESTAURANTE</h2>
         <div id="wizard-step-title" class="u-font-size-0-85rem u-color-token-text-muted">Paso 1 de 4: Identidad y Moneda</div>
       </div>
@@ -881,7 +891,7 @@
 
       <!-- Paso 2: Menú y Productos -->
       <div class="wizard-step" id="wiz-step-2">
-        <h4 class="u-color-token-gold-accent u-margin-top-0">🍔 CATÁLOGO DE MENÚ Y EXTRAS</h4>
+        <h4 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="utensils" aria-hidden="true"></i> CATÁLOGO DE MENÚ Y EXTRAS</h4>
         <p class="u-font-size-0-85rem u-color-token-text-muted">Puedes precargar los productos iniciales o agregar el primer plato estrella de tu menú:</p>
 
         <div class="form-group"><label>Nombre del Plato Principal</label><input type="text" id="wiz-prod-name" class="form-control" value="Hamburguesa Clásica"></div>
@@ -893,27 +903,27 @@
 
       <!-- Paso 3: Mesas y QR -->
       <div class="wizard-step" id="wiz-step-3">
-        <h4 class="u-color-token-gold-accent u-margin-top-0">🍽️ DISTRIBUCIÓN DE MESAS Y CÓDIGOS QR</h4>
+        <h4 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="utensils" aria-hidden="true"></i> DISTRIBUCIÓN DE MESAS Y CÓDIGOS QR</h4>
         <p class="u-font-size-0-85rem u-color-token-text-muted">El sistema creará los códigos QR automáticos para tus mesas de salón:</p>
         <div class="form-group"><label>Número de Mesas a Generar en Salón</label><input type="number" id="wiz-num-mesas" class="form-control" value="20"></div>
       </div>
 
       <!-- Paso 4: Usuarios del Sistema -->
       <div class="wizard-step" id="wiz-step-4">
-        <h4 class="u-color-token-gold-accent u-margin-top-0">👥 USUARIOS Y ROLES DEL SISTEMA</h4>
+        <h4 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="users-round" aria-hidden="true"></i> USUARIOS Y ROLES DEL SISTEMA</h4>
         <p class="u-font-size-0-85rem u-color-token-text-muted">Se crearán automáticamente las cuentas de prueba para tu personal:</p>
 
         <div class="u-background-rgba-0-0-0-0-3 u-border-1px-solid-token-toon-border u-padding-1rem u-border-radius-8px u-font-size-0-85rem">
-          <div>⚙️ <strong>Admin:</strong> admin / admin123</div>
-          <div>💰 <strong>Caja POS:</strong> caja1 / caja123</div>
-          <div>👨‍🍳 <strong>Cocina KDS:</strong> cocina1 / cocina123</div>
-          <div>🍽️ <strong>Mesero:</strong> delivery1 / delivery123</div>
+          <div><i data-lucide="settings" aria-hidden="true"></i> <strong>Admin:</strong> admin / admin123</div>
+          <div><i data-lucide="wallet" aria-hidden="true"></i> <strong>Caja POS:</strong> caja1 / caja123</div>
+          <div><i data-lucide="chef-hat" aria-hidden="true"></i> <strong>Cocina KDS:</strong> cocina1 / cocina123</div>
+          <div><i data-lucide="utensils" aria-hidden="true"></i> <strong>Mesero:</strong> delivery1 / delivery123</div>
         </div>
       </div>
 
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-top-1-5rem">
-        <button class="btn-gold u-background-transparent u-border-1px-solid-token-text-muted u-color-token-text-muted" id="wiz-btn-prev" onclick="wizardNav(-1)">← Anterior</button>
-        <button class="btn-gold" id="wiz-btn-next" onclick="wizardNav(1)">Siguiente →</button>
+        <button class="btn-gold u-background-transparent u-border-1px-solid-token-text-muted u-color-token-text-muted" id="wiz-btn-prev" data-admin-event="click" data-admin-action="wizardNav" data-admin-args="[-1]">← Anterior</button>
+        <button class="btn-gold" id="wiz-btn-next" data-admin-event="click" data-admin-action="wizardNav" data-admin-args="[1]">Siguiente →</button>
       </div>
     </div>
   </div>
@@ -921,29 +931,29 @@
   <!-- Modal Crear Publicación Web -->
   <div class="product-modal-backdrop" id="add-publicacion-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('add-publicacion-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">📰 NUEVA PUBLICACIÓN PARA LA WEB PÚBLICA</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;add-publicacion-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="newspaper" aria-hidden="true"></i> NUEVA PUBLICACIÓN PARA LA WEB PÚBLICA</h3>
       <div class="form-group"><label>Título del Anuncio</label><input type="text" id="pub-titulo" class="form-control" placeholder="Ej. ¡Gran Inauguración de Nueva Sucursal!" required></div>
       <div class="form-group"><label>Contenido / Detalles</label><textarea id="pub-contenido" class="form-control" rows="4" placeholder="Escribe aquí el contenido para los clientes..." required></textarea></div>
       <div class="form-group">
         <label>Subir Foto o Video Ilustrativo</label>
-        <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'pub-img')">
+        <input type="file" accept="image/*,video/*" class="form-control" data-admin-event="change" data-admin-action="uploadLocalFile" data-admin-args="[&quot;__event__&quot;,&quot;pub-img&quot;]">
       </div>
       <div class="form-group"><label>URL Multimedia</label><input type="text" id="pub-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreatePublicacion()">PUBLICAR EN LA WEB PÚBLICA</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreatePublicacion" data-admin-args="[]">PUBLICAR EN LA WEB PÚBLICA</button>
     </div>
   </div>
 
   <!-- Modal Editar Producto e Ingredientes -->
   <div class="product-modal-backdrop" id="edit-product-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('edit-product-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">✏️ EDITAR PRODUCTO</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;edit-product-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="pencil" aria-hidden="true"></i> EDITAR PRODUCTO</h3>
       <input type="hidden" id="edit-prod-id">
       <div class="admin-modal-tabs" role="tablist">
-        <button type="button" class="admin-modal-tab-btn is-active" data-section="basic" onclick="switchAdminModalSection('edit-product-modal', 'basic')">1. Datos y Precio</button>
-        <button type="button" class="admin-modal-tab-btn" data-section="media" onclick="switchAdminModalSection('edit-product-modal', 'media')">2. Fotos y Video</button>
-        <button type="button" class="admin-modal-tab-btn" data-section="extras" onclick="switchAdminModalSection('edit-product-modal', 'extras')">3. Ingredientes</button>
+        <button type="button" class="admin-modal-tab-btn is-active" data-section="basic" data-admin-event="click" data-admin-action="switchAdminModalSection" data-admin-args="[&quot;edit-product-modal&quot;,&quot;basic&quot;]">1. Datos y Precio</button>
+        <button type="button" class="admin-modal-tab-btn" data-section="media" data-admin-event="click" data-admin-action="switchAdminModalSection" data-admin-args="[&quot;edit-product-modal&quot;,&quot;media&quot;]">2. Fotos y Video</button>
+        <button type="button" class="admin-modal-tab-btn" data-section="extras" data-admin-event="click" data-admin-action="switchAdminModalSection" data-admin-args="[&quot;edit-product-modal&quot;,&quot;extras&quot;]">3. Ingredientes</button>
       </div>
       <div class="admin-modal-panel is-active" data-section="basic">
         <div class="form-group"><label>Nombre del Producto</label><input type="text" id="edit-prod-name" class="form-control" required></div>
@@ -957,12 +967,12 @@
       <div class="admin-modal-panel" data-section="media">
         <div class="form-group">
           <label>Cambiar Foto o Video Principal (Guardado en BD)</label>
-          <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'edit-prod-img')">
+          <input type="file" accept="image/*,video/*" class="form-control" data-admin-event="change" data-admin-action="uploadLocalFile" data-admin-args="[&quot;__event__&quot;,&quot;edit-prod-img&quot;]">
         </div>
         <div class="form-group"><label>URL Multimedia Principal</label><input type="text" id="edit-prod-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
         <div class="form-group">
           <label>Galería de fotos y videos (uno por línea: tipo | URL)</label>
-          <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'edit-prod-media')">
+          <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" data-admin-event="change" data-admin-action="uploadProductGalleryFiles" data-admin-args="[&quot;__event__&quot;,&quot;edit-prod-media&quot;]">
           <textarea id="edit-prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | /api/v1/cliente/media/...?tipo=video"></textarea>
         </div>
       </div>
@@ -976,28 +986,28 @@
         </div>
         <div class="form-group"><label>Alérgenos declarados (separados por coma)</label><input type="text" id="edit-prod-alergenos" class="form-control" maxlength="500" placeholder="Ej. leche, gluten, huevo"></div>
       </div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitUpdateProduct()">GUARDAR CAMBIOS EN EL PRODUCTO</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitUpdateProduct" data-admin-args="[]">GUARDAR CAMBIOS EN EL PRODUCTO</button>
     </div>
   </div>
 
   <!-- Modal Crear/Editar Promoción -->
   <div class="product-modal-backdrop" id="promo-modal">
     <div class="product-modal-card promo-modal-wide u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('promo-modal')">&times;</button>
-      <h3 id="promo-modal-title" class="u-color-token-gold-accent u-margin-top-0">🔥 NUEVA PROMOCIÓN</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;promo-modal&quot;]">&times;</button>
+      <h3 id="promo-modal-title" class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="flame" aria-hidden="true"></i> NUEVA PROMOCIÓN</h3>
       <div class="form-group"><label>Título Promocional</label><input type="text" id="promo-titulo" class="form-control" maxlength="150" placeholder="Ej. COMBO EXPLOSIVO TOON" required></div>
       <div class="form-group"><label>Descripción</label><input type="text" id="promo-desc" class="form-control" maxlength="255" placeholder="2 Hamburguesas + Papas + 2 Refrescos"></div>
       <div class="admin-promo-selectors">
         <div class="form-group">
           <label for="promo-tipo">Tipo de Oferta</label>
-          <select id="promo-tipo" class="form-control" onchange="onPromoTypeOrCountChange()">
-            <option value="promo">🏷️ Promoción / Descuento</option>
-            <option value="combo">🍔 Combo de Productos (sin precios individuales)</option>
+          <select id="promo-tipo" class="form-control" data-admin-event="change" data-admin-action="onPromoTypeOrCountChange" data-admin-args="[]">
+            <option value="promo"> Promoción / Descuento</option>
+            <option value="combo"> Combo de Productos (sin precios individuales)</option>
           </select>
         </div>
         <div class="form-group">
           <label for="promo-cantidad-productos">Cantidad de productos en la promo</label>
-          <select id="promo-cantidad-productos" class="form-control" onchange="updatePromoPriceSummary()">
+          <select id="promo-cantidad-productos" class="form-control" data-admin-event="change" data-admin-action="updatePromoPriceSummary" data-admin-args="[]">
             <option value="">Todos los productos marcados</option>
             <option value="1">1 producto</option>
             <option value="2">2 productos</option>
@@ -1024,58 +1034,58 @@
       </div>
       <div class="form-group">
         <label>Subir Imagen o Video Banner</label>
-        <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'promo-img')">
+        <input type="file" accept="image/*,video/*" class="form-control" data-admin-event="change" data-admin-action="uploadLocalFile" data-admin-args="[&quot;__event__&quot;,&quot;promo-img&quot;]">
       </div>
       <div class="form-group"><label>Ruta Multimedia</label><input type="text" id="promo-img" class="form-control" maxlength="500" placeholder="/api/v1/cliente/media/..."></div>
       <div class="promo-products-section">
         <div class="promo-products-header">
-          <label for="promo-products-search" class="u-font-weight-800 u-color-token-cyan-accent u-margin-0">🍔 Productos del grupo en promoción</label>
+          <label for="promo-products-search" class="u-font-weight-800 u-color-token-cyan-accent u-margin-0"><i data-lucide="utensils" aria-hidden="true"></i> Productos del grupo en promoción</label>
           <span id="promo-products-selected-count" class="u-font-size-0-8rem u-color-token-gold-accent u-font-weight-800">0 seleccionados</span>
         </div>
-        <input type="search" id="promo-products-search" class="form-control" placeholder="Buscar productos para incluir o editar..." oninput="renderPromoProductsPicker()">
+        <input type="search" id="promo-products-search" class="form-control" placeholder="Buscar productos para incluir o editar..." data-admin-event="input" data-admin-action="renderPromoProductsPicker" data-admin-args="[]">
         <div id="promo-products-picker" class="promo-products-picker"></div>
       </div>
       <label class="u-display-flex u-align-items-center u-gap-0p5rem"><input type="checkbox" id="promo-activo" checked> Visible en ambos carruseles</label>
-      <button id="promo-submit-btn" class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreatePromo()">GUARDAR PROMOCIÓN</button>
+      <button id="promo-submit-btn" class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreatePromo" data-admin-args="[]">GUARDAR PROMOCIÓN</button>
     </div>
   </div>
 
   <!-- Modal Agregar Elemento a la Guía / Carrusel -->
   <div class="product-modal-backdrop" id="add-guia-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('add-guia-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">🎬 NUEVA DIAPOSITIVA GUÍA</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;add-guia-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="clapperboard" aria-hidden="true"></i> NUEVA DIAPOSITIVA GUÍA</h3>
       <div class="form-group"><label>Título</label><input type="text" id="guia-titulo" class="form-control" placeholder="Ej. Paso 1: Escanea tu QR" required></div>
       <div class="form-group"><label>Descripción / Instrucciones</label><textarea id="guia-desc" class="form-control" rows="2" placeholder="Explicación detallada..."></textarea></div>
       <div class="form-group">
         <label>Subir Foto o Video Local (.jpg, .png, .mp4)</label>
-        <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'guia-media-url')">
+        <input type="file" accept="image/*,video/*" class="form-control" data-admin-event="change" data-admin-action="uploadLocalFile" data-admin-args="[&quot;__event__&quot;,&quot;guia-media-url&quot;]">
       </div>
       <div class="form-group"><label>Ruta / URL Guardada</label><input type="text" id="guia-media-url" class="form-control" placeholder="/static/uploads/file.jpg" required></div>
       <div class="form-group">
         <label>Tipo de Media</label>
         <select id="guia-tipo-media" class="form-control">
-          <option value="imagen">🖼️ Imagen (Foto)</option>
-          <option value="video">🎥 Video corto (.mp4)</option>
+          <option value="imagen"> Imagen (Foto)</option>
+          <option value="video"> Video corto (.mp4)</option>
         </select>
       </div>
       <div class="form-group">
         <label>Vista de Aplicación</label>
         <select id="guia-tipo-vista" class="form-control">
-          <option value="ambos">🌐 Ambos (Mesa y Delivery)</option>
-          <option value="mesa">🍽️ Solo en Mesa (QR)</option>
-          <option value="delivery">🛵 Solo en Delivery</option>
+          <option value="ambos"> Ambos (Mesa y Delivery)</option>
+          <option value="mesa"> Solo en Mesa (QR)</option>
+          <option value="delivery"> Solo en Delivery</option>
         </select>
       </div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreateGuia()">GUARDAR EN LA GUÍA INTERACTIVA</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreateGuia" data-admin-args="[]">GUARDAR EN LA GUÍA INTERACTIVA</button>
     </div>
   </div>
 
   <!-- Modal Crear/Editar Usuario del Personal (REQUERIMIENTO #1) -->
   <div class="product-modal-backdrop" id="user-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('user-modal')">&times;</button>
-      <h3 id="user-modal-title" class="u-color-token-gold-accent u-margin-top-0">👤 CREAR NUEVO USUARIO / PERSONAL</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;user-modal&quot;]">&times;</button>
+      <h3 id="user-modal-title" class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="user-round" aria-hidden="true"></i> CREAR NUEVO USUARIO / PERSONAL</h3>
       <input type="hidden" id="user-edit-id">
       <div class="form-group"><label>Nombre</label><input type="text" id="user-nombre" class="form-control" placeholder="Ej. Juan" required></div>
       <div class="form-group"><label>Apellido</label><input type="text" id="user-apellido" class="form-control" placeholder="Ej. Pérez" required></div>
@@ -1085,36 +1095,36 @@
       <div class="form-group">
         <label>Rol en el Sistema</label>
         <select id="user-rol" class="form-control" required>
-          <option value="admin">👑 Administrador</option>
-          <option value="gerente">📊 Gerente (solo lectura)</option>
-          <option value="caja">💵 Caja Registradora (POS)</option>
-          <option value="cocina">🍳 Cocina (Monitor KDS)</option>
-          <option value="mesero">🤵 Mesero / Atención Salón</option>
-          <option value="repartidor">🛵 Repartidor</option>
-          <option value="cliente">📱 Cliente</option>
+          <option value="admin"> Administrador</option>
+          <option value="gerente"> Gerente (solo lectura)</option>
+          <option value="caja"> Caja Registradora (POS)</option>
+          <option value="cocina"> Cocina (Monitor KDS)</option>
+          <option value="mesero"> Mesero / Atención Salón</option>
+          <option value="repartidor"> Repartidor</option>
+          <option value="cliente"> Cliente</option>
         </select>
       </div>
       <div class="form-group"><label id="user-pwd-label">Contraseña</label><input type="password" id="user-password" class="form-control" placeholder="Mínimo 12 caracteres" minlength="12" maxlength="72"></div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitUserForm()">💾 GUARDAR USUARIO</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitUserForm" data-admin-args="[]"><i data-lucide="save" aria-hidden="true"></i> GUARDAR USUARIO</button>
     </div>
   </div>
 
   <!-- Modal Ver QR Mesa -->
   <div class="product-modal-backdrop" id="qr-modal">
     <div class="product-modal-card u-max-width-380px u-text-align-center u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('qr-modal')">&times;</button>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;qr-modal&quot;]">&times;</button>
       <h3 id="qr-modal-title" class="u-color-token-gold-accent u-margin-top-0">CÓDIGO QR MESA #1</h3>
       <img id="qr-modal-img" src="" class="u-width-220px u-height-220px u-border-radius-12px u-margin-1rem-0 u-border-2px-solid-token-gold-accent">
       <div id="qr-modal-url" class="u-font-size-0-8rem u-color-token-text-muted u-word-break-break-all"></div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="window.print()">🖨️ IMPRIMIR CÓDIGO QR MESA</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="adminPrint" data-admin-args="[]"><i data-lucide="printer" aria-hidden="true"></i> IMPRIMIR CÓDIGO QR MESA</button>
     </div>
   </div>
 
   <!-- Modal Agregar Mesa -->
   <div class="product-modal-backdrop" id="add-mesa-modal">
     <div class="product-modal-card u-max-width-400px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('add-mesa-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">➕ AGREGAR NUEVA MESA</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;add-mesa-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="plus" aria-hidden="true"></i> AGREGAR NUEVA MESA</h3>
       <div class="form-group"><label>Número de Mesa</label><input type="number" id="new-mesa-num" class="form-control" placeholder="Ej. 21"></div>
       <div class="form-group"><label>Capacidad (personas)</label><input type="number" id="new-mesa-cap" class="form-control" value="4"></div>
       <div class="form-group">
@@ -1125,43 +1135,43 @@
           <option value="Barra">Barra</option>
         </select>
       </div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreateMesa()">AGREGAR Y GENERAR QR</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreateMesa" data-admin-args="[]">AGREGAR Y GENERAR QR</button>
     </div>
   </div>
 
   <!-- Modal Ingreso Insumo -->
   <div class="product-modal-backdrop" id="ingreso-insumo-modal">
     <div class="product-modal-card u-max-width-400px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('ingreso-insumo-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">➕ REGISTRAR INGRESO DE INSUMO</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;ingreso-insumo-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="plus" aria-hidden="true"></i> REGISTRAR INGRESO DE INSUMO</h3>
       <p id="ingreso-insumo-title" class="u-color-hex-fff u-font-weight-700"></p>
       <div class="form-group"><label>Cantidad a Ingresar</label><input type="number" step="0.1" id="ingreso-cant-input" class="form-control" placeholder="Ej. 10.0"></div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitIngresoInsumo()">CONFIRMAR INGRESO AL STOCK</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitIngresoInsumo" data-admin-args="[]">CONFIRMAR INGRESO AL STOCK</button>
     </div>
   </div>
 
   <!-- Modal Agregar Insumo -->
   <div class="product-modal-backdrop" id="add-insumo-modal">
     <div class="product-modal-card u-max-width-400px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('add-insumo-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">➕ NUEVO INSUMO</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;add-insumo-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="plus" aria-hidden="true"></i> NUEVO INSUMO</h3>
       <div class="form-group"><label>Nombre</label><input type="text" id="ins-nombre" class="form-control" placeholder="Ej. Tomates frescos"></div>
       <div class="form-group"><label>Stock Inicial</label><input type="number" step="0.1" id="ins-stock" class="form-control" value="10.0"></div>
       <div class="form-group"><label>Stock Mínimo</label><input type="number" step="0.1" id="ins-min" class="form-control" value="5.0"></div>
       <div class="form-group"><label>Unidad de Medida</label><input type="text" id="ins-unidad" class="form-control" value="kg"></div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreateInsumo()">GUARDAR INSUMO</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreateInsumo" data-admin-args="[]">GUARDAR INSUMO</button>
     </div>
   </div>
 
   <!-- Modal Crear Producto -->
   <div class="product-modal-backdrop" id="product-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('product-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">➕ CREAR PRODUCTO</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;product-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="plus" aria-hidden="true"></i> CREAR PRODUCTO</h3>
       <div class="admin-modal-tabs" role="tablist">
-        <button type="button" class="admin-modal-tab-btn is-active" data-section="basic" onclick="switchAdminModalSection('product-modal', 'basic')">1. Datos y Precio</button>
-        <button type="button" class="admin-modal-tab-btn" data-section="media" onclick="switchAdminModalSection('product-modal', 'media')">2. Fotos y Video</button>
-        <button type="button" class="admin-modal-tab-btn" data-section="extras" onclick="switchAdminModalSection('product-modal', 'extras')">3. Ingredientes</button>
+        <button type="button" class="admin-modal-tab-btn is-active" data-section="basic" data-admin-event="click" data-admin-action="switchAdminModalSection" data-admin-args="[&quot;product-modal&quot;,&quot;basic&quot;]">1. Datos y Precio</button>
+        <button type="button" class="admin-modal-tab-btn" data-section="media" data-admin-event="click" data-admin-action="switchAdminModalSection" data-admin-args="[&quot;product-modal&quot;,&quot;media&quot;]">2. Fotos y Video</button>
+        <button type="button" class="admin-modal-tab-btn" data-section="extras" data-admin-event="click" data-admin-action="switchAdminModalSection" data-admin-args="[&quot;product-modal&quot;,&quot;extras&quot;]">3. Ingredientes</button>
       </div>
       <div class="admin-modal-panel is-active" data-section="basic">
         <div class="form-group"><label>Nombre del Producto</label><input type="text" id="prod-name" class="form-control" required></div>
@@ -1174,12 +1184,12 @@
       <div class="admin-modal-panel" data-section="media">
         <div class="form-group">
           <label>Subir Foto o Video Principal al Servidor (BD)</label>
-          <input type="file" accept="image/*,video/*" class="form-control" onchange="uploadLocalFile(event, 'prod-img')">
+          <input type="file" accept="image/*,video/*" class="form-control" data-admin-event="change" data-admin-action="uploadLocalFile" data-admin-args="[&quot;__event__&quot;,&quot;prod-img&quot;]">
         </div>
         <div class="form-group"><label>Ruta / URL Multimedia Principal</label><input type="text" id="prod-img" class="form-control" placeholder="/api/v1/cliente/media/..."></div>
         <div class="form-group">
           <label>Galería de fotos y videos (uno por línea: tipo | URL)</label>
-          <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" onchange="uploadProductGalleryFiles(event, 'prod-media')">
+          <input type="file" accept="image/*,video/*" multiple class="form-control u-margin-bottom-0-5rem" data-admin-event="change" data-admin-action="uploadProductGalleryFiles" data-admin-args="[&quot;__event__&quot;,&quot;prod-media&quot;]">
           <textarea id="prod-media" class="form-control" rows="3" placeholder="imagen | /api/v1/cliente/media/...&#10;video | /api/v1/cliente/media/...?tipo=video"></textarea>
         </div>
       </div>
@@ -1193,34 +1203,34 @@
         </div>
         <div class="form-group"><label>Alérgenos declarados (separados por coma)</label><input type="text" id="prod-alergenos" class="form-control" maxlength="500" placeholder="Ej. leche, gluten, huevo"></div>
       </div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreateProduct()">GUARDAR PRODUCTO EN EL CATÁLOGO</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreateProduct" data-admin-args="[]">GUARDAR PRODUCTO EN EL CATÁLOGO</button>
     </div>
   </div>
 
   <!-- Modal Crear Categoría -->
   <div class="product-modal-backdrop" id="category-modal">
     <div class="product-modal-card u-max-width-450px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('category-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">➕ CREAR NUEVA CATEGORÍA</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;category-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="plus" aria-hidden="true"></i> CREAR NUEVA CATEGORÍA</h3>
       <div class="form-group"><label>Nombre</label><input type="text" id="cat-name" class="form-control" required></div>
       <div class="form-group"><label>Descripción</label><input type="text" id="cat-desc" class="form-control"></div>
       <div class="form-group">
         <label>Subir Foto Local al Servidor</label>
-        <input type="file" accept="image/*" class="form-control" onchange="uploadLocalFile(event, 'cat-img')">
+        <input type="file" accept="image/*" class="form-control" data-admin-event="change" data-admin-action="uploadLocalFile" data-admin-args="[&quot;__event__&quot;,&quot;cat-img&quot;]">
       </div>
       <div class="form-group"><label>Ruta / URL Imagen Categoría</label><input type="text" id="cat-img" class="form-control" placeholder="/static/uploads/..." required></div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreateCategory()">GUARDAR CATEGORÍA EN EL SERVIDOR</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreateCategory" data-admin-args="[]">GUARDAR CATEGORÍA EN EL SERVIDOR</button>
     </div>
   </div>
 
   <!-- Modal Compra / Reabastecimiento a Proveedor -->
   <div class="product-modal-backdrop" id="compra-inventario-modal">
     <div class="product-modal-card u-max-width-440px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('compra-inventario-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">🛒 COMPRA / REABASTECIMIENTO</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;compra-inventario-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="shopping-cart" aria-hidden="true"></i> COMPRA / REABASTECIMIENTO</h3>
       <div class="form-group">
         <label for="compra-target-type">Tipo de ítem</label>
-        <select id="compra-target-type" class="form-control" onchange="populateCompraTargetOptions()">
+        <select id="compra-target-type" class="form-control" data-admin-event="change" data-admin-action="populateCompraTargetOptions" data-admin-args="[]">
           <option value="insumo">Insumo / Materia prima</option>
           <option value="producto">Producto terminado</option>
         </select>
@@ -1229,31 +1239,31 @@
       <div class="form-group"><label for="compra-cantidad">Cantidad ingresada</label><input type="number" step="0.1" min="0.1" id="compra-cantidad" class="form-control" value="10"></div>
       <div class="form-group"><label for="compra-costo">Costo unitario ($ USD)</label><input type="number" step="0.01" min="0" id="compra-costo" class="form-control" value="0.00"></div>
       <div class="form-group"><label for="compra-proveedor">Proveedor (opcional)</label><input type="text" id="compra-proveedor" class="form-control" placeholder="Ej. Distribuidora Central"></div>
-      <button type="button" class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCompraInventario()">💾 REGISTRAR COMPRA</button>
+      <button type="button" class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCompraInventario" data-admin-args="[]"><i data-lucide="save" aria-hidden="true"></i> REGISTRAR COMPRA</button>
     </div>
   </div>
 
   <!-- Modal Receta de Producto (Insumos por Unidad) -->
   <div class="product-modal-backdrop" id="recipe-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('recipe-modal')">&times;</button>
-      <h3 class="u-color-token-cyan-accent u-margin-top-0">🧪 RECETA DE INSUMOS · <span id="recipe-product-name">Producto</span></h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;recipe-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-cyan-accent u-margin-top-0"><i data-lucide="flask-conical" aria-hidden="true"></i> RECETA DE INSUMOS · <span id="recipe-product-name">Producto</span></h3>
       <p class="u-color-token-text-muted u-font-size-0-82rem">Cada venta descontará automáticamente estas cantidades de tus insumos base.</p>
       <div id="recipe-rows-list" class="u-max-height-260px u-overflow-y-auto u-margin-bottom-1rem"></div>
-      <button type="button" class="btn btn-outline u-width-100 u-margin-bottom-0-75rem" onclick="addRecipeRowUI()">➕ Añadir insumo a receta</button>
-      <button type="button" class="btn-gold u-width-100" onclick="submitProductRecipe()">💾 GUARDAR RECETA</button>
+      <button type="button" class="btn btn-outline u-width-100 u-margin-bottom-0-75rem" data-admin-event="click" data-admin-action="addRecipeRowUI" data-admin-args="[]"><i data-lucide="plus" aria-hidden="true"></i> Añadir insumo a receta</button>
+      <button type="button" class="btn-gold u-width-100" data-admin-event="click" data-admin-action="submitProductRecipe" data-admin-args="[]"><i data-lucide="save" aria-hidden="true"></i> GUARDAR RECETA</button>
     </div>
   </div>
 
   <!-- Modal Crear Reseña -->
   <div class="product-modal-backdrop" id="resena-modal">
     <div class="product-modal-card u-max-width-440px u-padding-1-5rem">
-      <button class="modal-close-btn" onclick="closeModal('resena-modal')">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0">⭐ AGREGAR RESEÑA DESTACADA</h3>
+      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;resena-modal&quot;]">&times;</button>
+      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="star" aria-hidden="true"></i> AGREGAR RESEÑA DESTACADA</h3>
       <div class="form-group"><label>Nombre del Cliente</label><input type="text" id="res-nombre" class="form-control" placeholder="Ej. Ana María"></div>
       <div class="form-group"><label>Estrellas (1 a 5)</label><input type="number" min="1" max="5" id="res-estrellas" class="form-control" value="5"></div>
       <div class="form-group"><label>Comentario / Opinión</label><textarea id="res-comentario" class="form-control" rows="3" placeholder="Excelente atención..."></textarea></div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" onclick="submitCreateResena()">GUARDAR RESEÑA EN EL SISTEMA</button>
+      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreateResena" data-admin-args="[]">GUARDAR RESEÑA EN EL SISTEMA</button>
     </div>
   </div>
 
@@ -1274,7 +1284,7 @@
         {
           element: '#btn-orders-panel',
           popover: {
-            title: '📊 Panel de Pedidos y Métricas',
+            title: ' Panel de Pedidos y Métricas',
             description: 'Monitor central donde visualizas en tiempo real el total de ventas, insumos críticos, pedidos en cocina y mesas ocupadas.',
             side: 'bottom',
             align: 'center'
@@ -1283,7 +1293,7 @@
         {
           element: '#nav-menu-items',
           popover: {
-            title: '🍔 Gestión del Menú / Productos',
+            title: ' Gestión del Menú / Productos',
             description: 'Desde este panel administras todo tu catálogo gastronómico: agregar categorías, registrar nuevos platos, ajustar precios e ingredientes editables.',
             side: 'bottom',
             align: 'center'
@@ -1298,7 +1308,7 @@
         showProgress: true,
         animate: true,
         allowClose: true,
-        doneBtnText: '¡Entendido y Comenzar! 🚀',
+        doneBtnText: '¡Entendido y Comenzar! ',
         nextBtnText: 'Siguiente →',
         prevBtnText: '← Anterior',
         onDestroyed: () => {

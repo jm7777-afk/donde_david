@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Donde David - Monitor KDS de Cocina</title>
+  <title>Monitor KDS de Cocina</title>
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
   <link rel="stylesheet" href="/static/css/app-modules.css?v=7.0">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
 
@@ -20,32 +21,32 @@
     <div class="kds-toolbar">
       <div class="kds-toolbar-filters">
         <h1 class="kds-toolbar-title">
-          <span>👨‍🍳</span> MONITOR KDS DE COCINA
+          <i data-lucide="utensils" aria-hidden="true"></i> MONITOR KDS DE COCINA
         </h1>
-        <input aria-label="Buscar comanda" class="form-control u-width-min-220px-35vw" placeholder="Buscar mesa, producto o #" oninput="setKDSSearch(this.value)">
-        <select aria-label="Filtrar modalidad" class="form-control u-width-auto" onchange="setKDSModeFilter(this.value)">
+        <input aria-label="Buscar comanda" class="form-control u-width-min-220px-35vw" placeholder="Buscar mesa, producto o #" data-kds-input="setKDSSearch">
+        <select aria-label="Filtrar modalidad" class="form-control u-width-auto" data-kds-change="setKDSModeFilter">
           <option value="todos">Todas las modalidades</option>
-          <option value="mesa">🍽️ Mesa</option>
-          <option value="llevar">🛍️ Para llevar</option>
-          <option value="delivery">🛵 Delivery</option>
+          <option value="mesa">Mesa</option>
+          <option value="llevar">Para llevar</option>
+          <option value="delivery">Delivery</option>
         </select>
       </div>
       <div class="kds-toolbar-controls">
         <span class="badge badge-PENDIENTE u-font-size-0-88rem u-padding-0-4rem-0-9rem" id="kds-order-count">Pendientes: 0 · Cocina: 0 · Listos: 0</span>
-        <button type="button" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" aria-expanded="false" aria-controls="kds-options-panel" onclick="toggleKDSOptionsPanel(this)">⚙️ Vista</button>
-        <button type="button" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" onclick="Auth.logout()">🚪 Salir</button>
+        <button type="button" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" aria-expanded="false" aria-controls="kds-options-panel" data-kds-action="toggleKDSOptionsPanel" data-kds-pass-trigger="true"><i data-lucide="settings-2" aria-hidden="true"></i> Vista</button>
+        <button type="button" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" data-kds-action="logout"><i data-lucide="log-out" aria-hidden="true"></i> Salir</button>
       </div>
     </div>
     <div id="kds-options-panel" class="kds-options-panel" hidden>
       <div class="kds-toolbar-group" aria-label="Escala de tarjetas">
-        <button class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" onclick="setKDSGridScale('scale-sm')">🔍 80%</button>
-        <button class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem u-border-color-token-gold-accent u-color-token-gold-accent" onclick="setKDSGridScale('scale-md')">📐 100%</button>
-        <button class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" onclick="setKDSGridScale('scale-lg')">🐘 120%</button>
+        <button class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" data-kds-action="setKDSGridScale" data-kds-args='["scale-sm"]'><i data-lucide="search" aria-hidden="true"></i> 80%</button>
+        <button class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem u-border-color-token-gold-accent u-color-token-gold-accent" data-kds-action="setKDSGridScale" data-kds-args='["scale-md"]'><i data-lucide="scale" aria-hidden="true"></i> 100%</button>
+        <button class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" data-kds-action="setKDSGridScale" data-kds-args='["scale-lg"]'><i data-lucide="zoom-in" aria-hidden="true"></i> 120%</button>
       </div>
       <div class="kds-toolbar-group" aria-label="Vista, alarma y pantalla">
-        <button type="button" id="kds-layout-btn" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" onclick="toggleKDSLayout()">🧱 Kanban</button>
-        <button type="button" id="kds-sound-btn" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" onclick="toggleKDSSound()">🔊 Alarma ON</button>
-        <button type="button" id="kds-wakelock-btn" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" onclick="toggleKDSFullscreenWake()">🖥️ Pantalla</button>
+        <button type="button" id="kds-layout-btn" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" data-kds-action="toggleKDSLayout"><i data-lucide="layout-grid" aria-hidden="true"></i> Kanban</button>
+        <button type="button" id="kds-sound-btn" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" data-kds-action="toggleKDSSound"><i data-lucide="volume-2" aria-hidden="true"></i> Alarma ON</button>
+        <button type="button" id="kds-wakelock-btn" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" data-kds-action="toggleKDSFullscreenWake"><i data-lucide="monitor" aria-hidden="true"></i> Pantalla</button>
       </div>
     </div>
     <section id="kds-allday-summary" class="kds-allday-bar" hidden aria-live="polite"></section>
@@ -57,17 +58,17 @@
   <!-- MODAL GUÍA DE USO DE COCINA KDS -->
   <div class="product-modal-backdrop" id="cocina-guide-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-75rem">
-      <button class="modal-close-btn" onclick="closeModal('cocina-guide-modal')">&times;</button>
-      <span class="u-font-size-2-5rem u-text-align-center u-display-block">👨‍🍳</span>
+      <button class="modal-close-btn" aria-label="Cerrar guía" data-kds-action="closeModal" data-kds-args='["cocina-guide-modal"]'>&times;</button>
+      <span class="u-font-size-2-5rem u-text-align-center u-display-block"><i data-lucide="utensils" aria-hidden="true"></i></span>
       <h3 class="u-font-size-1-3rem u-font-weight-900 u-color-token-gold-accent u-text-align-center u-margin-top-0-3rem">GUÍA DE USO MONITOR KDS COCINA</h3>
       
       <div class="u-font-size-0-85rem u-line-height-1-6 u-color-hex-fff u-margin-top-1rem">
         <p><strong>1. Notificaciones en Tiempo Real:</strong> Cada vez que un cliente en mesa o la caja registradora ingrese un pedido nuevo, sonará una alerta sonora automática y la tarjeta aparecerá en vivo en la pantalla.</p>
         <p><strong>2. Detalle de Preparación:</strong> Cada tarjeta muestra la mesa, el tiempo transcurrido (cambia a rojo tras 15 min), los ítems solicitados y las personalizaciones requeridas (ej. <em>Sin cebolla, Extra Tocino</em>).</p>
-        <p><strong>3. Marcar Listo:</strong> Al finalizar la preparación del plato, presiona el botón 🟢 <em>MARCAR LISTO</em> para despachar el pedido a los garzones.</p>
+        <p><strong>3. Marcar Listo:</strong> Al finalizar la preparación del plato, presiona el botón <i data-lucide="circle-check" aria-hidden="true"></i> <em>MARCAR LISTO</em> para despachar el pedido a los garzones.</p>
       </div>
 
-      <button class="btn-gold u-width-100 u-margin-top-1-25rem" onclick="closeModal('cocina-guide-modal')">✅ ENTENDIDO</button>
+      <button class="btn-gold u-width-100 u-margin-top-1-25rem" data-kds-action="closeModal" data-kds-args='["cocina-guide-modal"]'><i data-lucide="check" aria-hidden="true"></i> ENTENDIDO</button>
     </div>
   </div>
 
