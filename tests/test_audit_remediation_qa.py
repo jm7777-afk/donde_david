@@ -592,6 +592,11 @@ def test_new_client_ui_qr_iva_promos_no_chatbot_and_high_priority_alerts():
 
     # 5 & 6. Promo group modal, promo product picker, and active promo/combo notifications
     assert 'id="promo-products-picker"' in admin_html
+    assert 'id="tab-combos"' in admin_html
+    assert 'id="combos-tbody"' in admin_html
+    assert "openNewComboModal" in (root / "backend/static/js/admin-toon.js").read_text(encoding="utf-8")
+    assert "kds-combo-heading" in cocina_js
+    assert "renderedComboGroups" in cocina_js
     assert 'id="promo-products-modal"' in app_html
     assert 'id="client-promo-notifications"' in app_html
 
@@ -1277,8 +1282,28 @@ def test_pago_movil_ocr_dedup_caja_no_iva_currencies_30d_report_and_combos(clien
         "captura_pago_url": cap_json["url"],
         "pago_movil_ocr_json": json.dumps(cap_json["ocr"]),
         "detalles": [
-            {"producto_id": p1["id"], "cantidad": 1},
-            {"producto_id": p3["id"], "cantidad": 1},
+            {
+                "producto_id": p1["id"],
+                "cantidad": 1,
+                "personalizaciones": {
+                    "combo": {
+                        "promocion_id": combo_data["id"],
+                        "secuencia": 42,
+                        "titulo": combo_data["titulo"],
+                    }
+                },
+            },
+            {
+                "producto_id": p3["id"],
+                "cantidad": 1,
+                "personalizaciones": {
+                    "combo": {
+                        "promocion_id": combo_data["id"],
+                        "secuencia": 42,
+                        "titulo": combo_data["titulo"],
+                    }
+                },
+            },
         ],
         "promociones": [{"promocion_id": combo_data["id"], "cantidad": 1}],
     })
@@ -1287,6 +1312,10 @@ def test_pago_movil_ocr_dedup_caja_no_iva_currencies_30d_report_and_combos(clien
     assert created_pm["subtotal"] == 11.0
     assert created_pm["banco_origen"] == "0102 - Banco de Venezuela"
     assert '"coincidencia_referencia": true' in (created_pm["pago_movil_ocr_json"] or "")
+    for detail in created_pm["detalles"]:
+        personalization = json.loads(detail["personalizaciones"])
+        assert personalization["combo"]["promocion_id"] == combo_data["id"]
+        assert personalization["combo"]["secuencia"] == 42
 
     # Duplicate 4-digit ref must be blocked with 409
     dup_pm = client.post("/api/v1/cliente/pedidos", json={

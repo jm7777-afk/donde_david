@@ -778,3 +778,27 @@ canvas {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }
+
+@media (min-width: 851px) {
+  .mc-pos-container.pos-ticket-expanded {
+    grid-template-columns: 110px minmax(0, 1fr) minmax(420px, 36vw) !important;
+  }
+}
+
+@media (min-width: 880px) and (max-width: 1023px) {
+  .mc-pos-container.pos-ticket-expanded {
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 46vw) !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1365px) {
+  .mc-pos-container.pos-ticket-expanded {
+    grid-template-columns: 112px minmax(0, 1fr) minmax(430px, 36vw) !important;
+  }
+}
+
+@media (min-width: 1366px) {
+  .mc-pos-container.pos-ticket-expanded {
+    grid-template-columns: 140px minmax(0, 1fr) minmax(480px, 32vw) !important;
+  }
+}

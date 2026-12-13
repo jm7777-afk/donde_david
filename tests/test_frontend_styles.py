@@ -66,10 +66,14 @@ def test_static_html_has_no_embedded_style_blocks_and_css_links_resolve():
 def test_employee_login_has_no_inline_styles():
     parser = parse_styles(STATIC_DIR / "login.html")
     source = (STATIC_DIR / "login.html").read_text(encoding="utf-8")
+    css_source = (STATIC_DIR / "css" / "login.css").read_text(encoding="utf-8")
 
     assert parser.inline_style_attributes == 0
     assert any(urlsplit(href).path == "/static/css/login.css" for href in parser.stylesheet_links)
-    assert "lucide@0.468.0" in source
+    assert "/static/vendor/lucide-0.468.0.min.js" in source
+    assert 'src="/static/images/logo-donde.png"' in source
+    assert "var(--dd-color-canvas)" in css_source
+    assert "@media (max-width: 820px)" in css_source
     assert "forgot-password-toggle" in source
     assert not re.search(r"\bon(?:click|input|change|error|keydown|submit)\s*=", source, re.IGNORECASE)
     assert not any(
@@ -90,6 +94,10 @@ def test_client_ui_uses_delegated_events_and_no_inline_styles():
     assert not inline_event.search(page_source)
     assert not inline_event.search(script_source)
     assert not re.search(r"\bstyle\s*=", script_source, re.IGNORECASE)
+    assert 'class="client-menu-search-control client-home-search-control"' in page_source
+    assert 'id="home-filter-pills" class="client-home-filter-pills"' in page_source
+    assert 'id="home-categories-grid"' in page_source
+    assert 'class="client-home-category-pills"' in script_source
 
     declared_actions = set(re.findall(r'data-client-(?:action|input|change)="([^"]+)"', page_source + script_source))
     allowed_actions_match = re.search(
@@ -120,7 +128,7 @@ def test_client_icons_and_tip_use_shared_svg_and_fixed_usd_amounts():
     page_source = (STATIC_DIR / "cliente" / "app.html").read_text(encoding="utf-8")
     script_source = (STATIC_DIR / "js" / "cliente-toon.js").read_text(encoding="utf-8")
 
-    assert "lucide@0.468.0" in page_source
+    assert "/static/vendor/lucide-0.468.0.min.js" in page_source
     assert 'data-lucide="search"' in page_source
     assert 'data-lucide="${name}"' in script_source
     assert 'id="checkout-tip-amount"' in page_source
@@ -138,11 +146,32 @@ def test_client_icons_and_tip_use_shared_svg_and_fixed_usd_amounts():
 def test_caja_uses_lucide_icons_and_editable_usd_tip_amounts():
     page_source = (STATIC_DIR / "caja" / "panel.html").read_text(encoding="utf-8")
     script_source = (STATIC_DIR / "js" / "caja.js").read_text(encoding="utf-8")
+    css_source = (STATIC_DIR / "css" / "pages" / "caja-panel.css").read_text(encoding="utf-8")
 
-    assert "lucide@0.468.0" in page_source
+    assert "/static/vendor/lucide-0.468.0.min.js" in page_source
+    assert 'id="pos-ticket-panel" class="mc-ticket-panel pos-ticket-panel"' in page_source
+    assert 'id="mc-products-area"' in page_source
+    assert 'id="pos-products-menu-close"' in page_source
+    assert 'id="pos-products-menu-open"' in page_source
+    assert 'data-caja-action="togglePosProductsMenu"' in page_source
+    assert "pos-products-collapsed" in script_source
+    assert ".mc-pos-container.pos-products-collapsed" in css_source
+    assert ".pos-ticket-main" in css_source
+    assert "grid-template-rows: minmax(0, 1fr) auto" in css_source
+    assert "@media (min-width: 851px)" in css_source
+    assert ".mc-pos-container.pos-products-collapsed .pos-ticket-main" in css_source
+    assert "grid-template-columns: minmax(300px, 0.8fr) minmax(380px, 1.2fr)" in css_source
+    assert ".mc-pos-container.pos-products-collapsed .pos-ticket-footer" in css_source
+    assert 'data-caja-action="togglePosShiftToolbar"' in page_source
+    assert 'data-caja-action="togglePosTicketWidth"' in page_source
     assert 'id="pos-tip-amount"' in page_source
     assert 'type="number" id="pos-tip-amount"' in page_source
     assert re.findall(r'data-caja-args="\[(1|2|5)\]"', page_source)[:3] == ["1", "2", "5"]
+    assert 'id="pos-ticket-items-list"' in page_source
+    assert 'id="pos-total"' in page_source
+    assert 'data-caja-action="submitPosOrderFast"' in page_source
+    assert 'for="pos-received-input"' in page_source
+    assert 'data-caja-action="setPosPaymentMethod"' in page_source
     assert "Sin propina</button>" not in page_source
     assert "setPosTipPct" not in script_source
     assert "posTipPct" not in script_source
@@ -191,7 +220,7 @@ def test_kitchen_and_waiter_use_lucide_and_delegated_events_without_inline_code(
         parser.feed(page_source)
         script_source = script_sources[role]
         assert parser.inline_style_attributes == 0
-        assert "lucide@0.468.0" in page_source
+        assert "/static/vendor/lucide-0.468.0.min.js" in page_source
         assert not inline_code.search(page_source)
         assert not inline_code.search(script_source)
         assert "data-lucide" in page_source + script_source
@@ -203,8 +232,15 @@ def test_kitchen_and_waiter_use_lucide_and_delegated_events_without_inline_code(
 
     assert "/api/v1/cocina/pedidos/${orderId}/estado" in script_sources["kitchen"]
     assert "/api/v1/mesero/pedidos" in script_sources["waiter"]
+    assert "async function loadWaiterProducts()" in script_sources["waiter"]
+    assert 'data-mesero-action="retryWaiterProducts"' in script_sources["waiter"]
+    assert "No se pudieron cargar los productos para el pedido de mesa:" in script_sources["waiter"]
     assert 'data-kds-action="updateOrderStatus"' in script_sources["kitchen"]
     assert 'data-mesero-action="marcarPedidoEntregado"' in script_sources["waiter"]
+
+    kds_css = (STATIC_DIR / "css" / "app-modules.css").read_text(encoding="utf-8")
+    assert ".kds-grid {\n  display: block;" in kds_css
+    assert ".kds-columns-layout {\n  display: grid;" in kds_css
 
 
 def test_shared_notifications_use_delegated_events_and_no_inline_styles():
@@ -284,7 +320,7 @@ def test_admin_uses_lucide_and_delegated_events_without_inline_code():
     )
 
     assert parser.inline_style_attributes == 0
-    assert "lucide@0.468.0" in page_source
+    assert "/static/vendor/lucide-0.468.0.min.js" in page_source
     assert not inline_code.search(page_source)
     assert not inline_code.search(script_source)
     assert not re.search(r"\.style(?:\.|\s)", script_source)
@@ -307,7 +343,7 @@ def test_admin_uses_lucide_and_delegated_events_without_inline_code():
     assert declared_actions - {"adminLogout", "adminPrint"} <= allowed_actions
     assert 'data-admin-action="${p.activo ? "deleteProducto" : "restoreProducto"}"' in script_source
     assert 'data-admin-action="toggleUserActive"' in script_source
-    assert 'CACHE_NAME = "donde-david-pwa-v62"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    assert 'CACHE_NAME = "donde-david-pwa-v70"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
 
     for source in (page_source, script_source):
         assert not any(
@@ -347,7 +383,7 @@ def test_delivery_uses_lucide_and_delegated_actions_without_inline_code():
     )
 
     assert parser.inline_style_attributes == 0
-    assert "lucide@0.468.0" in page_source
+    assert "/static/vendor/lucide-0.468.0.min.js" in page_source
     assert not inline_code.search(page_source + script_source)
     assert "data-delivery-action" in page_source + script_source
     assert 'document.addEventListener("click"' in script_source
@@ -373,7 +409,7 @@ def test_manager_uses_lucide_and_delegated_actions_without_inline_code():
     )
 
     assert parser.inline_style_attributes == 0
-    assert "lucide@0.468.0" in page_source
+    assert "/static/vendor/lucide-0.468.0.min.js" in page_source
     assert not inline_code.search(page_source + script_source)
     assert 'data-manager-action="refresh"' in page_source
     assert "data-manager-action" in script_source
@@ -395,7 +431,7 @@ def test_landing_uses_lucide_and_safe_dynamic_content_without_inline_code():
     )
 
     assert parser.inline_style_attributes == 0
-    assert "lucide@0.468.0" in page_source
+    assert "/static/vendor/lucide-0.468.0.min.js" in page_source
     assert not inline_code.search(page_source)
     assert "data-landing-slide" in page_source
     assert "getLandingCategoryIcon(c.icono)" in page_source
@@ -408,3 +444,81 @@ def test_landing_uses_lucide_and_safe_dynamic_content_without_inline_code():
         0x1F300 <= ord(char) <= 0x1FAFF or 0x2600 <= ord(char) <= 0x27BF
         for char in page_source
     )
+
+
+def test_service_worker_precache_assets_exist_and_vendor_is_self_hosted():
+    worker = (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    client_page = (STATIC_DIR / "cliente" / "app.html").read_text(encoding="utf-8")
+    assets = re.findall(r'^\s*"(/static/[^"]+)"\s*,?$', worker, re.MULTILINE)
+
+    assert assets
+    for asset in assets:
+        assert (STATIC_DIR / asset.removeprefix("/static/")).is_file(), (
+            f"Missing Service Worker precache asset: {asset}"
+        )
+
+    assert "/static/vendor/leaflet/leaflet.js" in client_page
+    assert "/static/vendor/leaflet/leaflet.css" in client_page
+    assert "/static/vendor/html5-qrcode-2.3.8.min.js" in client_page
+    assert "unpkg.com/leaflet" not in client_page
+    assert "unpkg.com/html5-qrcode" not in client_page
+    assert "/static/css/pages/cliente-app.css" in worker
+    assert "/static/css/utilities.css" in worker
+    assert "/static/images/logo-donde.jpg" in worker
+    assert 'fetch(request, { cache: "no-store" })' in worker
+    assert 'caches.match(request, { ignoreSearch: true })' in worker
+
+
+def test_login_story_video_playlist_respects_reduced_motion_and_visibility():
+    page = (STATIC_DIR / "login.html").read_text(encoding="utf-8")
+    script = (STATIC_DIR / "js" / "login-story-video.js").read_text(encoding="utf-8")
+    worker = (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+
+    assert 'id="login-story-video"' in page
+    assert 'poster="/static/images/pwa-icon.jpeg"' in page
+    video_markup = page[page.index('<video'):page.index("</video>")]
+    assert 'aria-hidden="true"' in video_markup
+    assert not re.search(r"\bloop\b", video_markup)
+    assert "prefers-reduced-motion: reduce" in script
+    assert 'document.addEventListener("visibilitychange"' in script
+    assert "video.loop = false" in script
+    for index in range(1, 4):
+        assert f"/static/video/login/login-story-{index}.mp4" in script
+    assert "/static/video/login/" not in worker
+
+
+def test_admin_dashboard_reports_connection_and_data_freshness_states():
+    page = (STATIC_DIR / "admin" / "index.html").read_text(encoding="utf-8")
+    script = (STATIC_DIR / "js" / "admin-toon.js").read_text(encoding="utf-8")
+    socket = (STATIC_DIR / "js" / "websocket.js").read_text(encoding="utf-8")
+    shell = (STATIC_DIR / "js" / "appShell.js").read_text(encoding="utf-8")
+
+    assert 'id="admin-dashboard-data-status"' in page
+    assert 'role="status" aria-live="polite"' in page
+    assert 'setDashboardDataStatus("stale"' in script
+    assert 'setDashboardDataStatus("error"' in script
+    assert 'window.addEventListener("offline"' in script
+    assert 'window.addEventListener("online"' in script
+    for state in ("connected", "reconnecting", "offline", "unauthorized", "forbidden"):
+        assert f'"{state}"' in socket
+    assert "donde-david:connection-state" in shell
+    assert '>—</div>' in page[page.index('id="modal-ops-mesas"'):page.index('id="modal-ops-caja"')]
+    assert 'getDashboardMetric("mesas_ocupadas")' in script
+    assert 'if (!res.ok) throw new Error(`HTTP ${res.status}`);' in script
+    assert 'data-admin-action="openRealtimeOpsModal"' in script
+
+
+def test_pwa_manifest_does_not_force_portrait_orientation():
+    manifest = (STATIC_DIR / "manifest.json").read_text(encoding="utf-8")
+    assert '"orientation"' not in manifest
+    assert '"/static/images/pwa-icon.jpeg"' in manifest
+
+
+def test_client_login_modal_accessibility_hooks_survive_shared_modal_helpers():
+    client_script = (STATIC_DIR / "js" / "cliente-toon.js").read_text(encoding="utf-8")
+    shell_script = (STATIC_DIR / "js" / "appShell.js").read_text(encoding="utf-8")
+
+    assert "function openClientLoginModal()" in client_script
+    assert "function closeClientLoginModal(restoreFocus = true)" in client_script
+    assert 'window.openClientLoginModal()' in shell_script
+    assert 'window.closeClientLoginModal(restoreFocus)' in shell_script

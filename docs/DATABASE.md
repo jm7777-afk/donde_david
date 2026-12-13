@@ -87,6 +87,8 @@ Las migraciones Alembic son la fuente de verdad del esquema (`alembic check` ali
 
 Las mutaciones concurrentes críticas (stock de productos en `services/orders.py`, turnos y cobros en `caja.py`, transiciones en `cocina.py` y `mesero.py`, canje de puntos en `cliente.py`) aplican bloqueos de fila (`with_for_update()`) ordenados determinísticamente por `producto_id`. La restauración de respaldos PostgreSQL en `services/backup_service.py` valida tablas/columnas contra `Base.metadata`, ordena topológicamente el vaciado e inserción, normaliza tipos y reinicia secuencias (`setval(pg_get_serial_sequence(...))`).
 
+Los combos reutilizan `promociones` y la relación `promocion_productos`; no requieren tablas nuevas. El precio global se calcula y valida en el servidor. La identidad visual del combo (promoción, secuencia y título) viaja dentro del JSON de `detalles_pedido.personalizaciones`, sin cambiar columnas ni afectar la cantidad, el estado o el inventario de cada producto componente.
+
 El reinicio de una base local es destructivo. Antes de recrearla, copia los archivos SQLite existentes a `backend/backups/` o fuera del repositorio y confirma que la aplicación esté detenida. No ejecutes un reinicio de bases en producción. No se integra una pasarela de pago de terceros en esta versión.
 
 ---

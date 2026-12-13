@@ -66,13 +66,24 @@ Los valores específicos para superficies claras (`--color-text`, `--color-text-
 - **Navegación:** drawer o navegación adaptada al rol; navegación inferior donde corresponda.
 - **Breakpoints de verificación manual:** 360px (móvil), 768px (tablet) y 1280px (escritorio).
 - **Motion:** transiciones breves y `prefers-reduced-motion`; evitar animación que distraiga de la operación.
+- **Conexión y datos:** el estado de conexión refleja el WebSocket compartido, con reconexión gradual y estados distintos para falta de conexión, sesión no autorizada y conexión activa. El panel administrativo comunica carga, actualización, datos posiblemente desactualizados y error; si falla una actualización, conserva las últimas métricas válidas y ofrece reintento.
+- **Acceso de personal:** `login-story` reproduce tres clips locales en secuencia, sin audio, pausa cuando la pestaña queda oculta y muestra el póster cuando el usuario prefiere movimiento reducido o el video no está disponible. Los videos no se precargan en el Service Worker para evitar una descarga inicial de varios megabytes.
+- **Dependencias estáticas:** Lucide, Driver.js, Leaflet, HTML5 QR Code y las tipografías se sirven desde `backend/static/vendor/` y `backend/static/fonts/`; sus licencias acompañan los archivos. Los mapas pueden requerir red para descargar sus mosaicos.
+- **PWA y actualización:** cada cambio de estáticos incrementa la versión del cache del Service Worker. Se conserva Network-First para HTML/CSS/JS y Cache-First para otros activos; no se amplía la precarga a videos grandes.
 - **Renderizado seguro:** texto de usuario por `textContent` o escapado antes de insertarlo en HTML. Evitar nuevos `onclick` y estilos inline; los componentes nuevos de la portada y módulos delegan acciones desde atributos `data-*`.
 - **Cocina y Meseros:** las acciones dinámicas usan delegación de eventos mediante `data-kds-action` y `data-mesero-action`; los detalles visuales de pedidos se definen en sus hojas CSS.
 - **Administración:** acciones estáticas y dinámicas usan `data-admin-action` con delegación; los estilos de plantillas se mantienen en `css/pages/admin-index.css` y los iconos Lucide se procesan al cargar o actualizar contenido.
 - **Navegación compartida:** `appShell.js` usa `data-shell-action` y `data-shell-call` con lista permitida; los estilos del drawer están en `toon-theme.css`.
 - **Delivery y Gerencia:** acciones usan `data-delivery-action` y `data-manager-action`; tarjetas, estados e iconos se renderizan desde sus hojas CSS y Lucide.
 - **Portada:** promociones, productos, publicaciones y reseñas usan clases de `css/pages/index.css`; los datos de reseñas se escapan antes de interpolarse y las acciones se enlazan mediante navegación semántica o delegación.
+- **Acceso de personal:** comparte el canvas navy, las superficies elevadas y los acentos naranja/amarillo del sistema; en tablet y móvil se apila y conserva controles táctiles accesibles.
 - **Propinas en Cliente y Caja:** monto fijo editable en USD; los importes sugeridos son atajos y no porcentajes. Caja usa $1, $2 y $5, y conserva `propina` como importe monetario en el payload existente.
+- **Ticket POS:** organiza modalidad, cliente y referencia antes de los productos; concentra el resumen, propina editable, método de pago, moneda y cobro en el bloque final. Se conservan IDs, acciones delegadas y campos requeridos por los flujos actuales.
+- **Caja:** el ticket separa el área de pedido desplazable del bloque de cobro. En escritorio reparte modalidades, referencia y líneas para que el detalle no quede oculto; en tablet agrupa el pago y en móvil vuelve a una columna.
+- **Caja POS:** el menú de productos puede minimizarse para expandir el ticket a todo el ancho; desde el encabezado del ticket puede volver a abrirse sin perder los filtros ni la categoría activa.
+- **Cliente:** la búsqueda, los filtros rápidos y las categorías se disponen en filas independientes con desplazamiento horizontal para no competir por ancho en pantallas pequeñas.
+- **Meseros y KDS:** los errores al cargar productos de mesa se muestran en el selector con opción de reintento. El contenedor KDS deja que su layout interno controle las columnas, manteniendo las escalas tipográficas.
+- **Combos y KDS:** Administración tiene una sección dedicada para combos de precio global. Cocina muestra una cabecera por combo y mantiene las filas, cantidades y acciones de estado de sus componentes; el título dinámico se escapa antes de renderizar.
 
 ## Arquitectura funcional
 

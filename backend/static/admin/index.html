@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel de Administración</title>
-  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <link rel="icon" type="image/png" href="/static/images/logo-donde.png">
+  <script defer src="/static/vendor/lucide-0.468.0.min.js"></script>
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
   
   <!-- Driver.js CSS para Onboarding Tour Interactivo -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
+  <link rel="stylesheet" href="/static/vendor/driver-1.3.1.css">
 
   <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=7.0">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
@@ -38,6 +39,7 @@
       <button class="admin-sidebar-btn" id="nav-menu-items" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;productos&quot;]"><i data-lucide="utensils" aria-hidden="true"></i> Productos</button>
       <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;categorias&quot;]"><i data-lucide="folder-open" aria-hidden="true"></i> Categorías</button>
       <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;promociones&quot;]"><i data-lucide="flame" aria-hidden="true"></i> Promociones</button>
+      <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;combos&quot;]"><i data-lucide="package-plus" aria-hidden="true"></i> Combos</button>
 
       <p class="admin-sidebar-group">Salón e Inventario</p>
       <button class="admin-sidebar-btn" data-admin-event="click" data-admin-action="switchTab" data-admin-args="[&quot;mesas&quot;]"><i data-lucide="utensils" aria-hidden="true"></i> Mesas y QR</button>
@@ -67,8 +69,16 @@
           <h1>Resumen y ventas</h1>
           <p>Actividad del restaurante, canales de venta y indicadores clave.</p>
         </div>
-        <span class="admin-live-status"><span></span> Datos en tiempo real</span>
+        <span class="admin-live-status" data-connection-indicator data-connection-state="connecting" role="status" aria-live="polite" hidden>
+          <span class="admin-live-dot"></span>
+          <span data-connection-label></span>
+        </span>
       </header>
+
+      <div id="admin-dashboard-data-status" class="admin-dashboard-data-status" data-state="loading" role="status" aria-live="polite">
+        <span data-dashboard-status-message>Cargando indicadores del restaurante…</span>
+        <button type="button" class="admin-dashboard-retry" data-admin-event="click" data-admin-action="retryDashboardStats" data-admin-args="[]" hidden>Reintentar</button>
+      </div>
 
       <div class="admin-iva-quick-bar">
         <div>
@@ -81,7 +91,12 @@
         </div>
       </div>
 
-      <!-- Barra de Filtros de Ventas por Categoría y Método de Pago (Estilo Cashea) -->
+      <details class="admin-dashboard-filter-disclosure">
+        <summary>
+          <span><i data-lucide="filter" aria-hidden="true"></i> Filtros y reportes</span>
+          <span id="admin-filter-state">Todos los datos</span>
+        </summary>
+      <!-- Barra de Filtros de Ventas por Categoría y Método de Pago -->
       <div class="admin-dashboard-filters u-background-token-toon-card u-border-1px-solid-token-gold-accent u-border-radius-token-radius-md u-padding-1rem u-margin-bottom-1-25rem u-display-flex u-flex-wrap-wrap u-gap-1rem u-align-items-center u-justify-content-space-between">
         <div class="u-display-flex u-align-items-center u-gap-0-5rem">
           <span class="u-font-size-1-2rem"><i data-lucide="search" aria-hidden="true"></i></span>
@@ -107,30 +122,31 @@
           <button type="button" class="btn btn-outline" data-admin-event="click" data-admin-action="printAdminDashboardSummary" data-admin-args="[]"><i data-lucide="printer" aria-hidden="true"></i> Imprimir Resumen</button>
         </div>
       </div>
+      </details>
 
       <!-- KPI Grid: Ventas de Hoy, Semanales, Mensuales y Recaudación Total -->
       <div class="kpi-grid u-margin-bottom-1-5rem">
         <div class="kpi-card kpi-card--today">
           <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700"><i data-lucide="sun" aria-hidden="true"></i> VENTAS DE HOY</div>
-          <div id="stat-sales-today" class="u-font-size-1-6rem u-font-weight-900 u-color-token-gold-accent">$0.00</div>
+          <div id="stat-sales-today" class="u-font-size-1-6rem u-font-weight-900 u-color-token-gold-accent">—</div>
           <small class="u-color-token-neon-green u-font-weight-800"><i data-lucide="zap" aria-hidden="true"></i> Operaciones del día</small>
         </div>
 
         <div class="kpi-card kpi-card--week">
           <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700"><i data-lucide="calendar-days" aria-hidden="true"></i> VENTAS DE LA SEMANA</div>
-          <div id="stat-sales-week" class="u-font-size-1-6rem u-font-weight-900 u-color-hex-38bdf8">$0.00</div>
+          <div id="stat-sales-week" class="u-font-size-1-6rem u-font-weight-900 u-color-hex-38bdf8">—</div>
           <small id="stat-pct-week" class="u-color-token-text-muted u-font-weight-800">Sin datos comparables</small>
         </div>
 
         <div class="kpi-card kpi-card--month">
           <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700"><i data-lucide="bar-chart-3" aria-hidden="true"></i> VENTAS MENSUALES</div>
-          <div id="stat-sales-month" class="u-font-size-1-6rem u-font-weight-900 u-color-hex-a855f7">$0.00</div>
+          <div id="stat-sales-month" class="u-font-size-1-6rem u-font-weight-900 u-color-hex-a855f7">—</div>
           <small id="stat-pct-month" class="u-color-token-text-muted u-font-weight-800">Sin datos comparables</small>
         </div>
 
         <div class="kpi-card kpi-card--total">
           <div class="u-font-size-0-8rem u-color-token-text-muted u-font-weight-700"><i data-lucide="wallet" aria-hidden="true"></i> RECAUDACIÓN TOTAL</div>
-          <div id="stat-sales-total" class="u-font-size-1-6rem u-font-weight-900 u-color-token-neon-green">$0.00</div>
+          <div id="stat-sales-total" class="u-font-size-1-6rem u-font-weight-900 u-color-token-neon-green">—</div>
           <small class="u-color-token-text-muted">Acumulado histórico</small>
         </div>
       </div>
@@ -172,19 +188,19 @@
           <div class="u-display-grid u-grid-template-columns-repeat-2-1fr u-gap-0-75rem u-margin-top-1rem">
             <div class="u-background-rgba-255-255-255-0-03 u-padding-0-85rem u-border-radius-8px u-border-1px-solid-token-toon-border">
               <small class="u-color-token-text-muted">Ingredientes en Stock Crítico</small>
-              <div id="stat-critical" class="u-font-size-1-4rem u-font-weight-900 u-color-token-neon-red">3 insumos</div>
+              <div id="stat-critical" class="u-font-size-1-4rem u-font-weight-900 u-color-token-neon-red">—</div>
             </div>
             <div data-admin-event="click" data-admin-action="openRealtimeOpsModal" data-admin-args="[]" class="u-background-rgba-0-245-212-0-08 u-padding-0-85rem u-border-radius-8px u-border-1px-solid-token-cyan-accent u-cursor-pointer">
               <small class="u-color-token-cyan-accent u-font-weight-800"><i data-lucide="zap" aria-hidden="true"></i> Pedidos Activos (Toca para ver)</small>
-              <div id="stat-cocina" class="u-font-size-1-4rem u-font-weight-900 u-color-token-cyan-accent">12 pedidos</div>
+              <div id="stat-cocina" class="u-font-size-1-4rem u-font-weight-900 u-color-token-cyan-accent">—</div>
             </div>
             <div class="u-background-rgba-255-255-255-0-03 u-padding-0-85rem u-border-radius-8px u-border-1px-solid-token-toon-border">
               <small class="u-color-token-text-muted">Mesas Ocupadas</small>
-              <div id="stat-mesas" class="u-font-size-1-4rem u-font-weight-900 u-color-token-neon-green">0 / 0</div>
+              <div id="stat-mesas" class="u-font-size-1-4rem u-font-weight-900 u-color-token-neon-green">—</div>
             </div>
             <div class="u-background-rgba-255-255-255-0-03 u-padding-0-85rem u-border-radius-8px u-border-1px-solid-token-toon-border">
               <small class="u-color-token-text-muted">Efectivo esperado en caja</small>
-              <div id="stat-caja" class="u-font-size-1-4rem u-font-weight-900 u-color-token-gold-accent">$0.00</div>
+              <div id="stat-caja" class="u-font-size-1-4rem u-font-weight-900 u-color-token-gold-accent">—</div>
             </div>
           </div>
         </div>
@@ -204,16 +220,16 @@
       <div class="u-display-grid u-grid-template-columns-1fr-1fr u-gap-0-75rem u-margin-bottom-1-25rem">
         <div class="u-background-rgba-255-255-255-0-05 u-padding-0-75rem u-border-radius-8px u-text-align-center u-border-1px-solid-token-toon-border">
           <small class="u-color-token-text-muted"><i data-lucide="utensils" aria-hidden="true"></i> Mesas Ocupadas</small>
-          <div id="modal-ops-mesas" class="u-font-size-1-2rem u-font-weight-900 u-color-token-neon-green">0 / 0 Mesas</div>
+          <div id="modal-ops-mesas" class="u-font-size-1-2rem u-font-weight-900 u-color-token-neon-green">—</div>
         </div>
         <div class="u-background-rgba-255-255-255-0-05 u-padding-0-75rem u-border-radius-8px u-text-align-center u-border-1px-solid-token-toon-border">
           <small class="u-color-token-text-muted"><i data-lucide="wallet" aria-hidden="true"></i> Monto en Caja</small>
-          <div id="modal-ops-caja" class="u-font-size-1-2rem u-font-weight-900 u-color-token-gold-accent">$0.00</div>
+          <div id="modal-ops-caja" class="u-font-size-1-2rem u-font-weight-900 u-color-token-gold-accent">—</div>
         </div>
       </div>
 
       <h4 class="u-font-size-0-95rem u-font-weight-800 u-color-hex-fff u-margin-bottom-0-5rem"><i data-lucide="flame" aria-hidden="true"></i> DESGLOSE DE COMANDAS EN COCINA:</h4>
-      <div id="modal-ops-orders-list" class="u-max-height-260px u-overflow-y-auto u-display-flex u-flex-direction-column u-gap-0-6rem">
+      <div id="modal-ops-orders-list" class="u-max-height-260px u-overflow-y-auto u-display-flex u-flex-direction-column u-gap-0-6rem" aria-live="polite">
         <!-- Generado dinámicamente -->
       </div>
     </div>
@@ -375,6 +391,30 @@
             </tr>
           </thead>
           <tbody id="promos-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-combos" class="tab-content">
+      <div class="u-display-flex u-justify-content-space-between u-align-items-center u-gap-0p75rem u-flex-wrap-wrap u-margin-bottom-0p5rem">
+        <h2><i data-lucide="package-plus" aria-hidden="true"></i> COMBOS Y PRECIOS DE OFERTA</h2>
+        <button class="btn-gold" data-admin-event="click" data-admin-action="openNewComboModal" data-admin-args="[]"><i data-lucide="plus" aria-hidden="true"></i> Nuevo combo</button>
+      </div>
+      <p class="u-color-token-text-muted u-margin-0-0-1-25rem">Configura varios productos con un precio único de oferta. Cocina mostrará sus componentes agrupados para preparar el pedido, conservando el estado individual de cada producto.</p>
+      <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-overflow-x-auto">
+        <table class="u-width-100 u-border-collapse-collapse u-text-align-left">
+          <thead>
+            <tr class="u-border-bottom-1px-solid-token-toon-border u-color-token-text-muted">
+              <th class="u-padding-0-75rem">Banner</th>
+              <th class="u-padding-0-75rem">Nombre del combo</th>
+              <th class="u-padding-0-75rem">Descripción</th>
+              <th class="u-padding-0-75rem">Productos incluidos</th>
+              <th class="u-padding-0-75rem">Precio de oferta</th>
+              <th class="u-padding-0-75rem">Código</th>
+              <th class="u-padding-0-75rem">Estado y acciones</th>
+            </tr>
+          </thead>
+          <tbody id="combos-tbody"></tbody>
         </table>
       </div>
     </div>
@@ -1268,7 +1308,7 @@
   </div>
 
   <!-- Driver.js Library script -->
-  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
+  <script src="/static/vendor/driver-1.3.1.iife.js"></script>
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/appShell.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>

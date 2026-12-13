@@ -36,6 +36,10 @@ if (typeof window !== "undefined") {
 }
 
 function openModal(id) {
+  if (id === "client-login-modal" && typeof window.openClientLoginModal === "function") {
+    window.openClientLoginModal();
+    return;
+  }
   const el = document.getElementById(id);
   if (el) {
     el.hidden = false;
@@ -43,7 +47,11 @@ function openModal(id) {
   }
 }
 
-function closeModal(id) {
+function closeModal(id, restoreFocus = true) {
+  if (id === "client-login-modal" && typeof window.closeClientLoginModal === "function") {
+    window.closeClientLoginModal(restoreFocus);
+    return;
+  }
   const el = document.getElementById(id);
   if (el) {
     el.classList.remove("open");
@@ -69,6 +77,32 @@ function renderLucideIcons(root = document) {
   }
 }
 window.renderAppIcons = renderLucideIcons;
+
+function updateConnectionIndicators(state) {
+  const states = {
+    connecting: "CONECTANDO",
+    connected: "EN VIVO",
+    reconnecting: "REINTENTANDO",
+    offline: "SIN CONEXIÓN",
+    unauthorized: "SESIÓN VENCIDA",
+    forbidden: "SIN ACCESO EN TIEMPO REAL",
+    "auth-timeout": "TIEMPO DE AUTENTICACIÓN AGOTADO",
+    unavailable: ""
+  };
+  const label = states[state] || states.unavailable;
+
+  document.querySelectorAll("[data-connection-indicator]").forEach(indicator => {
+    indicator.dataset.connectionState = state;
+    indicator.hidden = state === "unavailable";
+    indicator.setAttribute("aria-label", label ? `Conexión: ${label.toLowerCase()}` : "Conexión en tiempo real no disponible");
+    const text = indicator.querySelector("[data-connection-label]");
+    if (text) text.textContent = label;
+  });
+}
+
+window.addEventListener("donde-david:connection-state", event => {
+  updateConnectionIndicators(event.detail?.state);
+});
 
 function setLucideLabel(element, iconName, label) {
   const icon = document.createElement("i");
@@ -150,9 +184,9 @@ function renderUniversalHeader() {
             <i data-lucide="banknote" aria-hidden="true"></i> <span id="hdr-bcv-rate">No disponible</span>
           </div>
           ${clientMesaCameraPill}
-          <div class="ws-pulse-indicator" title="Conexión en Tiempo Real">
+          <div class="ws-pulse-indicator" data-connection-indicator data-connection-state="connecting" role="status" aria-live="polite" hidden>
             <span class="ws-pulse-dot"></span>
-            <span class="universal-ws-label">EN VIVO</span>
+            <span class="universal-ws-label" data-connection-label></span>
           </div>
         </div>
       </div>
@@ -223,17 +257,6 @@ if (typeof document !== "undefined") {
   cleanHeaderSubtitles();
   document.addEventListener("DOMContentLoaded", cleanHeaderSubtitles);
   window.addEventListener("load", cleanHeaderSubtitles);
-}
-
-// Invalidador automático de caches obsoletos en el cliente
-if (typeof window !== "undefined" && "caches" in window) {
-  caches.keys().then(names => {
-    names.forEach(name => {
-      if (name.startsWith("donde-david-pwa-") && name !== "donde-david-pwa-v52") {
-        caches.delete(name);
-      }
-    });
-  }).catch(() => {});
 }
 
 async function updateHeaderBcvRate() {
@@ -345,12 +368,12 @@ function createGlobalLoaderDOM() {
     <div class="global-loader-spinner-box">
       <div class="global-loader-logo-wrap">
         <div class="spinner-ring-neon"></div>
-        <img src="/static/img/logo.png" alt="Donde David" class="global-loader-logo-img">
+        <img src="/static/images/logo-donde.png" alt="Donde David" class="global-loader-logo-img">
       </div>
       <div class="global-loader-body">
-        <div class="global-loader-text" id="global-loader-msg">CARGANDO DONDE DAVID...</div>
+        <div class="global-loader-text" id="global-loader-msg">CARGANDO ...</div>
         <div class="global-loader-subtext" id="global-loader-submsg">
-          <span class="global-loader-brand">DONDE DAVID POS</span> • PREPARANDO SISTEMA
+          <span class="global-loader-brand">Donde David</span> • Dame un momento que Cargo
         </div>
         <div class="global-loader-progress-track">
           <div class="global-loader-progress-fill"></div>
@@ -368,7 +391,7 @@ function showGlobalLoader(message = "PROCESANDO SOLICITUD...", subtitle = "ESTAD
   const subEl = document.getElementById("global-loader-submsg");
   if (msgEl) msgEl.textContent = message;
   if (subEl) {
-    subEl.innerHTML = `<span class="global-loader-brand">DONDE DAVID POS</span> • ${String(subtitle || "").replace(/</g, "&lt;")}`;
+    subEl.innerHTML = `<span class="global-loader-brand">Donde David</span> • ${String(subtitle || "").replace(/</g, "&lt;")}`;
   }
   if (el) {
     el.hidden = false;

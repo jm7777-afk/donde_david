@@ -69,6 +69,7 @@ const meseroActions = {
   loadMeseroData,
   setMeseroZoneFilter,
   openWaiterOrderModal,
+  retryWaiterProducts,
   actualizarLimpiezaMesa,
   adjustWaiterProductQty,
   resolveTableRequest,
@@ -281,14 +282,45 @@ async function openWaiterOrderModal(numMesa) {
   document.getElementById("waiter-order-mesa-num").textContent = String(numMesa);
   if (document.getElementById("waiter-product-search")) document.getElementById("waiter-product-search").value = "";
   if (document.getElementById("waiter-order-notes")) document.getElementById("waiter-order-notes").value = "";
+  openModal("waiter-order-modal");
   if (!meseroProducts.length) {
-    try {
-      const res = await fetch("/api/v1/cliente/productos");
-      if (res.ok) meseroProducts = await res.json();
-    } catch (e) {}
+    await loadWaiterProducts();
+    return;
   }
   renderWaiterProductsPicker();
-  openModal("waiter-order-modal");
+}
+
+async function loadWaiterProducts() {
+  const container = document.getElementById("waiter-products-picker");
+  if (!container) return;
+  container.innerHTML = '<div class="waiter-products-status" role="status">Cargando productos disponibles…</div>';
+
+  try {
+    const res = await fetch("/api/v1/cliente/productos");
+    const products = await res.json().catch(() => null);
+    if (!res.ok) {
+      const detail = typeof products?.detail === "string" ? products.detail : `No se pudo cargar el menú (HTTP ${res.status}).`;
+      throw new Error(detail);
+    }
+    if (!Array.isArray(products)) {
+      throw new Error("La respuesta del menú no tiene el formato esperado. Actualiza e inténtalo de nuevo.");
+    }
+    meseroProducts = products;
+    renderWaiterProductsPicker();
+  } catch (error) {
+    console.error("No se pudieron cargar los productos para el pedido de mesa:", error);
+    container.innerHTML = `
+      <div class="waiter-products-error" role="alert">
+        <p>${escapeMeseroHtml(error.message || "No se pudo cargar el menú.")}</p>
+        <button type="button" class="btn btn-outline" data-mesero-action="retryWaiterProducts">Reintentar</button>
+      </div>
+    `;
+  }
+}
+
+async function retryWaiterProducts() {
+  meseroProducts = [];
+  await loadWaiterProducts();
 }
 
 function renderWaiterProductsPicker() {
@@ -313,7 +345,7 @@ function renderWaiterProductsPicker() {
         </div>
       </div>
     `;
-  }).join("") || `<div class="waiter-products-empty">Sin productos disponibles.</div>`;
+  }).join("") || `<div class="waiter-products-empty" role="status">${q ? "No hay productos que coincidan con la búsqueda." : "No hay productos disponibles con stock para agregar al pedido."}</div>`;
 }
 
 function adjustWaiterProductQty(prodId, delta) {

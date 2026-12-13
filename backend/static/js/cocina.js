@@ -251,8 +251,39 @@ function renderKDSOrders() {
           : modeRaw === "llevar" ? `${kdsIcon("shopping-bag")} Para llevar` : `${kdsIcon("utensils")} Mesa`;
 
         let itemsHtml = "";
+        const renderedComboGroups = new Set();
         order.detalles.forEach(d => {
           let customText = "";
+          let personalizations = {};
+          if (d.personalizaciones && typeof d.personalizaciones === "object") {
+            personalizations = d.personalizaciones;
+          } else if (typeof d.personalizaciones === "string" && d.personalizaciones.trim()) {
+            try {
+              const parsed = JSON.parse(d.personalizaciones);
+              if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                personalizations = parsed;
+              }
+            } catch (error) {
+              console.warn(`No se pudieron leer las personalizaciones del detalle ${Number(d.id)}.`, error);
+            }
+          }
+          const combo = personalizations.combo;
+          const comboId = Number(combo?.promocion_id);
+          const comboSequence = Number(combo?.secuencia);
+          const comboGroupKey = Number.isInteger(comboId) && comboId > 0
+            && Number.isInteger(comboSequence) && comboSequence > 0
+            ? `${comboId}:${comboSequence}`
+            : "";
+          if (comboGroupKey && !renderedComboGroups.has(comboGroupKey)) {
+            renderedComboGroups.add(comboGroupKey);
+            itemsHtml += `
+              <div class="kds-combo-heading">
+                ${kdsIcon("package")}
+                <strong>Combo: ${escapeKdsHtml(combo.titulo || "Combo")}</strong>
+                <span>Componentes para preparar</span>
+              </div>
+            `;
+          }
           // Muestra de Ingredientes Base del Producto
           if (d.producto && d.producto.ingredientes_json) {
             try {
@@ -270,20 +301,15 @@ function renderKDSOrders() {
               }
             }
           }
-          if (d.personalizaciones) {
-            try {
-              const parsed = JSON.parse(d.personalizaciones);
-              if (parsed.opciones && parsed.opciones.length > 0) {
-                customText += `<br><small class="kds-item-note kds-modifications">${kdsIcon("sparkles")} Modificaciones: ${parsed.opciones.map(escapeKdsHtml).join(', ')}</small>`;
-              }
-            } catch(e) {}
+          if (Array.isArray(personalizations.opciones) && personalizations.opciones.length > 0) {
+            customText += `<br><small class="kds-item-note kds-modifications">${kdsIcon("sparkles")} Modificaciones: ${personalizations.opciones.map(escapeKdsHtml).join(', ')}</small>`;
           }
           if (d.observaciones) {
             customText += `<br><small class="kds-item-note kds-customer-note">${kdsIcon("circle-alert")} Nota Cliente: ${escapeKdsHtml(d.observaciones)}</small>`;
           }
 
           itemsHtml += `
-            <div class="kds-item-row">
+            <div class="kds-item-row${comboGroupKey ? " kds-combo-component" : ""}">
               <div>
                 <strong class="kds-item-name">${Number(d.cantidad) || 0}x ${escapeKdsHtml(d.producto ? d.producto.nombre : 'Producto')}</strong>
                 ${customText}

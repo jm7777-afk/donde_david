@@ -14,6 +14,9 @@ let tasaCambioBs = null;
 let tasaCambioEur = null;
 let adminExtraDivisas = [];
 let currentWizardStep = 1;
+let lastDashboardUpdatedAt = null;
+let dashboardStatsRequestId = 0;
+let dashboardStaleTimer = null;
 
 const ADMIN_DELEGATED_ACTIONS = new Set([
   "addExtraCurrencyRow", "addRecipeRowUI", "applyAdminMetricFilters", "clearLogsPrompt",
@@ -24,10 +27,10 @@ const ADMIN_DELEGATED_ACTIONS = new Set([
   "loadTop30DaysReport", "onPromoTypeOrCountChange", "openAdminScreensModal",
   "openCompraInventarioModal", "openCreateUserModal", "openEditProductModal",
   "openEditPromo", "openEditUserModal", "openIngresoInsumoModal", "openModal",
-  "openNewPromoModal", "openProductModal", "openRealtimeOpsModal", "openRecipeModal",
+  "openNewComboModal", "openNewPromoModal", "openProductModal", "openRealtimeOpsModal", "openRecipeModal",
   "populateCompraTargetOptions", "printAdminDashboardSummary", "promptCreateBackup",
   "promptFormatDatabase", "promptRestoreBackup", "refreshBcvRate", "removeAdminRecipeRow",
-  "removeExtraCurrencyRow", "renderProducts", "renderPromoProductsPicker",
+  "removeExtraCurrencyRow", "renderProducts", "renderPromoProductsPicker", "retryDashboardStats",
   "restoreProducto", "submitCompraInventario", "submitCreateCategory", "submitCreateGuia",
   "submitCreateInsumo", "submitCreateMesa", "submitCreateProduct", "submitCreatePromo",
   "submitCreatePublicacion", "submitCreateResena", "submitCurrencyRatesOnly",
@@ -177,7 +180,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadPublicacionesAdmin();
   loadPortalConfigsAdmin();
   const requestedTab = window.location.hash.replace(/^#tab-/, "");
-  if (["dashboard", "productos", "inventario", "promociones", "publicaciones", "portal", "mesas", "categorias", "usuarios"].includes(requestedTab)) {
+  if (["dashboard", "productos", "inventario", "promociones", "combos", "publicaciones", "portal", "mesas", "categorias", "usuarios"].includes(requestedTab)) {
     switchTab(requestedTab);
   }
 
@@ -488,6 +491,9 @@ async function submitWizardFinish() {
 }
 
 async function loadDashboardStats() {
+  const requestId = ++dashboardStatsRequestId;
+  clearTimeout(dashboardStaleTimer);
+  setDashboardDataStatus("loading", adminStats ? "Actualizando indicadores…" : "Cargando indicadores del restaurante…");
   try {
     const cat = document.getElementById("filter-metrics-category")?.value || "todas";
     const pay = document.getElementById("filter-metrics-payment")?.value || "todos";
@@ -496,9 +502,14 @@ async function loadDashboardStats() {
     if (pay && pay !== "todos") params.set("metodo_pago", pay);
     const querySuffix = params.toString() ? `?${params.toString()}` : "";
     const res = await fetch(`/api/v1/admin/dashboard-stats${querySuffix}`, { headers: Auth.getHeaders() });
-    if (res.ok) {
-      adminStats = await res.json();
-      
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new TypeError("El servidor devolvió métricas inválidas.");
+    }
+    if (requestId !== dashboardStatsRequestId) return;
+
+    adminStats = data;
       const vHoy = Number(adminStats.ventas_hoy ?? 0);
       const vSemana = Number(adminStats.ventas_semana ?? 0);
       const vMes = Number(adminStats.ventas_mes ?? 0);
@@ -527,9 +538,9 @@ async function loadDashboardStats() {
         document.getElementById("stat-caja").innerText = `$${montoCaja.toFixed(2)}`;
       }
 
-      if (document.getElementById("stat-critical")) document.getElementById("stat-critical").innerText = `${adminStats.stock_critico} insumos`;
-      if (document.getElementById("stat-cocina")) document.getElementById("stat-cocina").innerText = `${adminStats.pedidos_cocina} pedidos`;
-      if (document.getElementById("stat-mesas")) document.getElementById("stat-mesas").innerText = `${adminStats.mesas_ocupadas || 0} / ${adminStats.total_mesas || 0}`;
+      if (document.getElementById("stat-critical")) document.getElementById("stat-critical").innerText = `${Number(adminStats.stock_critico ?? 0)} insumos`;
+      if (document.getElementById("stat-cocina")) document.getElementById("stat-cocina").innerText = `${Number(adminStats.pedidos_cocina ?? 0)} pedidos`;
+      if (document.getElementById("stat-mesas")) document.getElementById("stat-mesas").innerText = `${Number(adminStats.mesas_ocupadas ?? 0)} / ${Number(adminStats.total_mesas ?? 0)}`;
 
       if (adminStats.desglose_canales) {
         if (document.getElementById("pct-canal-mesa")) document.getElementById("pct-canal-mesa").innerText = `${adminStats.desglose_canales.pct_mesa}%`;
@@ -558,12 +569,74 @@ async function loadDashboardStats() {
       if (document.getElementById("top-products-container")) {
         document.getElementById("top-products-container").innerHTML = topHtml;
       }
+      lastDashboardUpdatedAt = new Date();
+      setDashboardDataStatus("loaded", `Última consulta: ${new Intl.DateTimeFormat("es-VE", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        timeZone: "America/Caracas"
+      }).format(lastDashboardUpdatedAt)} (hora de Venezuela)`);
+      clearTimeout(dashboardStaleTimer);
+      dashboardStaleTimer = setTimeout(() => {
+        if (!lastDashboardUpdatedAt || Date.now() - lastDashboardUpdatedAt.getTime() < 120000) return;
+        const time = new Intl.DateTimeFormat("es-VE", {
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "America/Caracas"
+        }).format(lastDashboardUpdatedAt);
+        setDashboardDataStatus("stale", `Los datos pueden estar desactualizados. Última consulta: ${time}.`);
+      }, 120000);
       loadTop30DaysReport();
-    }
   } catch (err) {
-    console.error(err);
+    if (requestId !== dashboardStatsRequestId) return;
+    console.error("No se pudieron actualizar las métricas del panel.", err);
+    const message = lastDashboardUpdatedAt
+      ? `No se pudo actualizar. Se conservan los datos de las ${new Intl.DateTimeFormat("es-VE", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "America/Caracas"
+      }).format(lastDashboardUpdatedAt)}.`
+      : navigator.onLine
+        ? "No se pudieron cargar las métricas. Verifica la conexión e inténtalo de nuevo."
+        : "Sin conexión. Las métricas se cargarán cuando se restablezca el servicio.";
+    setDashboardDataStatus("error", message);
   }
 }
+
+function setDashboardDataStatus(state, message) {
+  const status = document.getElementById("admin-dashboard-data-status");
+  if (!status) return;
+  status.dataset.state = state;
+  const messageNode = status.querySelector("[data-dashboard-status-message]");
+  if (messageNode) messageNode.textContent = message;
+  const retryButton = status.querySelector(".admin-dashboard-retry");
+  if (retryButton) {
+    retryButton.hidden = !["error", "stale"].includes(state);
+    retryButton.disabled = state === "loading";
+  }
+}
+
+function retryDashboardStats() {
+  return loadDashboardStats();
+}
+
+function getDashboardMetric(key) {
+  const rawValue = adminStats?.[key];
+  if (rawValue === null || rawValue === undefined || rawValue === "") return null;
+  const value = Number(rawValue);
+  return Number.isFinite(value) ? value : null;
+}
+
+window.addEventListener("offline", () => {
+  const message = lastDashboardUpdatedAt
+    ? "Sin conexión. Se conservan las últimas métricas cargadas."
+    : "Sin conexión. No hay métricas disponibles todavía.";
+  setDashboardDataStatus(lastDashboardUpdatedAt ? "stale" : "error", message);
+});
+
+window.addEventListener("online", () => {
+  loadDashboardStats();
+});
 
 /* ==================== PUBLICACIONES WEB ADMIN ==================== */
 async function loadPublicacionesAdmin() {
@@ -914,17 +987,29 @@ function togglePromoProductSelection(productId, checked) {
 }
 
 function renderPromosAdmin() {
-  const tbody = document.getElementById("promos-tbody");
-  if (!tbody) return;
+  renderPromoTable(
+    document.getElementById("promos-tbody"),
+    adminPromos.filter(p => p.tipo_promocion !== "combo"),
+    "No hay promociones. Crea una para publicarla en ambos carruseles.",
+    false
+  );
+  renderPromoTable(
+    document.getElementById("combos-tbody"),
+    adminPromos.filter(p => p.tipo_promocion === "combo"),
+    "Todavía no hay combos configurados. Crea uno para ofrecer varios productos a un precio único.",
+    true
+  );
+}
 
+function renderPromoTable(tbody, promos, emptyMessage, isCombo) {
+  if (!tbody) return;
   let html = "";
-  adminPromos.forEach(p => {
+  promos.forEach(p => {
     const rawImage = String(p.banner_url || "").trim();
     const bannerThumbHtml = _renderAdminThumbHtml(rawImage, p.titulo, 60, 40, 6);
     const linkedProducts = Array.isArray(p.productos) ? p.productos : [];
     const qtyLimit = Number(p.cantidad_productos);
     const qtyBadge = Number.isFinite(qtyLimit) && qtyLimit > 0 ? ` · Elegir ${qtyLimit}` : "";
-    const isCombo = p.tipo_promocion === "combo";
     const linkedLabel = linkedProducts.length
       ? `${linkedProducts.length} prod.${qtyBadge}: ${linkedProducts.slice(0, 2).map(prod => escapeAdminHtml(prod.nombre)).join(", ")}${linkedProducts.length > 2 ? "…" : ""}`
       : "Sin productos asignados";
@@ -935,7 +1020,7 @@ function renderPromosAdmin() {
     html += `
       <tr class="admin-extracted-bac19146">
         <td class="admin-extracted-c7525f83">${bannerThumbHtml}</td>
-        <td class="admin-extracted-857fcff9" role="button" tabindex="0" aria-label="Editar promoción ${Number(p.id)}" data-admin-event="click" data-admin-action="openEditPromo" data-admin-args="[${Number(p.id)}]">
+        <td class="admin-extracted-857fcff9" role="button" tabindex="0" aria-label="Editar ${isCombo ? "combo" : "promoción"} ${Number(p.id)}" data-admin-event="click" data-admin-action="openEditPromo" data-admin-args="[${Number(p.id)}]">
           ${escapeAdminHtml(p.titulo)}
           ${isCombo ? `<div class="admin-extracted-04cdf78d"><span class="admin-combo-badge"><i data-lucide="utensils" aria-hidden="true"></i> COMBO</span></div>` : ""}
         </td>
@@ -953,7 +1038,7 @@ function renderPromosAdmin() {
       </tr>
     `;
   });
-  tbody.innerHTML = html || `<tr><td colspan="7" class="admin-extracted-ba291ddd">No hay promociones. Crea una para publicarla en ambos carruseles.</td></tr>`;
+  tbody.innerHTML = html || `<tr><td colspan="7" class="admin-extracted-ba291ddd">${escapeAdminHtml(emptyMessage)}</td></tr>`;
 }
 
 function openNewPromoModal() {
@@ -976,6 +1061,14 @@ function openNewPromoModal() {
   if (document.getElementById("promo-products-search")) document.getElementById("promo-products-search").value = "";
   renderPromoProductsPicker();
   openModal("promo-modal");
+}
+
+function openNewComboModal() {
+  openNewPromoModal();
+  document.getElementById("promo-tipo").value = "combo";
+  document.getElementById("promo-modal-title").textContent = " NUEVO COMBO DE PRODUCTOS";
+  document.getElementById("promo-submit-btn").textContent = "GUARDAR COMBO";
+  renderPromoProductsPicker();
 }
 
 function openEditPromo(id) {
@@ -1074,7 +1167,12 @@ async function submitCreatePromo() {
       throw new Error(error.detail || "Error al guardar promoción.");
     }
     editingPromoId = null;
-    showToast("Promoción guardada y sincronizada en los carruseles Home y Landing.", "success");
+    showToast(
+      isCombo
+        ? "Combo guardado. Sus productos se agruparán en Cocina."
+        : "Promoción guardada y sincronizada en los carruseles Home y Landing.",
+      "success"
+    );
     closeModal("promo-modal");
     await loadPromosAdmin();
   } catch (err) {
@@ -1083,7 +1181,14 @@ async function submitCreatePromo() {
 }
 
 async function deletePromo(id) {
-  if (!(await window.showConfirmModal({ title: "Eliminar promoción", message: "¿Eliminar esta promoción?", confirmLabel: "Eliminar", danger: true }))) return;
+  const promo = adminPromos.find(item => Number(item.id) === Number(id));
+  const isCombo = promo?.tipo_promocion === "combo";
+  if (!(await window.showConfirmModal({
+    title: isCombo ? "Eliminar combo" : "Eliminar promoción",
+    message: `¿Eliminar ${isCombo ? "el combo" : "la promoción"}${promo?.titulo ? ` "${promo.titulo}"` : ""}?`,
+    confirmLabel: "Eliminar",
+    danger: true
+  }))) return;
   try {
     const res = await fetch(`/api/v1/admin/promociones/${id}`, { method: "DELETE", headers: Auth.getHeaders() });
     if (!res.ok) throw new Error("Error al eliminar");
@@ -2120,55 +2225,69 @@ async function toggleUserActive(userId, newActive) {
 function applyAdminMetricFilters() {
   const cat = document.getElementById("filter-metrics-category")?.value || "todas";
   const pay = document.getElementById("filter-metrics-payment")?.value || "todos";
-  showToast(` Filtro aplicado: Categoría [${cat.toUpperCase()}], Pago [${pay.toUpperCase()}]`, "info");
+  const filterState = document.getElementById("admin-filter-state");
+  if (filterState) {
+    const count = Number(cat !== "todas") + Number(pay !== "todos");
+    filterState.textContent = count ? `${count} ${count === 1 ? "filtro" : "filtros"} activo${count === 1 ? "" : "s"}` : "Todos los datos";
+  }
   loadDashboardStats();
 }
 
 async function openRealtimeOpsModal() {
   openModal("realtime-ops-modal");
-  
-  if (document.getElementById("modal-ops-mesas")) {
-    document.getElementById("modal-ops-mesas").innerText = `${adminStats?.mesas_ocupadas || 0} / ${adminStats?.total_mesas || 0} Mesas`;
-  }
-  if (document.getElementById("modal-ops-caja")) {
-    document.getElementById("modal-ops-caja").innerText = `$${Number(adminStats?.monto_caja || 0).toFixed(2)}`;
-  }
+
+  const occupiedTables = getDashboardMetric("mesas_ocupadas");
+  const totalTables = getDashboardMetric("total_mesas");
+  const cashAmount = getDashboardMetric("monto_caja");
+  const tableSummary = occupiedTables === null || totalTables === null
+    ? "—"
+    : `${occupiedTables} / ${totalTables} Mesas`;
+  const tablesNode = document.getElementById("modal-ops-mesas");
+  const cashNode = document.getElementById("modal-ops-caja");
+  if (tablesNode) tablesNode.textContent = tableSummary;
+  if (cashNode) cashNode.textContent = cashAmount === null ? "—" : `$${cashAmount.toFixed(2)}`;
 
   const container = document.getElementById("modal-ops-orders-list");
   if (!container) return;
 
+  container.innerHTML = `<div role="status">Cargando comandas…</div>`;
   try {
     const res = await fetch("/api/v1/cocina/pedidos", { headers: Auth.getHeaders() });
-    if (res.ok) {
-      const orders = await res.json();
-      if (!orders || orders.length === 0) {
-        container.innerHTML = `<div class="admin-extracted-2f81eb60">No hay comandas activas en este momento.</div>`;
-        return;
-      }
-
-      let html = "";
-      orders.forEach(o => {
-        const createdAt = new Date(o.fecha_creacion).getTime();
-        const elapsedMin = Number.isFinite(createdAt) ? Math.max(0, Math.floor((Date.now() - createdAt) / 60000)) : 0;
-        const isUrgent = elapsedMin >= 15;
-
-        html += `
-          <div class="admin-realtime-order ${isUrgent ? "is-urgent" : ""}">
-            <div>
-              <strong class="admin-extracted-5a4274b6">Comanda #${Number(o.id)} - ${escapeAdminHtml(o.numero_mesa)}</strong>
-              <div class="admin-extracted-8badcfd7">Estado: <strong class="admin-extracted-cedb70a7">${escapeAdminHtml(o.estado)}</strong></div>
-            </div>
-            <div class="admin-extracted-13cbe03b">
-              <span class="badge admin-realtime-order-time ${isUrgent ? "is-urgent" : ""}"><i data-lucide="timer" aria-hidden="true"></i> ${elapsedMin} min</span>
-            </div>
-          </div>
-        `;
-      });
-      container.innerHTML = html;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const orders = await res.json();
+    if (!Array.isArray(orders)) throw new TypeError("El servidor devolvió una lista de comandas inválida.");
+    if (orders.length === 0) {
+      container.innerHTML = `<div role="status" class="admin-extracted-2f81eb60">No hay comandas activas en este momento.</div>`;
+      return;
     }
-  } catch(e) {
-    console.error("No se pudieron cargar las operaciones actuales:", e);
-    container.innerHTML = `<div role="alert" class="admin-extracted-3cb56033">No se pudieron cargar las operaciones. Intenta actualizar el panel.</div>`;
+
+    let html = "";
+    orders.forEach(o => {
+      const createdAt = new Date(o.fecha_creacion).getTime();
+      const elapsedMin = Number.isFinite(createdAt) ? Math.max(0, Math.floor((Date.now() - createdAt) / 60000)) : 0;
+      const isUrgent = elapsedMin >= 15;
+
+      html += `
+        <div class="admin-realtime-order ${isUrgent ? "is-urgent" : ""}">
+          <div>
+            <strong class="admin-extracted-5a4274b6">Comanda #${Number(o.id)} - ${escapeAdminHtml(o.numero_mesa)}</strong>
+            <div class="admin-extracted-8badcfd7">Estado: <strong class="admin-extracted-cedb70a7">${escapeAdminHtml(o.estado)}</strong></div>
+          </div>
+          <div class="admin-extracted-13cbe03b">
+            <span class="badge admin-realtime-order-time ${isUrgent ? "is-urgent" : ""}"><i data-lucide="timer" aria-hidden="true"></i> ${elapsedMin} min</span>
+          </div>
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  } catch (error) {
+    console.error("No se pudieron cargar las operaciones actuales.", error);
+    container.innerHTML = `
+      <div role="alert" class="admin-extracted-3cb56033">
+        <p>No se pudieron cargar las operaciones.</p>
+        <button type="button" class="btn btn-outline admin-realtime-retry" data-admin-event="click" data-admin-action="openRealtimeOpsModal" data-admin-args="[]">Reintentar</button>
+      </div>
+    `;
   }
 }
 

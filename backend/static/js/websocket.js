@@ -1,52 +1,153 @@
-class WSClient {
-  constructor(onEventCallback) {
-    this.onEventCallback = onEventCallback;
-    this.socket = null;
-    this.reconnectTimer = null;
-    this.connect();
-  }
+const wsEventSubscribers = new Set();
+let sharedWebSocket = null;
+let wsReconnectTimer = null;
+let wsRetryAttempt = 0;
 
-  connect() {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const host = window.location.host;
-    const wsUrl = `${protocol}//${host}/ws`;
-
-    this.socket = new WebSocket(wsUrl);
-
-    this.socket.onopen = () => {
-      console.log("Conexión WebSocket establecida con el servidor.");
-      this.socket.send(JSON.stringify({ token }));
-    };
-
-    this.socket.onmessage = (event) => {
-      try {
-        const payload = JSON.parse(event.data);
-        if (this.onEventCallback) {
-          this.onEventCallback(payload.event, payload.data || {});
-        }
-      } catch (e) {
-        console.error("Error al procesar mensaje WebSocket:", e);
-      }
-    };
-
-    this.socket.onclose = (event) => {
-      if ([4401, 4403, 4408].includes(event.code)) {
-        console.warn("WebSocket rechazado: inicia sesión con una cuenta de personal.");
-        return;
-      }
-      console.warn("Conexión WebSocket cerrada. Reintentando en 3 segundos...");
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = setTimeout(() => this.connect(), 3000);
-    };
-
-    this.socket.onerror = (err) => {
-      console.error("Error WebSocket:", err);
-    };
+function getStoredWebSocketToken() {
+  try {
+    return localStorage.getItem("token");
+  } catch (error) {
+    console.error("No se pudo leer la sesión para conectar en tiempo real.", error);
+    return null;
   }
 }
+
+function publishWebSocketState(state) {
+  window.dispatchEvent(new CustomEvent("donde-david:connection-state", { detail: { state } }));
+}
+
+function scheduleWebSocketReconnect() {
+  clearTimeout(wsReconnectTimer);
+  if (!getStoredWebSocketToken()) {
+    publishWebSocketState("unavailable");
+    return;
+  }
+  if (!navigator.onLine) {
+    publishWebSocketState("offline");
+    return;
+  }
+
+  publishWebSocketState("reconnecting");
+  const delayMs = Math.min(30000, 1000 * (2 ** wsRetryAttempt));
+  wsRetryAttempt = Math.min(wsRetryAttempt + 1, 5);
+  wsReconnectTimer = setTimeout(connectSharedWebSocket, delayMs);
+}
+
+function connectSharedWebSocket() {
+  clearTimeout(wsReconnectTimer);
+  const token = getStoredWebSocketToken();
+  if (!token) {
+    publishWebSocketState("unavailable");
+    return;
+  }
+  if (!navigator.onLine) {
+    publishWebSocketState("offline");
+    return;
+  }
+  if (sharedWebSocket && [WebSocket.CONNECTING, WebSocket.OPEN].includes(sharedWebSocket.readyState)) return;
+
+  publishWebSocketState("connecting");
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
+  sharedWebSocket = socket;
+
+  socket.onopen = () => {
+    if (sharedWebSocket !== socket) return;
+    const activeToken = getStoredWebSocketToken();
+    if (!activeToken) {
+      sharedWebSocket = null;
+      socket.close(1000, "Sesión finalizada");
+      publishWebSocketState("unavailable");
+      return;
+    }
+
+    try {
+      socket.send(JSON.stringify({ token: activeToken }));
+      wsRetryAttempt = 0;
+      publishWebSocketState("connected");
+    } catch (error) {
+      console.error("No se pudo iniciar la sesión WebSocket.", error);
+      socket.close();
+    }
+  };
+
+  socket.onmessage = event => {
+    try {
+      const payload = JSON.parse(event.data);
+      wsEventSubscribers.forEach(callback => {
+        try {
+          callback(payload.event, payload.data || {});
+        } catch (error) {
+          console.error("Error en un consumidor de eventos WebSocket:", error);
+        }
+      });
+    } catch (error) {
+      console.error("Error al procesar mensaje WebSocket:", error);
+    }
+  };
+
+  socket.onclose = event => {
+    if (sharedWebSocket !== socket) return;
+    sharedWebSocket = null;
+    if (event.code === 4401) {
+      console.warn("WebSocket rechazado: la sesión expiró o no es válida.");
+      publishWebSocketState("unauthorized");
+      return;
+    }
+    if (event.code === 4403) {
+      console.warn("WebSocket rechazado: este rol no tiene acceso al canal operativo.");
+      publishWebSocketState("forbidden");
+      return;
+    }
+    if (event.code === 4408) {
+      console.warn("WebSocket rechazado: venció el tiempo de autenticación.");
+      publishWebSocketState("auth-timeout");
+      return;
+    }
+    scheduleWebSocketReconnect();
+  };
+
+  socket.onerror = error => {
+    if (sharedWebSocket === socket) {
+      publishWebSocketState("reconnecting");
+      console.error("Error WebSocket:", error);
+    }
+  };
+}
+
+class WSClient {
+  constructor(onEventCallback) {
+    if (typeof onEventCallback === "function") wsEventSubscribers.add(onEventCallback);
+    connectSharedWebSocket();
+  }
+}
+
+window.addEventListener("donde-david:auth-changed", () => {
+  clearTimeout(wsReconnectTimer);
+  wsRetryAttempt = 0;
+  const previousSocket = sharedWebSocket;
+  sharedWebSocket = null;
+  if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
+    previousSocket.close(1000, "Sesión actualizada");
+  }
+  if (getStoredWebSocketToken()) connectSharedWebSocket();
+  else publishWebSocketState("unavailable");
+});
+
+window.addEventListener("offline", () => {
+  clearTimeout(wsReconnectTimer);
+  const previousSocket = sharedWebSocket;
+  sharedWebSocket = null;
+  if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
+    previousSocket.close(1000, "Sin conexión");
+  }
+  publishWebSocketState(getStoredWebSocketToken() ? "offline" : "unavailable");
+});
+
+window.addEventListener("online", () => {
+  wsRetryAttempt = 0;
+  connectSharedWebSocket();
+});
 
 function escapeNotificationHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({

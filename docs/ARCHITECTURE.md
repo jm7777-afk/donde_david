@@ -38,6 +38,10 @@ Web / Flutter
 
 Los routers actuales se organizan por autenticación, cliente, cocina, caja, administración, mesero, delivery, gerencia y configuración inicial. `main.py` registra esos routers, middleware, archivos estáticos y el endpoint WebSocket. La autorización y el recálculo de operaciones sensibles deben permanecer en el servidor.
 
+## Combos y preparación en Cocina
+
+Los combos se administran en una sección independiente del panel, reutilizando el CRUD de promociones y su precio global validado en el servidor. Cliente y Caja preservan en `personalizaciones.combo` la identidad y secuencia del combo; Cocina presenta una cabecera por grupo, pero mantiene cada producto como detalle independiente y conserva sus controles de preparación.
+
 ## Tiempo real
 
 El endpoint `/ws` autentica al personal antes de registrar la conexión en el administrador de WebSockets. Los clientes reciben eventos de pedidos y cambios operativos; las operaciones persistentes continúan realizándose mediante la API y la base de datos. WebSocket es un canal de notificación, no una fuente de verdad distinta de la base de datos.

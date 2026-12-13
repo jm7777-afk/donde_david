@@ -24,6 +24,7 @@ let trackingRefreshTimer = null;
 let cachedTrackingProgress = null;
 let isSubmittingClientOrder = false;
 let clientProgressStorageError = false;
+let clientLoginReturnFocus = null;
 const CLIENT_PROGRESS_STORAGE_KEY = "dd-client-progress-v1";
 const CLIENT_SCREEN_IDS = new Set([
   "screen-home",
@@ -40,13 +41,13 @@ const CLIENT_SCREEN_IDS = new Set([
 ]);
 const CLIENT_LUCIDE_ICONS = new Set([
   "arrow-left", "arrow-right", "banknote", "bell", "bike", "camera",
-  "check", "circle-alert", "circle-check", "circle-help", "circle-x",
+  "check", "circle-alert", "circle-check", "circle-help", "circle-x", "clock-3",
   "clipboard-list", "credit-card", "film", "flame", "gift", "globe",
   "hand", "heart", "home", "images", "key", "lightbulb", "lock",
   "id-card", "log-out", "map", "map-pin", "minus", "package", "party-popper", "pen-line", "save",
   "plus", "qr-code", "radio", "receipt", "refresh-cw", "rocket",
   "search", "shopping-bag", "shopping-cart", "smartphone", "sparkles",
-  "star", "ticket", "trophy", "utensils", "user", "video", "wrench", "zap"
+  "star", "ticket", "trophy", "utensils", "user", "video", "wrench", "zap", "receipt-text"
 ]);
 let clientIconRenderPending = false;
 
@@ -219,7 +220,15 @@ function normalizeStoredCartItem(item) {
     puntos_fidelidad: Math.max(0, Number(item.puntos_fidelidad) || 0),
     opciones: safeStringList(item.opciones),
     extras: safeStringList(item.extras),
-    tiempo_preparacion: Math.max(0, Number(item.tiempo_preparacion) || 15)
+    tiempo_preparacion: Math.max(0, Number(item.tiempo_preparacion) || 15),
+    ...(Number.isInteger(Number(item.promo_id)) && Number(item.promo_id) > 0
+      ? { promo_id: Number(item.promo_id) }
+      : {}),
+    ...(Number.isInteger(Number(item.promo_bundle_seq)) && Number(item.promo_bundle_seq) > 0
+      ? { promo_bundle_seq: Number(item.promo_bundle_seq) }
+      : {}),
+    ...(item.promo_tipo === "combo" ? { promo_tipo: "combo" } : {}),
+    ...(typeof item.promo_titulo === "string" ? { promo_titulo: item.promo_titulo.slice(0, 150) } : {})
   };
 }
 
@@ -480,20 +489,90 @@ function loadClientSavedCredentials() {
   }
 }
 
+function openClientLoginModal() {
+  const el = document.getElementById("client-login-modal");
+  if (!el) return;
+  el.hidden = false;
+  el.classList.add("open");
+  el.inert = false;
+  const activeElement = document.activeElement;
+  const activeModal = activeElement instanceof Element ? activeElement.closest(".product-modal-backdrop") : null;
+  if (
+    activeElement instanceof HTMLElement
+    && !el.contains(activeElement)
+    && (!activeModal || activeModal.classList.contains("open"))
+  ) {
+    clientLoginReturnFocus = activeElement;
+  }
+  el.setAttribute("aria-hidden", "false");
+  loadClientSavedCredentials();
+  requestAnimationFrame(() => document.getElementById("login-username-input")?.focus());
+}
+
+function closeClientLoginModal(restoreFocus = true) {
+  const el = document.getElementById("client-login-modal");
+  if (!el) return;
+  el.classList.remove("open");
+  el.hidden = true;
+  el.setAttribute("aria-hidden", "true");
+  el.inert = true;
+  if (restoreFocus && clientLoginReturnFocus?.isConnected) clientLoginReturnFocus.focus();
+}
+
 function openModal(id) {
+  if (id === "client-login-modal") {
+    openClientLoginModal();
+    return;
+  }
   const el = document.getElementById(id);
   if (el) {
+    el.hidden = false;
     el.classList.add("open");
-    if (id === "client-login-modal") {
-      loadClientSavedCredentials();
-    }
   }
 }
 
-function closeModal(id) {
+function closeModal(id, restoreFocus = true) {
+  if (id === "client-login-modal") {
+    closeClientLoginModal(restoreFocus);
+    return;
+  }
   const el = document.getElementById(id);
-  if (el) el.classList.remove("open");
+  if (!el) return;
+  el.classList.remove("open");
+  el.hidden = true;
+  if (id === "client-login-modal") {
+    el.setAttribute("aria-hidden", "true");
+    el.inert = true;
+    if (restoreFocus && clientLoginReturnFocus?.isConnected) clientLoginReturnFocus.focus();
+  }
 }
+
+document.addEventListener("keydown", event => {
+  const modal = document.getElementById("client-login-modal");
+  if (!modal?.classList.contains("open")) return;
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeModal("client-login-modal");
+    return;
+  }
+  if (event.key !== "Tab") return;
+
+  const focusable = Array.from(modal.querySelectorAll(
+    'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+  )).filter(element => element.getClientRects().length > 0);
+  if (!focusable.length) return;
+
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
+    event.preventDefault();
+    first.focus();
+  }
+});
 
 document.addEventListener("DOMContentLoaded", () => {
   const savedScreen = restoreClientProgress();
@@ -944,7 +1023,10 @@ function _promoHasGlobalPrice(promo) {
 function _getActivePromoProducts(promo) {
   if (!promo) return [];
   if (Array.isArray(promo.productos) && promo.productos.length) {
-    return promo.productos.map(lp => (toonProducts || []).find(tp => Number(tp.id) === Number(lp.id)) || lp);
+    return promo.productos.map(lp => ({
+      ...((toonProducts || []).find(tp => Number(tp.id) === Number(lp.id)) || lp),
+      combo_component_id: Number(lp.id)
+    }));
   }
   return _promoHasGlobalPrice(promo) ? [] : getActiveComboProducts().slice(0, 4);
 }
@@ -1260,6 +1342,7 @@ function addAllPromoGroupToCart() {
         extras: alloc.custom.extras ? [...alloc.custom.extras] : [],
         promo_id: Number(activePromoGroup.id),
         promo_titulo: activePromoGroup.titulo || "Combo Promocional",
+        promo_tipo: activePromoGroup.tipo_promocion === "combo" ? "combo" : "promo",
         promo_bundle_seq: seq,
         promo_extra_unit: Number(alloc.custom.extraPrice) || 0,
         promo_base_share_subtotal: alloc.allocBase,
@@ -1307,7 +1390,7 @@ function renderPhotoCategories() {
   const isAllActive = !activeCategoryFilter;
 
   let html = `
-    <div class="client-inline-6b169f3d">
+    <div class="client-home-category-pills">
       <button type="button" class="cat-pill-item ${isAllActive ? 'active' : ''}" data-client-action="filterCategoryToon" data-client-arg-1="null" data-client-arg-1-type="null">
         ${clientIcon("flame")}
         <span>TODOS</span>
@@ -2781,7 +2864,19 @@ async function submitFinalOrder() {
     detalles: toonCart.map(item => ({
       producto_id: item.producto_id,
       cantidad: item.cantidad,
-      personalizaciones: { opciones: item.opciones, extras: item.extras || [] }
+      personalizaciones: {
+        opciones: item.opciones,
+        extras: item.extras || [],
+        ...(item.promo_tipo === "combo" && item.promo_id && item.promo_bundle_seq
+          ? {
+            combo: {
+              promocion_id: Number(item.promo_id),
+              secuencia: Number(item.promo_bundle_seq),
+              titulo: String(item.promo_titulo || "Combo")
+            }
+          }
+          : {})
+      }
     })),
     promociones: promocionesPayload
   };
@@ -4308,12 +4403,12 @@ function runClientDelegatedAction(element, event) {
     return;
   }
   if (action === "switch-register-to-login") {
-    closeModal("client-register-modal");
+    closeModal("client-register-modal", false);
     openModal("client-login-modal");
     return;
   }
   if (action === "switch-login-to-register") {
-    closeModal("client-login-modal");
+    closeModal("client-login-modal", false);
     openModal("client-register-modal");
     return;
   }

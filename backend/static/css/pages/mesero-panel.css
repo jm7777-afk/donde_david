@@ -86,6 +86,24 @@
   overflow-y: auto;
   margin: 0.75rem 0;
 }
+.waiter-products-status,
+.waiter-products-error {
+  padding: 1rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: var(--radius-md);
+  background: #0d1525;
+  color: #e2e8f0;
+  text-align: center;
+}
+.waiter-products-status {
+  color: #cbd5e1;
+}
+.waiter-products-error p {
+  margin: 0 0 0.75rem;
+}
+.waiter-products-error .btn {
+  min-height: 44px;
+}
 .waiter-product-row {
   display: flex;
   justify-content: space-between;

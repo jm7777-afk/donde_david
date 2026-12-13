@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Touch POS Registradora</title>
+  <link rel="icon" type="image/png" href="/static/images/logo-donde.png">
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
   <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=7.0">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
-  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script defer src="/static/vendor/lucide-0.468.0.min.js"></script>
 </head>
 <body class="pos-body">
 <nav id="app-sidebar"></nav>
@@ -39,15 +40,22 @@
       <div id="pickup-orders-list" class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-320px-1fr u-gap-1rem"></div>
     </div>
 
-    <div class="pos-shift-toolbar">
-      <div class="pos-shift-meta">
-        <span id="shift-number-label" class="u-color-token-color-yellow u-font-weight-800">Caja: #1 Activa</span>
-        <span class="pos-shift-divider" aria-hidden="true">•</span>
-        <span id="shift-sales-label" class="u-color-token-color-success u-font-weight-900">$0.00</span>
+    <div class="pos-shift-toolbar" id="pos-shift-toolbar">
+      <div class="pos-shift-summary">
+        <div class="pos-shift-meta">
+          <span id="shift-number-label" class="u-color-token-color-yellow u-font-weight-800">Caja: #1 Activa</span>
+          <span class="pos-shift-divider" aria-hidden="true">•</span>
+          <span id="shift-sales-label" class="u-color-token-color-success u-font-weight-900">$0.00</span>
+        </div>
+        <button type="button" class="pos-shift-toggle" id="pos-shift-toggle" data-caja-action="togglePosShiftToolbar" aria-controls="pos-shift-details" aria-expanded="true">
+          <span id="pos-shift-toggle-label">Minimizar turno</span>
+        </button>
       </div>
-      <div id="shift-actions" class="pos-shift-actions-row"></div>
-      <div class="pos-iva-bar">
-        <span id="pos-iva-status-badge" class="badge"><i data-lucide="receipt" aria-hidden="true"></i> IVA: 16% Activo</span>
+      <div class="pos-shift-details" id="pos-shift-details">
+        <div id="shift-actions" class="pos-shift-actions-row"></div>
+        <div class="pos-iva-bar">
+          <span id="pos-iva-status-badge" class="badge"><i data-lucide="receipt" aria-hidden="true"></i> IVA: 16% Activo</span>
+        </div>
       </div>
     </div>
 
@@ -64,17 +72,23 @@
     </div>
 
     <!-- Centro: Grid de Productos -->
-    <div class="mc-products-area">
+    <div class="mc-products-area" id="mc-products-area">
       <section id="pos-frequent-products" aria-label="Productos más vendidos" class="u-display-none u-margin-bottom-1rem u-padding-0p75rem u-background-rgba-255-188-13-0p08 u-border-1px-solid-token-color-yellow u-border-radius-10px">
         <strong class="u-display-block u-margin-bottom-0p5rem u-color-token-color-yellow">Más vendidos en los últimos 30 días</strong>
         <div id="pos-frequent-products-list" class="u-display-flex u-gap-0p5rem u-overflow-x-auto"></div>
       </section>
-      <div class="u-margin-bottom-1rem u-display-flex u-justify-content-space-between u-align-items-center">
+      <div class="pos-products-menu-header">
         <label class="pos-search-field">
           <i data-lucide="search" aria-hidden="true"></i>
           <input type="text" id="mc-search-input" class="form-control u-max-width-320px" placeholder="Buscar producto rápido..." aria-label="Buscar producto" data-caja-input="filterProductsPos">
         </label>
-        <span id="mc-cat-title-label" class="u-font-size-0-85rem u-color-token-color-text-secondary">Mostrando Menú Completo</span>
+        <div class="pos-products-menu-controls">
+          <span id="mc-cat-title-label" class="u-font-size-0-85rem u-color-token-color-text-secondary">Mostrando Menú Completo</span>
+          <button type="button" class="pos-products-menu-toggle" id="pos-products-menu-close" data-caja-action="togglePosProductsMenu" aria-controls="mc-products-area mc-cat-sidebar" aria-expanded="true">
+            <i data-lucide="minimize-2" aria-hidden="true"></i>
+            <span>Minimizar menú</span>
+          </button>
+        </div>
       </div>
 
       <div class="mc-products-grid" id="mc-products-touch-grid">
@@ -83,97 +97,147 @@
     </div>
 
     <!-- Derecha: Ticket Activo y Cobro POS -->
-    <div id="pos-ticket-panel" class="mc-ticket-panel">
-      <div>
-        <h3 class="u-font-size-1-1rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-top-0 u-margin-bottom-0-75rem"><i data-lucide="shopping-cart" aria-hidden="true"></i> PEDIDO PRESENCIAL CAJA</h3>
-        
-        <!-- Modalidad Order Tabs -->
-        <div class="mc-mode-tabs u-margin-bottom-0-75rem">
-          <button class="mc-mode-btn active" id="type-btn-llevar" data-caja-action="setPosOrderType" data-caja-args='["llevar"]'><i data-lucide="shopping-bag" aria-hidden="true"></i> Para Llevar</button>
-          <button class="mc-mode-btn" id="type-btn-mesa" data-caja-action="setPosOrderType" data-caja-args='["mesa"]'><i data-lucide="utensils" aria-hidden="true"></i> Comer Aquí</button>
-          <button class="mc-mode-btn" id="type-btn-delivery" data-caja-action="setPosOrderType" data-caja-args='["delivery"]'><i data-lucide="bike" aria-hidden="true"></i> Delivery</button>
+    <div id="pos-ticket-panel" class="mc-ticket-panel pos-ticket-panel">
+      <div class="pos-ticket-main">
+        <header class="pos-ticket-header">
+          <div>
+            <span class="pos-ticket-kicker">VENTA EN CAJA</span>
+            <h3 class="pos-ticket-title"><i data-lucide="receipt" aria-hidden="true"></i> Ticket de venta</h3>
+          </div>
+          <button type="button" class="pos-products-menu-toggle" id="pos-products-menu-open" data-caja-action="togglePosProductsMenu" aria-controls="mc-products-area mc-cat-sidebar" aria-expanded="false" hidden>
+            <i data-lucide="menu" aria-hidden="true"></i>
+            <span>Abrir menú</span>
+          </button>
+          <button type="button" class="pos-ticket-resize-toggle" id="pos-ticket-width-toggle" data-caja-action="togglePosTicketWidth" aria-controls="view-pos-container" aria-expanded="false">
+            <i data-lucide="maximize-2" class="pos-ticket-expand-icon" aria-hidden="true"></i>
+            <i data-lucide="minimize-2" class="pos-ticket-collapse-icon" aria-hidden="true"></i>
+            <span id="pos-ticket-width-toggle-label">Ampliar</span>
+          </button>
+        </header>
+
+        <div class="pos-ticket-order-fields">
+          <section class="pos-ticket-field-group" aria-label="Tipo de pedido">
+            <div class="pos-ticket-field-heading">
+              <span>Tipo de pedido</span>
+              <small>Selecciona una modalidad</small>
+            </div>
+            <div class="mc-mode-tabs" role="group" aria-label="Modalidad del pedido">
+              <button type="button" class="mc-mode-btn active" id="type-btn-llevar" data-caja-action="setPosOrderType" data-caja-args='["llevar"]'><i data-lucide="shopping-bag" aria-hidden="true"></i> Para Llevar</button>
+              <button type="button" class="mc-mode-btn" id="type-btn-mesa" data-caja-action="setPosOrderType" data-caja-args='["mesa"]'><i data-lucide="utensils" aria-hidden="true"></i> Comer Aquí</button>
+              <button type="button" class="mc-mode-btn" id="type-btn-delivery" data-caja-action="setPosOrderType" data-caja-args='["delivery"]'><i data-lucide="bike" aria-hidden="true"></i> Delivery</button>
+            </div>
+          </section>
+
+          <div class="pos-ticket-customer-search">
+            <label class="pos-ticket-field-label" for="pos-customer-search-input">Cliente <span>Opcional</span></label>
+            <div class="pos-search-field pos-search-field--overlay">
+              <i data-lucide="search" aria-hidden="true"></i>
+              <input type="text" id="pos-customer-search-input" class="form-control u-font-size-0-85rem u-padding-0-45rem u-border-color-token-cyan-accent u-color-token-cyan-accent u-font-weight-800" placeholder="Buscar por ID (CLI-0042) o nombre" aria-label="Buscar cliente por ID o nombre" data-caja-input="searchCustomerPosLive">
+            </div>
+            <div id="pos-customer-results-dropdown" class="u-position-absolute u-top-100 u-left-0 u-right-0 u-background-token-toon-card u-border-1px-solid-token-cyan-accent u-border-radius-10px u-z-index-100 u-max-height-200px u-overflow-y-auto u-display-none u-box-shadow-0-10px-25px-rgba-0-0-0-0-85"></div>
+          </div>
+
+          <div class="pos-ticket-field">
+            <label class="pos-ticket-field-label" for="pos-mesa-input">Mesa o referencia</label>
+            <input type="text" id="pos-mesa-input" class="form-control u-font-size-0-85rem u-padding-0-4rem" value="Mostrador" placeholder="Número de mesa o nombre">
+          </div>
+
+          <div id="pos-delivery-details" hidden class="pos-ticket-delivery-details">
+            <div class="pos-ticket-field">
+              <label class="pos-ticket-field-label" for="pos-delivery-name">Recibe el pedido</label>
+              <input type="text" id="pos-delivery-name" class="form-control" maxlength="150" autocomplete="name" placeholder="Nombre de quien recibe">
+            </div>
+            <div class="pos-ticket-field">
+              <label class="pos-ticket-field-label" for="pos-delivery-phone">Teléfono</label>
+              <input type="tel" id="pos-delivery-phone" class="form-control" maxlength="50" autocomplete="tel" placeholder="Teléfono de contacto">
+            </div>
+            <div class="pos-ticket-field pos-ticket-field--wide">
+              <label class="pos-ticket-field-label" for="pos-delivery-address">Dirección de entrega</label>
+              <textarea id="pos-delivery-address" class="form-control" maxlength="500" rows="2" autocomplete="street-address" placeholder="Dirección completa de entrega"></textarea>
+            </div>
+          </div>
         </div>
 
-        <!-- BÚSQUEDA DE CLIENTE REGISTRADO POR ID O NOMBRE (REQUERIMIENTO OFICIAL) -->
-        <div class="u-position-relative u-margin-bottom-0-6rem">
-          <label class="pos-search-field pos-search-field--overlay">
-            <i data-lucide="search" aria-hidden="true"></i>
-            <input type="text" id="pos-customer-search-input" class="form-control u-font-size-0-85rem u-padding-0-45rem u-border-color-token-cyan-accent u-color-token-cyan-accent u-font-weight-800" placeholder="Buscar cliente por ID (ej. CLI-0042) o nombre..." aria-label="Buscar cliente por ID o nombre" data-caja-input="searchCustomerPosLive">
-          </label>
-          <div id="pos-customer-results-dropdown" class="u-position-absolute u-top-100 u-left-0 u-right-0 u-background-token-toon-card u-border-1px-solid-token-cyan-accent u-border-radius-10px u-z-index-100 u-max-height-200px u-overflow-y-auto u-display-none u-box-shadow-0-10px-25px-rgba-0-0-0-0-85"></div>
-        </div>
-
-        <div class="form-group u-margin-bottom-0-6rem">
-          <input type="text" id="pos-mesa-input" class="form-control u-font-size-0-85rem u-padding-0-4rem" value="Mostrador" placeholder="Mesa # o Nombre / ID Cliente">
-        </div>
-        <div id="pos-delivery-details" hidden class="u-display-grid u-gap-0p5rem u-margin-bottom-0p75rem">
-          <input type="text" id="pos-delivery-name" class="form-control" maxlength="150" placeholder="Nombre de quien recibe">
-          <input type="tel" id="pos-delivery-phone" class="form-control" maxlength="50" autocomplete="tel" placeholder="Teléfono de contacto">
-          <textarea id="pos-delivery-address" class="form-control" maxlength="500" rows="2" placeholder="Dirección completa de entrega"></textarea>
-        </div>
-
-        <!-- Lista de Items en Ticket -->
-        <div class="mc-ticket-items" id="pos-ticket-items-list">
-          <p class="u-text-align-center u-color-token-color-text-secondary u-font-size-0-8rem u-padding-2rem-0">Toca productos a la izquierda para armar el pedido presencial.</p>
-        </div>
+        <section class="pos-ticket-items-section" aria-label="Productos del pedido">
+          <div class="pos-ticket-items-heading">
+            <h4>Tu pedido</h4>
+            <span>Productos y cantidades</span>
+          </div>
+          <div class="mc-ticket-items" id="pos-ticket-items-list">
+            <p class="caja-ticket-empty">Selecciona productos del catálogo para comenzar el ticket.</p>
+          </div>
+        </section>
       </div>
 
-      <!-- Resumen de Costos y Pago -->
       <div class="pos-ticket-footer">
-        <div class="pos-summary-card">
-          <div class="pos-summary-row"><span>Subtotal:</span><strong id="pos-subtotal">$0.00</strong></div>
-          <div class="pos-summary-row"><span id="pos-tax-label">IVA (16%):</span><strong id="pos-tax">$0.00</strong></div>
-          <div id="pos-extra-row" class="pos-summary-row"><span>Recargo Empaque/Envío:</span><strong id="pos-extra">$0.00</strong></div>
-          <div class="pos-summary-row"><span>Propina:</span><strong id="pos-tip-display">$0.00</strong></div>
+        <div class="pos-summary-card" aria-label="Resumen de importes">
+          <div class="pos-summary-row"><span>Subtotal</span><strong id="pos-subtotal">$0.00</strong></div>
+          <div class="pos-summary-row"><span id="pos-tax-label">IVA (16%)</span><strong id="pos-tax">$0.00</strong></div>
+          <div id="pos-extra-row" class="pos-summary-row"><span>Recargo de empaque o envío</span><strong id="pos-extra">$0.00</strong></div>
+          <div class="pos-summary-row"><span>Propina</span><strong id="pos-tip-display">$0.00</strong></div>
         </div>
 
-        <div class="pos-tip-row" aria-label="Propina rápida POS">
-          <label class="pos-tip-amount-label" for="pos-tip-amount">Propina en USD</label>
-          <input type="number" id="pos-tip-amount" class="form-control pos-tip-amount-input" min="0" step="0.01" value="0.00" aria-label="Monto de propina en dólares" data-caja-input="setPosTipAmountFromInput" data-caja-change="normalizePosTipAmount">
-          <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosTipAmount" data-caja-args="[1]">$1</button>
-          <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosTipAmount" data-caja-args="[2]">$2</button>
-          <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosTipAmount" data-caja-args="[5]">$5</button>
-        </div>
-
-        <div class="u-background-rgba-255-196-0-0-15 u-border-1px-solid-token-color-yellow u-border-radius-10px u-padding-0-75rem u-text-align-center u-margin-0-6rem-0">
-          <div class="u-font-size-0-75rem u-color-hex-ffffff u-font-weight-800">TOTAL A COBRAR</div>
-          <div id="pos-total" class="u-font-size-1-8rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow">$0.00</div>
-        </div>
-
-        <!-- Forma de Pago -->
-        <div class="mc-pay-btn-grid">
-          <button class="mc-pay-btn active" id="pay-btn-Efectivo" data-caja-action="setPosPaymentMethod" data-caja-args='["Efectivo"]'><i data-lucide="banknote" aria-hidden="true"></i> Efectivo</button>
-          <button class="mc-pay-btn" id="pay-btn-Tarjeta" data-caja-action="setPosPaymentMethod" data-caja-args='["Tarjeta"]'><i data-lucide="credit-card" aria-hidden="true"></i> Tarjeta</button>
-          <button class="mc-pay-btn" id="pay-btn-Pago Móvil" data-caja-action="setPosPaymentMethod" data-caja-args='["Pago Móvil"]'><i data-lucide="smartphone" aria-hidden="true"></i> Móvil</button>
-        </div>
-
-        <div class="form-group u-margin-top-0p6rem u-margin-bottom-0p6rem">
-          <label for="pos-currency-select">Moneda recibida</label>
-          <select id="pos-currency-select" class="form-control" data-caja-change="calcPosChange">
-            <option value="USD">Dólares (USD)</option>
-            <option value="VES">Bolívares (Bs.)</option>
-          </select>
-          <small id="pos-rate-info" role="status" class="u-display-block u-margin-top-0p3rem u-color-token-text-muted"></small>
-        </div>
-
-        <div id="pos-cash-received-group" class="form-group u-margin-top-0-6rem u-margin-bottom-0-6rem pos-cash-received-group">
-          <div class="u-display-flex u-justify-content-space-between u-font-size-0-8rem u-margin-bottom-0-2rem">
-            <span id="pos-received-label">Monto Recibido (USD):</span>
-            <span id="pos-change-lbl" class="u-color-token-color-success u-font-weight-800">Cambio: $0.00</span>
+        <section class="pos-ticket-tip" aria-label="Propina opcional">
+          <div class="pos-ticket-footer-heading">
+            <h4>Propina</h4>
+            <span>Opcional · monto fijo en USD</span>
           </div>
-          <input type="number" step="0.01" id="pos-received-input" class="form-control u-font-size-1rem u-font-weight-800" placeholder="0.00" data-caja-input="calcPosChange">
-          <div class="pos-quick-bills-row">
-            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosExactCash">Exacto</button>
-            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[5]">$5</button>
-            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[10]">$10</button>
-            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[20]">$20</button>
-            <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[50]">$50</button>
+          <div class="pos-tip-row" aria-label="Propina rápida POS">
+            <label class="pos-tip-amount-label" for="pos-tip-amount">Monto</label>
+            <div class="pos-tip-controls">
+              <input type="number" id="pos-tip-amount" class="form-control pos-tip-amount-input" min="0" step="0.01" value="0.00" aria-label="Monto de propina en dólares" data-caja-input="setPosTipAmountFromInput" data-caja-change="normalizePosTipAmount">
+              <div class="pos-tip-presets" aria-label="Montos sugeridos">
+                <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosTipAmount" data-caja-args="[1]">$1</button>
+                <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosTipAmount" data-caja-args="[2]">$2</button>
+                <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosTipAmount" data-caja-args="[5]">$5</button>
+              </div>
+            </div>
           </div>
+        </section>
+
+        <div class="pos-ticket-total-card">
+          <span>TOTAL A COBRAR</span>
+          <strong id="pos-total" aria-live="polite">$0.00</strong>
         </div>
 
-        <div class="u-display-flex u-gap-0-5rem">
-          <button class="btn btn-danger u-flex-1 u-font-size-0-85rem" data-caja-action="clearPosCart"><i data-lucide="trash-2" aria-hidden="true"></i> Vaciar</button>
-          <button class="btn btn-cta u-flex-2 u-font-size-0-95rem u-font-weight-900" data-caja-action="submitPosOrderFast"><i data-lucide="zap" aria-hidden="true"></i> COBRAR Y FACTURAR</button>
+        <section class="pos-ticket-payment" aria-label="Método de pago">
+          <div class="pos-ticket-footer-heading">
+            <h4>Forma de pago</h4>
+          </div>
+          <div class="mc-pay-btn-grid" role="group" aria-label="Método de pago">
+            <button type="button" class="mc-pay-btn active" id="pay-btn-Efectivo" data-caja-action="setPosPaymentMethod" data-caja-args='["Efectivo"]'><i data-lucide="banknote" aria-hidden="true"></i> Efectivo</button>
+            <button type="button" class="mc-pay-btn" id="pay-btn-Tarjeta" data-caja-action="setPosPaymentMethod" data-caja-args='["Tarjeta"]'><i data-lucide="credit-card" aria-hidden="true"></i> Tarjeta</button>
+            <button type="button" class="mc-pay-btn" id="pay-btn-Pago Móvil" data-caja-action="setPosPaymentMethod" data-caja-args='["Pago Móvil"]'><i data-lucide="smartphone" aria-hidden="true"></i> Móvil</button>
+          </div>
+
+          <div class="form-group pos-ticket-currency">
+            <label for="pos-currency-select">Moneda recibida</label>
+            <select id="pos-currency-select" class="form-control" data-caja-change="calcPosChange">
+              <option value="USD">Dólares (USD)</option>
+              <option value="VES">Bolívares (Bs.)</option>
+            </select>
+            <small id="pos-rate-info" role="status"></small>
+          </div>
+
+          <div id="pos-cash-received-group" class="form-group pos-cash-received-group">
+            <div class="pos-cash-received-heading">
+              <label id="pos-received-label" for="pos-received-input">Monto recibido (USD)</label>
+              <span id="pos-change-lbl" class="u-color-token-color-success u-font-weight-800">Cambio: $0.00</span>
+            </div>
+            <input type="number" step="0.01" id="pos-received-input" class="form-control u-font-size-1rem u-font-weight-800" placeholder="0.00" data-caja-input="calcPosChange">
+            <div class="pos-quick-bills-row">
+              <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosExactCash">Exacto</button>
+              <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[5]">$5</button>
+              <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[10]">$10</button>
+              <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[20]">$20</button>
+              <button type="button" class="pos-quick-bill-btn" data-caja-action="setPosQuickCash" data-caja-args="[50]">$50</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="pos-ticket-actions" aria-label="Acciones del ticket">
+          <button type="button" class="btn btn-danger" data-caja-action="clearPosCart"><i data-lucide="trash-2" aria-hidden="true"></i> Vaciar</button>
+          <button type="button" class="btn btn-cta" data-caja-action="submitPosOrderFast"><i data-lucide="zap" aria-hidden="true"></i> COBRAR Y FACTURAR</button>
         </div>
       </div>
 

@@ -8,10 +8,12 @@ const Auth = {
   },
   setToken(token) {
     localStorage.setItem("token", token);
+    window.dispatchEvent(new Event("donde-david:auth-changed"));
   },
   setAuth(token, user) {
     if (token) localStorage.setItem("token", token);
     if (user) localStorage.setItem("user", JSON.stringify(user));
+    window.dispatchEvent(new Event("donde-david:auth-changed"));
   },
   isAdmin() {
     const u = this.getUser();
@@ -36,6 +38,7 @@ const Auth = {
   logout() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
+    window.dispatchEvent(new Event("donde-david:auth-changed"));
     window.location.href = "/static/index.html";
   },
   getHeaders() {

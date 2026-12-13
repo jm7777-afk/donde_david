@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DONDE DAVID - Fresh & Tasty!</title>
+  <link rel="icon" type="image/png" href="/static/images/logo-donde.png">
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#FFBC0D">
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
@@ -11,12 +12,12 @@
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
   
   <!-- Leaflet Maps CSS & JS para Ubicación Exacta de Delivery -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css" />
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
   <!-- Driver.js CSS para Onboarding Tour de Clientes -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
+  <link rel="stylesheet" href="/static/vendor/driver-1.3.1.css">
   <!-- HTML5 QR Code Scanner para Cámara Real -->
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="/static/vendor/html5-qrcode-2.3.8.min.js"></script>
 
   <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.0">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
@@ -65,8 +66,10 @@
       <div class="u-position-sticky u-top-60px u-z-index-99 u-background-rgba-11-14-23-0-95 u-backdrop-filter-blur-14px u-margin-0-neg-1-25rem-1-25rem-neg-1-25rem u-padding-0-75rem-1-25rem-0-5rem-1-25rem u-border-bottom-1px-solid-token-toon-border">
         <div class="client-home-filter-bar">
           <div class="client-home-search-row">
-            <i data-lucide="search" class="client-icon client-search-icon" aria-hidden="true"></i>
-            <input type="search" id="home-search-input" class="form-control client-home-search-input" placeholder="¿Qué te provoca hoy? Buscar plato..." aria-label="Buscar platos" data-client-input="filterHomeProducts" data-client-arg-1="$value" data-client-arg-1-type="special">
+            <label class="client-menu-search-control client-home-search-control">
+              <i data-lucide="search" class="client-icon client-search-icon" aria-hidden="true"></i>
+              <input type="search" id="home-search-input" class="form-control client-home-search-input" placeholder="¿Qué te provoca hoy? Buscar plato..." aria-label="Buscar platos" data-client-input="filterHomeProducts" data-client-arg-1="$value" data-client-arg-1-type="special">
+            </label>
             <div id="home-filter-pills" class="client-home-filter-pills">
               <button type="button" class="menu-filter-pill is-active" data-menu-filter="todos" data-client-action="setMenuModeFilter" data-client-arg-1="todos">Todos</button>
               <button type="button" class="menu-filter-pill" data-menu-filter="promo" data-client-action="setMenuModeFilter" data-client-arg-1="promo"><i data-lucide="flame" class="client-icon" aria-hidden="true"></i> Promos</button>
@@ -555,33 +558,45 @@
 
         <div class="auth-modal-footer">
           <span class="u-color-token-text-muted">¿Ya tienes cuenta?</span>
-          <a data-client-action="switch-register-to-login" class="u-color-token-cyan-accent u-font-weight-800 u-cursor-pointer u-margin-left-0-3rem">Iniciar Sesión</a>
+          <button type="button" data-client-action="switch-register-to-login" class="auth-switch-link u-color-token-cyan-accent u-font-weight-800 u-margin-left-0-3rem">Iniciar Sesión</button>
         </div>
       </div>
     </div>
 
     <!-- MODAL DE INICIO DE SESIÓN CLIENTE -->
-    <div class="product-modal-backdrop" id="client-login-modal">
-      <div class="product-modal-card auth-modal-card">
-        <button class="modal-close-btn" type="button" data-client-action="closeModal" data-client-arg-1="client-login-modal">&times;</button>
+    <div class="product-modal-backdrop" id="client-login-modal" aria-hidden="true" inert>
+      <div class="product-modal-card auth-modal-card auth-client-login-card" role="dialog" aria-modal="true" aria-labelledby="client-login-title">
+        <aside class="auth-client-login-story" aria-label="Beneficios de tu cuenta">
+          <img src="/static/images/pwa-icon.jpeg" alt="" width="56" height="56">
+          <span class="auth-client-login-kicker">DONDE DAVID · CLIENTES</span>
+          <h2>Tu próximo antojo, más fácil.</h2>
+          <p>Entra a tu cuenta para tener tus pedidos y beneficios a mano.</p>
+          <ul>
+            <li><i data-lucide="gift" class="client-icon" aria-hidden="true"></i> Consulta tus puntos</li>
+            <li><i data-lucide="clock-3" class="client-icon" aria-hidden="true"></i> Repite tus favoritos</li>
+            <li><i data-lucide="receipt-text" class="client-icon" aria-hidden="true"></i> Revisa tus pedidos</li>
+          </ul>
+        </aside>
+        <div class="auth-client-login-panel">
+        <button class="modal-close-btn" type="button" aria-label="Cerrar inicio de sesión" data-client-action="closeModal" data-client-arg-1="client-login-modal">&times;</button>
         <div class="auth-mode-tabs">
           <button type="button" class="auth-mode-tab is-active"><i data-lucide="key" class="client-icon" aria-hidden="true"></i> Iniciar Sesión</button>
           <button type="button" class="auth-mode-tab" data-client-action="switch-login-to-register"><i data-lucide="gift" class="client-icon" aria-hidden="true"></i> Crear Cuenta (+50 Pts)</button>
         </div>
         <div class="auth-modal-header">
           <div class="auth-modal-icon"><i data-lucide="key" class="client-icon" aria-hidden="true"></i></div>
-          <h3 class="u-font-size-1-3rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-2rem">BIENVENIDO DE NUEVO</h3>
+          <h3 id="client-login-title" class="u-font-size-1-3rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-2rem">BIENVENIDO DE NUEVO</h3>
           <p class="u-color-token-text-muted u-font-size-0-82rem">Ingresa para canjear puntos y repetir tus pedidos favoritos.</p>
         </div>
 
         <div class="form-group u-margin-bottom-0-75rem">
           <label for="login-username-input" class="u-color-token-text-primary u-font-size-0-8rem">Usuario o Correo Electrónico</label>
-          <input type="text" id="login-username-input" class="form-control" autocomplete="username" placeholder="Ej. carlos_david">
+          <input type="text" id="login-username-input" class="form-control" autocomplete="username" placeholder="Ej. carlos_david" required>
         </div>
         <div class="form-group u-margin-bottom-0-75rem">
           <label for="login-pass-input" class="u-color-token-text-primary u-font-size-0-8rem">Contraseña</label>
           <div class="password-input-wrapper">
-            <input type="password" id="login-pass-input" class="form-control" placeholder="••••••••" autocomplete="current-password">
+            <input type="password" id="login-pass-input" class="form-control" placeholder="••••••••" autocomplete="current-password" required>
             <button type="button" class="password-toggle-btn" id="toggle-client-pass" data-client-action="toggleClientPasswordVisibility" data-client-arg-1="login-pass-input" data-client-arg-2="toggle-client-pass" aria-label="Mostrar u ocultar contraseña" aria-pressed="false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             </button>
@@ -601,7 +616,8 @@
 
         <div class="auth-modal-footer">
           <span class="u-color-token-text-muted">¿No tienes cuenta?</span>
-          <a data-client-action="switch-login-to-register" class="u-color-token-cyan-accent u-font-weight-800 u-cursor-pointer u-margin-left-0-3rem">Regístrate (+50 Pts)</a>
+          <button type="button" data-client-action="switch-login-to-register" class="auth-switch-link u-color-token-cyan-accent u-font-weight-800 u-margin-left-0-3rem">Regístrate (+50 Pts)</button>
+        </div>
         </div>
       </div>
     </div>
@@ -876,8 +892,8 @@
   </div>
 
   <!-- Driver.js Library script para Tour Interactivo de Clientes -->
-  <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
-  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script src="/static/vendor/driver-1.3.1.iife.js"></script>
+  <script src="/static/vendor/lucide-0.468.0.min.js"></script>
 
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>

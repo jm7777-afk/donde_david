@@ -51,7 +51,7 @@ const CAJA_LUCIDE_ICONS = new Set([
   "printer", "receipt", "refresh-cw", "scale", "scan-line", "search",
   "settings-2", "shield-check", "shopping-bag", "shopping-cart", "smartphone",
   "sparkles", "trophy", "truck", "user-round", "utensils", "wallet", "zap",
-  "trash-2", "plus", "minus", "clipboard-check"
+  "trash-2", "plus", "minus", "clipboard-check", "maximize-2", "minimize-2"
 ]);
 
 const CAJA_ACTIONS = Object.freeze({
@@ -89,6 +89,9 @@ const CAJA_ACTIONS = Object.freeze({
   printCorteX,
   submitCerrarTurno,
   openModal,
+  togglePosShiftToolbar,
+  togglePosProductsMenu,
+  togglePosTicketWidth,
   openSplitBillModal,
   openPayModal,
   viewReceipt,
@@ -1015,6 +1018,8 @@ function addPosPromoBundle(promoId) {
       extras: [],
       observaciones: `Combo ${promo.titulo}`,
       promo_id: Number(promo.id),
+      promo_tipo: promo.tipo_promocion === "combo" ? "combo" : "promo",
+      promo_titulo: String(promo.titulo || "Combo"),
       promo_bundle_seq: seq
     });
   });
@@ -1570,6 +1575,15 @@ async function submitPosOrderFast() {
       personalizaciones: {
         opciones: item.opciones.filter(option => !String(option).startsWith("Nota: ")),
         extras: item.extras || [],
+        ...(item.promo_tipo === "combo" && item.promo_id && item.promo_bundle_seq
+          ? {
+            combo: {
+              promocion_id: Number(item.promo_id),
+              secuencia: Number(item.promo_bundle_seq),
+              titulo: String(item.promo_titulo || "Combo")
+            }
+          }
+          : {})
       },
       observaciones: item.observaciones || null,
     })),
@@ -1651,6 +1665,52 @@ function renderShiftBar(isOpen) {
       ${extraControls}
     `;
   }
+}
+
+function togglePosShiftToolbar() {
+  const toolbar = document.getElementById("pos-shift-toolbar");
+  const details = document.getElementById("pos-shift-details");
+  const toggle = document.getElementById("pos-shift-toggle");
+  const label = document.getElementById("pos-shift-toggle-label");
+  if (!toolbar || !details || !toggle || !label) return;
+
+  const expanded = details.hidden;
+  details.hidden = !expanded;
+  toolbar.classList.toggle("is-collapsed", !expanded);
+  toggle.setAttribute("aria-expanded", String(expanded));
+  label.textContent = expanded ? "Minimizar turno" : "Mostrar turno";
+}
+
+function togglePosTicketWidth() {
+  const container = document.getElementById("view-pos-container");
+  const toggle = document.getElementById("pos-ticket-width-toggle");
+  const label = document.getElementById("pos-ticket-width-toggle-label");
+  if (!container || !toggle || !label) return;
+
+  const expanded = !container.classList.contains("pos-ticket-expanded");
+  container.classList.toggle("pos-ticket-expanded", expanded);
+  toggle.setAttribute("aria-expanded", String(expanded));
+  label.textContent = expanded ? "Reducir" : "Ampliar";
+}
+
+function togglePosProductsMenu() {
+  const container = document.getElementById("view-pos-container");
+  const closeButton = document.getElementById("pos-products-menu-close");
+  const openButton = document.getElementById("pos-products-menu-open");
+  const widthButton = document.getElementById("pos-ticket-width-toggle");
+  const widthLabel = document.getElementById("pos-ticket-width-toggle-label");
+  if (!container || !closeButton || !openButton || !widthButton || !widthLabel) return;
+
+  const collapsed = !container.classList.contains("pos-products-collapsed");
+  container.classList.toggle("pos-products-collapsed", collapsed);
+  container.classList.remove("pos-ticket-expanded");
+  closeButton.setAttribute("aria-expanded", String(!collapsed));
+  openButton.setAttribute("aria-expanded", String(!collapsed));
+  openButton.hidden = !collapsed;
+  widthButton.hidden = collapsed;
+  widthButton.setAttribute("aria-expanded", "false");
+  widthLabel.textContent = "Ampliar";
+  (collapsed ? openButton : closeButton).focus();
 }
 
 async function loadPendingOrders() {
@@ -2149,14 +2209,15 @@ async function viewReceipt(orderId) {
 
     const ticketHtml = `
       <div class="factura-header">
+        <img src="/static/img/logo.png" alt="Logo" class="factura-logo">
         <h2 class="factura-restaurant">${escapeCajaHtml(fac.restaurante)}</h2>
-        <div class="factura-meta">NIT: ${escapeCajaHtml(fac.nit_emisor)}${invoiceHasRate ? ` | Tasa aplicada: Bs. ${invoiceRateValue.toFixed(4)}/USD` : ""}</div>
+        <div class="factura-meta">TASA ${escapeCajaHtml(fac.nit_emisor)}${invoiceHasRate ? ` | Tasa aplicada: Bs. ${invoiceRateValue.toFixed(4)}/USD` : ""}</div>
         <div class="factura-invoice-number">FACTURA: ${escapeCajaHtml(fac.factura_numero)}</div>
         <div class="factura-date">${escapeCajaHtml(String(fac.fecha).substring(0, 19))}</div>
       </div>
       <div class="factura-customer-details">
         <div><strong>CLIENTE:</strong> ${escapeCajaHtml(fac.nombre_factura)}</div>
-        <div><strong>NIT:</strong> ${escapeCajaHtml(fac.nit_cliente)}</div>
+        <div><strong>CI/RIF:</strong> ${escapeCajaHtml(fac.nit_cliente)}</div>
         <div><strong>UBICACIÓN:</strong> ${escapeCajaHtml(fac.numero_mesa)}</div>
         ${fac.direccion_delivery ? `<div><strong>DIRECCIÓN:</strong> ${escapeCajaHtml(fac.direccion_delivery)}</div>` : ''}
       </div>
