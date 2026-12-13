@@ -1,8 +1,16 @@
 let adminStats = null;
 let adminMesas = [];
+let qrRequestSequence = 0;
 let adminInsumos = [];
 let adminProducts = [];
 let adminCategories = [];
+let editingCategoryId = null;
+let adminCategoryMediaItems = [];
+let adminCategoryMediaOffset = 0;
+let adminCategoryMediaTotal = 0;
+let adminCategoryMediaLoaded = false;
+let adminCategoryMediaLoading = false;
+let adminCategoryMediaRefreshPending = false;
 let adminGuiaItems = [];
 let adminPromos = [];
 let editingPromoId = null;
@@ -29,14 +37,16 @@ const ADMIN_DELEGATED_ACTIONS = new Set([
   "openEditPromo", "openEditUserModal", "openIngresoInsumoModal", "openModal",
   "openNewComboModal", "openNewPromoModal", "openProductModal", "openRealtimeOpsModal", "openRecipeModal",
   "populateCompraTargetOptions", "printAdminDashboardSummary", "promptCreateBackup",
-  "promptFormatDatabase", "promptRestoreBackup", "refreshBcvRate", "removeAdminRecipeRow",
+  "printQrMesa", "promptFormatDatabase", "promptRestoreBackup", "refreshBcvRate", "removeAdminRecipeRow",
   "removeExtraCurrencyRow", "renderProducts", "renderPromoProductsPicker", "retryDashboardStats",
-  "restoreProducto", "submitCompraInventario", "submitCreateCategory", "submitCreateGuia",
+  "openCategoryModal", "openEditCategoryModal", "loadCategoryMediaGallery",
+  "restoreProducto", "selectCategoryMedia", "submitCompraInventario", "submitCreateCategory", "submitCreateGuia",
   "submitCreateInsumo", "submitCreateMesa", "submitCreateProduct", "submitCreatePromo",
   "submitCreatePublicacion", "submitCreateResena", "submitCurrencyRatesOnly",
   "submitIngresoInsumo", "submitProductRecipe", "submitSavePortalConfigs",
   "submitUpdateProduct", "submitUserForm", "switchAdminModalSection", "switchTab",
-  "toggleAdminIvaQuick", "toggleLogAutoRefresh", "togglePromoProductSelection",
+  "toggleAdminIvaQuick", "toggleCategoryMediaGallery", "toggleLogAutoRefresh", "togglePromoProductSelection",
+  "updateCategoryImagePreview",
   "toggleUserActive", "updatePromoPriceSummary", "uploadLocalFile",
   "uploadProductGalleryFiles", "viewAuditDetail", "viewQrMesa", "wizardNav"
 ]);
@@ -281,6 +291,17 @@ async function uploadLocalFile(event, targetInputId) {
     if (!res.ok) throw new Error(data.detail || "Error al subir archivo");
     const targetInput = document.getElementById(targetInputId);
     if (targetInput) targetInput.value = data.url;
+    if (targetInputId === "cat-img") {
+      updateCategoryImagePreview();
+      adminCategoryMediaLoaded = false;
+      if (!document.getElementById("cat-media-gallery")?.hidden) {
+        if (adminCategoryMediaLoading) {
+          adminCategoryMediaRefreshPending = true;
+        } else {
+          loadCategoryMediaGallery(true);
+        }
+      }
+    }
     if (targetInputId === "guia-media-url") {
       const mediaTypeSel = document.getElementById("guia-tipo-media");
       if (mediaTypeSel) mediaTypeSel.value = (data.media_type === "video" || isVideoFile) ? "video" : "imagen";
@@ -1777,17 +1798,90 @@ function renderMesas() {
 }
 
 async function viewQrMesa(numMesa) {
+  const requestId = ++qrRequestSequence;
   try {
     const res = await fetch(`/api/v1/admin/mesas/${numMesa}/qr`, { headers: Auth.getHeaders() });
-    if (!res.ok) throw new Error("Error al obtener QR");
     const data = await res.json();
-    document.getElementById("qr-modal-title").innerText = `CÓDIGO QR MESA #${data.numero_mesa}`;
-    document.getElementById("qr-modal-img").src = data.qr_image_url;
-    document.getElementById("qr-modal-url").innerText = data.url_acceso;
+    if (!res.ok) throw new Error(data.detail || "No se pudo obtener el código QR de la mesa.");
+    if (requestId !== qrRequestSequence) return;
+
+    const tableNumber = Number(data.numero_mesa);
+    if (!Number.isSafeInteger(tableNumber) || tableNumber <= 0 || tableNumber !== Number(numMesa)) {
+      throw new Error("El servidor devolvió un número de mesa inválido para este QR.");
+    }
+    const accessUrl = new URL(data.url_acceso);
+    const imageUrl = new URL(data.qr_image_url);
+    if (
+      accessUrl.pathname !== "/static/cliente/app.html"
+      || accessUrl.searchParams.get("mesa") !== String(tableNumber)
+      || imageUrl.searchParams.get("data") !== data.url_acceso
+    ) {
+      throw new Error("El QR no apunta al menú de la mesa seleccionada.");
+    }
+
+    const image = document.getElementById("qr-modal-img");
+    const status = document.getElementById("qr-modal-status");
+    const printButton = document.getElementById("qr-print-button");
+    image.hidden = true;
+    image.alt = `Código QR para abrir el menú de la mesa ${tableNumber}`;
+    image.dataset.tableNumber = String(tableNumber);
+    status.hidden = false;
+    status.textContent = "Preparando el código QR…";
+    printButton.disabled = true;
+    image.addEventListener("load", () => {
+      if (requestId !== qrRequestSequence) return;
+      image.hidden = false;
+      status.hidden = true;
+      printButton.disabled = false;
+    }, { once: true });
+    image.addEventListener("error", () => {
+      if (requestId !== qrRequestSequence) return;
+      image.hidden = true;
+      status.hidden = false;
+      status.textContent = "No se pudo cargar el QR. Revisa la conexión e inténtalo de nuevo.";
+      printButton.disabled = true;
+      showToast("No se pudo cargar la imagen del QR de la mesa.", "danger");
+    }, { once: true });
+
+    document.getElementById("qr-modal-title").textContent = `MESA #${tableNumber}`;
+    document.getElementById("qr-modal-table-number").textContent = `MESA #${tableNumber}`;
+    document.getElementById("qr-modal-url").textContent = data.url_acceso;
     openModal("qr-modal");
+    image.src = imageUrl.href;
   } catch (err) {
-    showToast(err.message, "danger");
+    if (requestId === qrRequestSequence) {
+      showToast(err.message || "No se pudo preparar el código QR.", "danger");
+    }
   }
+}
+
+function printQrMesa() {
+  const image = document.getElementById("qr-modal-img");
+  const tableNumber = Number(image?.dataset.tableNumber);
+  if (!image?.complete || image.naturalWidth === 0 || !Number.isSafeInteger(tableNumber)) {
+    showToast("Espera a que el QR de la mesa termine de generarse antes de imprimir.", "warning");
+    return;
+  }
+  if (typeof window.printThermalDocument !== "function") {
+    showToast("La impresión no está disponible en este momento.", "danger");
+    return;
+  }
+
+  const safeImageUrl = escapeAdminHtml(image.src);
+  const printHtml = `
+    <div class="qr-print-poster">
+      <div class="qr-print-brand">
+        <img src="/static/images/logo-donde.png" alt="">
+        <strong>DONDE DAVID</strong>
+      </div>
+      <span class="qr-print-kicker">MENÚ DIGITAL · ESCANEA Y PIDE</span>
+      <h1>MESA #${tableNumber}</h1>
+      <img class="qr-print-code" src="${safeImageUrl}" alt="Código QR de la mesa ${tableNumber}">
+      <p>Abre la cámara de tu teléfono para ver el menú y pedir desde tu mesa.</p>
+      <footer>Recién preparado para ti · Fresh &amp; Tasty</footer>
+    </div>
+  `;
+  window.printThermalDocument(printHtml, `QR MESA #${tableNumber}`, "dd-qr-print");
 }
 
 async function submitCreateMesa() {
@@ -2027,32 +2121,173 @@ function renderCategories() {
         <td class="admin-extracted-c7525f83"><img src="${img}" alt="${escapeAdminHtml(c.nombre)}" data-admin-fallback-src="/static/img/logo.png" class="admin-extracted-1e21e763"></td>
         <td class="admin-extracted-45e178aa">${escapeAdminHtml(c.nombre)}</td>
         <td class="admin-extracted-0ada151c">${escapeAdminHtml(c.descripcion || '')}</td>
-        <td class="admin-extracted-c7525f83"><button class="btn-gold admin-extracted-d0401a4e" data-admin-event="click" data-admin-action="deleteCategoria" data-admin-args="[${Number(c.id)}]"><i data-lucide="trash-2" aria-hidden="true"></i> Eliminar</button></td>
+        <td class="category-actions-cell">
+          <button type="button" class="btn btn-outline category-action-button" data-admin-event="click" data-admin-action="openEditCategoryModal" data-admin-args="[${Number(c.id)}]"><i data-lucide="pencil" aria-hidden="true"></i> Editar</button>
+          <button type="button" class="btn-gold category-action-button" data-admin-event="click" data-admin-action="deleteCategoria" data-admin-args="[${Number(c.id)}]"><i data-lucide="trash-2" aria-hidden="true"></i> Eliminar</button>
+        </td>
       </tr>
     `;
   });
-  tbody.innerHTML = html;
+  tbody.innerHTML = html || `<tr><td colspan="4" class="category-empty-state">Todavía no hay categorías registradas.</td></tr>`;
+  renderAdminIcons(tbody);
+}
+
+function openCategoryModal() {
+  editingCategoryId = null;
+  document.getElementById("cat-modal-title").innerHTML = '<i data-lucide="folder-plus" aria-hidden="true"></i> CREAR NUEVA CATEGORÍA';
+  document.getElementById("cat-submit-button").textContent = "GUARDAR CATEGORÍA EN EL SERVIDOR";
+  document.getElementById("cat-name").value = "";
+  document.getElementById("cat-desc").value = "";
+  document.getElementById("cat-img").value = "";
+  updateCategoryImagePreview();
+  const gallery = document.getElementById("cat-media-gallery");
+  gallery.hidden = true;
+  document.querySelector(".category-gallery-toggle").setAttribute("aria-expanded", "false");
+  openModal("category-modal");
+}
+
+function openEditCategoryModal(categoryId) {
+  const category = adminCategories.find(item => Number(item.id) === Number(categoryId));
+  if (!category) {
+    showToast("No se encontró la categoría que quieres editar.", "danger");
+    return;
+  }
+  editingCategoryId = Number(category.id);
+  document.getElementById("cat-modal-title").innerHTML = '<i data-lucide="folder-pen" aria-hidden="true"></i> EDITAR CATEGORÍA';
+  document.getElementById("cat-submit-button").textContent = "GUARDAR CAMBIOS";
+  document.getElementById("cat-name").value = category.nombre || "";
+  document.getElementById("cat-desc").value = category.descripcion || "";
+  document.getElementById("cat-img").value = category.imagen_url || "";
+  updateCategoryImagePreview();
+  const gallery = document.getElementById("cat-media-gallery");
+  gallery.hidden = false;
+  document.querySelector(".category-gallery-toggle").setAttribute("aria-expanded", "true");
+  openModal("category-modal");
+  if (!adminCategoryMediaLoaded) loadCategoryMediaGallery(true);
+}
+
+function toggleCategoryMediaGallery() {
+  const gallery = document.getElementById("cat-media-gallery");
+  const toggle = document.querySelector(".category-gallery-toggle");
+  gallery.hidden = !gallery.hidden;
+  toggle.setAttribute("aria-expanded", String(!gallery.hidden));
+  if (!gallery.hidden && !adminCategoryMediaLoaded) loadCategoryMediaGallery(true);
+}
+
+async function loadCategoryMediaGallery(reset = false) {
+  if (adminCategoryMediaLoading) {
+    if (reset) adminCategoryMediaRefreshPending = true;
+    return;
+  }
+  if (!reset && adminCategoryMediaLoaded && adminCategoryMediaOffset >= adminCategoryMediaTotal) return;
+
+  const status = document.getElementById("cat-media-status");
+  const grid = document.getElementById("cat-media-grid");
+  const moreButton = document.getElementById("cat-media-load-more");
+  if (reset) {
+    adminCategoryMediaOffset = 0;
+    adminCategoryMediaTotal = 0;
+    adminCategoryMediaItems = [];
+    adminCategoryMediaLoaded = false;
+    grid.innerHTML = "";
+    moreButton.hidden = true;
+  }
+  adminCategoryMediaLoading = true;
+  moreButton.disabled = true;
+  status.hidden = false;
+  status.textContent = "Cargando imágenes guardadas…";
+  const requestedOffset = adminCategoryMediaOffset;
+
+  try {
+    const res = await fetch(
+      `/api/v1/admin/media?offset=${requestedOffset}&limit=24`,
+      { headers: Auth.getHeaders() }
+    );
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "No se pudo cargar la galería de imágenes.");
+    if (!Array.isArray(data.items)) throw new Error("La galería devolvió una respuesta inválida.");
+    const responseOffset = Number(data.offset);
+    const responseTotal = Number(data.total);
+    if (!Number.isSafeInteger(responseOffset) || responseOffset !== requestedOffset
+      || !Number.isSafeInteger(responseTotal) || responseTotal < 0) {
+      throw new Error("La galería devolvió una paginación inválida.");
+    }
+
+    adminCategoryMediaItems = reset ? data.items : adminCategoryMediaItems.concat(data.items);
+    adminCategoryMediaOffset = responseOffset + data.items.length;
+    adminCategoryMediaTotal = responseTotal;
+    adminCategoryMediaLoaded = true;
+    grid.innerHTML = adminCategoryMediaItems.map(item => `
+      <button type="button" class="category-media-card" aria-label="Usar imagen ${escapeAdminHtml(item.filename)}"
+        data-admin-event="click" data-admin-action="selectCategoryMedia" data-admin-args='["${escapeAdminHtml(item.id)}"]'>
+        <img src="${escapeAdminHtml(item.url)}" alt="" loading="lazy" data-admin-fallback-src="/static/img/logo.png">
+        <span>${escapeAdminHtml(item.filename)}</span>
+      </button>
+    `).join("");
+    status.textContent = adminCategoryMediaTotal
+      ? `${adminCategoryMediaTotal} imagen(es) guardada(s). Selecciona una para reutilizarla.`
+      : "Todavía no hay imágenes guardadas. Sube una y aparecerá aquí para reutilizarla.";
+    moreButton.hidden = adminCategoryMediaOffset >= adminCategoryMediaTotal;
+    renderAdminIcons(grid);
+  } catch (err) {
+    status.textContent = err.message || "No se pudo cargar la galería de imágenes.";
+    showToast(status.textContent, "danger");
+  } finally {
+    adminCategoryMediaLoading = false;
+    moreButton.disabled = false;
+    if (adminCategoryMediaRefreshPending) {
+      adminCategoryMediaRefreshPending = false;
+      loadCategoryMediaGallery(true);
+    }
+  }
+}
+
+function selectCategoryMedia(mediaId) {
+  const media = adminCategoryMediaItems.find(item => item.id === mediaId);
+  if (!media) {
+    showToast("No se encontró la imagen seleccionada en la galería.", "danger");
+    return;
+  }
+  document.getElementById("cat-img").value = media.url;
+  updateCategoryImagePreview();
+  showToast("Imagen seleccionada de la galería guardada.", "success");
+}
+
+function updateCategoryImagePreview() {
+  const preview = document.getElementById("cat-img-preview");
+  const url = document.getElementById("cat-img").value.trim();
+  preview.dataset.adminFallbackSrc = "/static/img/logo.png";
+  preview.hidden = !url || !_isAdminAllowedMediaUrl(url);
+  if (!preview.hidden) preview.src = url;
 }
 
 async function submitCreateCategory() {
   const payload = {
-    nombre: document.getElementById("cat-name").value,
-    descripcion: document.getElementById("cat-desc").value,
-    imagen_url: document.getElementById("cat-img").value || "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500"
+    nombre: document.getElementById("cat-name").value.trim(),
+    descripcion: document.getElementById("cat-desc").value.trim(),
+    imagen_url: document.getElementById("cat-img").value.trim() || "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500"
   };
+  if (!payload.nombre) {
+    showToast("Escribe el nombre de la categoría.", "warning");
+    return;
+  }
 
   try {
-    const res = await fetch("/api/v1/admin/categorias", {
-      method: "POST",
+    const isEditing = editingCategoryId !== null;
+    const url = isEditing ? `/api/v1/admin/categorias/${editingCategoryId}` : "/api/v1/admin/categorias";
+    const res = await fetch(url, {
+      method: isEditing ? "PUT" : "POST",
       headers: Auth.getHeaders(),
       body: JSON.stringify(payload)
     });
-    if (!res.ok) throw new Error("Error al crear categoría");
-    showToast("Categoría guardada correctamente en el servidor", "success");
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.detail || "No se pudo guardar la categoría.");
+    showToast(isEditing ? "Categoría actualizada correctamente." : "Categoría guardada correctamente en el servidor.", "success");
+    editingCategoryId = null;
     closeModal("category-modal");
-    loadCategories();
+    await loadCategories();
   } catch (err) {
-    showToast(err.message, "danger");
+    showToast(err.message || "No se pudo guardar la categoría.", "danger");
   }
 }
 

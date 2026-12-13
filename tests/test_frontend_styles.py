@@ -82,6 +82,69 @@ def test_employee_login_has_no_inline_styles():
     )
 
 
+def test_client_login_modal_matches_employee_login_visual_system():
+    page = STATIC_DIR / "cliente" / "app.html"
+    page_source = page.read_text(encoding="utf-8")
+    css_source = (STATIC_DIR / "css" / "pages" / "cliente-app.css").read_text(encoding="utf-8")
+    staff_login_css = (STATIC_DIR / "css" / "login.css").read_text(encoding="utf-8")
+
+    assert 'href="/static/css/pages/cliente-app.css?v=7.1"' in page_source
+    assert 'href="/static/css/login.css?v=7.1"' in page_source
+    assert 'class="product-modal-card auth-modal-card auth-client-login-card"' in page_source
+    assert 'class="auth-client-login-story login-story"' in page_source
+    assert 'class="auth-client-login-panel portal-card"' in page_source
+    assert 'id="login-username-input"' in page_source
+    assert 'id="login-pass-input"' in page_source
+    assert 'data-client-action="submitClientLogin"' in page_source
+    assert ".product-modal-card.auth-modal-card.auth-client-login-card" in css_source
+    assert ".login-story::before" in staff_login_css
+    assert 'class="login-story-content"' in page_source
+    assert ".auth-client-login-panel .form-control:focus" in css_source
+    assert ".auth-client-login-panel :is(button, a, input):focus-visible" in css_source
+    assert "@media (max-width: 760px)" in css_source
+    assert ".auth-client-login-story ul" in css_source
+    assert "@media (prefers-reduced-motion: reduce)" in css_source
+
+
+def test_admin_table_qr_has_a_branded_print_card_and_checks_its_table_url():
+    page_source = (STATIC_DIR / "admin" / "index.html").read_text(encoding="utf-8")
+    script_source = (STATIC_DIR / "js" / "admin-toon.js").read_text(encoding="utf-8")
+    shell_source = (STATIC_DIR / "js" / "appShell.js").read_text(encoding="utf-8")
+    css_source = (STATIC_DIR / "css" / "pages" / "admin-index.css").read_text(encoding="utf-8")
+
+    assert 'id="qr-print-card"' in page_source
+    assert 'id="qr-modal-table-number"' in page_source
+    assert 'data-admin-action="printQrMesa"' in page_source
+    assert 'src="/static/images/logo-donde.png"' in page_source
+    assert 'accessUrl.searchParams.get("mesa") !== String(tableNumber)' in script_source
+    assert 'imageUrl.searchParams.get("data") !== data.url_acceso' in script_source
+    assert 'image.addEventListener("load"' in script_source
+    assert 'image.addEventListener("error"' in script_source
+    assert '"dd-qr-print"' in script_source
+    assert "printClass = \"\"" in shell_source
+    assert ".qr-table-card" in css_source
+    assert ".qr-print-poster" in css_source
+    assert ".dd-print-only.dd-qr-print" in css_source
+
+
+def test_admin_categories_can_be_edited_and_choose_saved_media():
+    page_source = (STATIC_DIR / "admin" / "index.html").read_text(encoding="utf-8")
+    script_source = (STATIC_DIR / "js" / "admin-toon.js").read_text(encoding="utf-8")
+    css_source = (STATIC_DIR / "css" / "pages" / "admin-index.css").read_text(encoding="utf-8")
+
+    assert 'data-admin-action="openCategoryModal"' in page_source
+    assert 'id="cat-media-gallery"' in page_source
+    assert 'id="cat-media-grid"' in page_source
+    assert 'id="cat-img-preview"' in page_source
+    assert 'data-admin-action="openEditCategoryModal"' in script_source
+    assert 'data-admin-action="selectCategoryMedia"' in script_source
+    assert '`/api/v1/admin/media?offset=${requestedOffset}&limit=24`' in script_source
+    assert 'method: isEditing ? "PUT" : "POST"' in script_source
+    assert "/api/v1/admin/categorias/${editingCategoryId}" in script_source
+    assert ".category-media-grid" in css_source
+    assert ".category-media-card:focus-visible" in css_source
+
+
 def test_client_ui_uses_delegated_events_and_no_inline_styles():
     page = STATIC_DIR / "cliente" / "app.html"
     script = STATIC_DIR / "js" / "cliente-toon.js"
@@ -257,6 +320,7 @@ def test_kitchen_and_waiter_use_lucide_and_delegated_events_without_inline_code(
 
     assert "/api/v1/cocina/pedidos/${orderId}/estado" in script_sources["kitchen"]
     assert "/api/v1/mesero/pedidos" in script_sources["waiter"]
+    assert 'class="btn btn-outline mesa-action"' not in script_sources["waiter"]
     assert "async function loadWaiterProducts()" in script_sources["waiter"]
     assert 'data-mesero-action="retryWaiterProducts"' in script_sources["waiter"]
     assert "No se pudieron cargar los productos para el pedido de mesa:" in script_sources["waiter"]
@@ -368,7 +432,7 @@ def test_admin_uses_lucide_and_delegated_events_without_inline_code():
     assert declared_actions - {"adminLogout", "adminPrint"} <= allowed_actions
     assert 'data-admin-action="${p.activo ? "deleteProducto" : "restoreProducto"}"' in script_source
     assert 'data-admin-action="toggleUserActive"' in script_source
-    assert 'CACHE_NAME = "donde-david-pwa-v73"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    assert 'CACHE_NAME = "donde-david-pwa-v77"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
 
     for source in (page_source, script_source):
         assert not any(

@@ -19,7 +19,8 @@
   <!-- HTML5 QR Code Scanner para Cámara Real -->
   <script src="/static/vendor/html5-qrcode-2.3.8.min.js"></script>
 
-  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/login.css?v=7.1">
+  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.1">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
 </head>
@@ -566,18 +567,21 @@
     <!-- MODAL DE INICIO DE SESIÓN CLIENTE -->
     <div class="product-modal-backdrop" id="client-login-modal" aria-hidden="true" inert>
       <div class="product-modal-card auth-modal-card auth-client-login-card" role="dialog" aria-modal="true" aria-labelledby="client-login-title">
-        <aside class="auth-client-login-story" aria-label="Beneficios de tu cuenta">
-          <img src="/static/images/pwa-icon.jpeg" alt="" width="56" height="56">
-          <span class="auth-client-login-kicker">DONDE DAVID · CLIENTES</span>
-          <h2>Tu próximo antojo, más fácil.</h2>
-          <p>Entra a tu cuenta para tener tus pedidos y beneficios a mano.</p>
-          <ul>
-            <li><i data-lucide="gift" class="client-icon" aria-hidden="true"></i> Consulta tus puntos</li>
-            <li><i data-lucide="clock-3" class="client-icon" aria-hidden="true"></i> Repite tus favoritos</li>
-            <li><i data-lucide="receipt-text" class="client-icon" aria-hidden="true"></i> Revisa tus pedidos</li>
-          </ul>
+        <aside class="auth-client-login-story login-story" aria-label="Beneficios de tu cuenta">
+          <img class="login-brand-logo auth-client-login-logo" src="/static/images/pwa-icon.jpeg" alt="" width="56" height="56">
+          <div class="login-story-brand">Donde David · Clientes</div>
+          <div class="login-story-content">
+            <span class="login-story-kicker">Beneficios para clientes</span>
+            <h2>Tu próximo antojo, más fácil.</h2>
+            <p>Entra a tu cuenta para tener tus pedidos y beneficios a mano.</p>
+            <ul>
+              <li><i data-lucide="gift" class="client-icon" aria-hidden="true"></i> Consulta tus puntos</li>
+              <li><i data-lucide="clock-3" class="client-icon" aria-hidden="true"></i> Repite tus favoritos</li>
+              <li><i data-lucide="receipt-text" class="client-icon" aria-hidden="true"></i> Revisa tus pedidos</li>
+            </ul>
+          </div>
         </aside>
-        <div class="auth-client-login-panel">
+        <div class="auth-client-login-panel portal-card">
         <button class="modal-close-btn" type="button" aria-label="Cerrar inicio de sesión" data-client-action="closeModal" data-client-arg-1="client-login-modal">&times;</button>
         <div class="auth-mode-tabs">
           <button type="button" class="auth-mode-tab is-active"><i data-lucide="key" class="client-icon" aria-hidden="true"></i> Iniciar Sesión</button>

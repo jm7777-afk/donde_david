@@ -267,7 +267,6 @@ function renderMesas() {
         ` : ''}
         ${readyCount > 0 ? `<div class="mesa-ready-pill">${meseroIcon("circle-check")} ${readyCount} plato(s) listo(s) en cocina</div>` : ""}
         ${m.solicitudes_pendientes ? `<div class="mesa-pending-requests">${meseroIcon("bell")} ${Number(m.solicitudes_pendientes)} solicitud(es) pendiente(s)</div>` : ""}
-        ${m.estado === "LIBRE" || m.estado === "OCUPADA" ? `<button type="button" class="btn btn-outline mesa-action" data-mesero-action="openWaiterOrderModal" data-mesero-args='[${Number(m.numero_mesa)}]'>${meseroIcon("notebook-pen")} Tomar pedido</button>` : ""}
         ${m.estado === "PENDIENTE_LIMPIEZA" ? `<button class="btn btn-cta mesa-action" data-mesero-action="actualizarLimpiezaMesa" data-mesero-args='[${mesaId},"INICIAR"]'>${meseroIcon("sparkles")} Iniciar limpieza</button>` : ""}
         ${m.estado === "EN_LIMPIEZA" ? `<button class="btn btn-success mesa-action" data-mesero-action="actualizarLimpiezaMesa" data-mesero-args='[${mesaId},"FINALIZAR"]'>${meseroIcon("circle-check")} Marcar limpia y liberar</button>` : ""}
       </div>

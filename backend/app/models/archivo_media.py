@@ -14,3 +14,4 @@ class ArchivoMedia(Base):
     tamano_bytes = Column(Integer, nullable=False)
     contenido = Column(LargeBinary, nullable=False)
     fecha_creacion = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    tipo_uso = Column(String(30), nullable=False, default="contenido", server_default="contenido", index=True)

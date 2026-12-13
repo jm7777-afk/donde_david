@@ -427,6 +427,7 @@ async def upload_pago_movil_captura(
         content_type=file_type[0],
         tamano_bytes=len(content),
         contenido=content,
+        tipo_uso="pago_movil",
     )
     db.add(media_record)
     db.commit()

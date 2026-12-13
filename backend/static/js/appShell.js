@@ -812,14 +812,14 @@ window.showConfirmModal = function showConfirmModal({
   });
 };
 
-window.printThermalDocument = function printThermalDocument(innerHtml, title = "Donde David") {
+window.printThermalDocument = function printThermalDocument(innerHtml, title = "Donde David", printClass = "") {
   let root = document.getElementById("dd-print-root");
   if (!root) {
     root = document.createElement("div");
     root.id = "dd-print-root";
-    root.className = "dd-print-only";
     document.body.appendChild(root);
   }
+  root.className = `dd-print-only${printClass ? ` ${printClass}` : ""}`;
   root.innerHTML = `<div class="dd-thermal-head"><strong>DONDE DAVID</strong><br><small>${String(title).replace(/</g, "&lt;")}</small></div>${innerHtml}`;
   window.print();
 };

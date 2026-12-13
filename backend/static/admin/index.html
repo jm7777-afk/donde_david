@@ -13,7 +13,7 @@
   <!-- Driver.js CSS para Onboarding Tour Interactivo -->
   <link rel="stylesheet" href="/static/vendor/driver-1.3.1.css">
 
-  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/pages/admin-index.css?v=7.2">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
 </head>
@@ -634,7 +634,7 @@
     <div id="tab-categorias" class="tab-content">
       <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
         <h2><i data-lucide="folder-open" aria-hidden="true"></i> CATEGORÍAS CON FOTOS</h2>
-        <button class="btn-gold" data-admin-event="click" data-admin-action="openModal" data-admin-args="[&quot;category-modal&quot;]"><i data-lucide="plus" aria-hidden="true"></i> Nueva Categoría</button>
+        <button class="btn-gold" data-admin-event="click" data-admin-action="openCategoryModal" data-admin-args="[]"><i data-lucide="plus" aria-hidden="true"></i> Nueva Categoría</button>
       </div>
       <div class="u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-token-radius-md u-overflow-x-auto">
         <table class="u-width-100 u-border-collapse-collapse u-text-align-left">
@@ -643,7 +643,7 @@
               <th class="u-padding-0-75rem">Imagen</th>
               <th class="u-padding-0-75rem">Nombre</th>
               <th class="u-padding-0-75rem">Descripción</th>
-              <th class="u-padding-0-75rem">Acción</th>
+              <th class="u-padding-0-75rem">Acciones</th>
             </tr>
           </thead>
           <tbody id="categories-tbody"></tbody>
@@ -1159,12 +1159,29 @@
 
   <!-- Modal Ver QR Mesa -->
   <div class="product-modal-backdrop" id="qr-modal">
-    <div class="product-modal-card u-max-width-380px u-text-align-center u-padding-1-5rem">
-      <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;qr-modal&quot;]">&times;</button>
-      <h3 id="qr-modal-title" class="u-color-token-gold-accent u-margin-top-0">CÓDIGO QR MESA #1</h3>
-      <img id="qr-modal-img" src="" class="u-width-220px u-height-220px u-border-radius-12px u-margin-1rem-0 u-border-2px-solid-token-gold-accent">
-      <div id="qr-modal-url" class="u-font-size-0-8rem u-color-token-text-muted u-word-break-break-all"></div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="adminPrint" data-admin-args="[]"><i data-lucide="printer" aria-hidden="true"></i> IMPRIMIR CÓDIGO QR MESA</button>
+    <div class="product-modal-card qr-modal-dialog">
+      <button type="button" class="modal-close-btn" aria-label="Cerrar código QR" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;qr-modal&quot;]">&times;</button>
+      <section id="qr-print-card" class="qr-table-card" aria-labelledby="qr-modal-title">
+        <header class="qr-table-brand">
+          <img src="/static/images/logo-donde.png" alt="" width="56" height="56">
+          <div><strong>DONDE DAVID</strong><span>FAST FOOD · FRESH &amp; TASTY</span></div>
+        </header>
+        <div class="qr-table-message">
+          <span class="qr-table-kicker">MENÚ DIGITAL</span>
+          <h2 id="qr-modal-title">MESA #1</h2>
+          <p>Escanea el código para ver el menú y pedir desde tu mesa.</p>
+        </div>
+        <div class="qr-table-code-frame">
+          <img id="qr-modal-img" src="" alt="Código QR de la mesa" width="250" height="250" hidden>
+          <p id="qr-modal-status" role="status" aria-live="polite">Preparando el código QR…</p>
+        </div>
+        <footer class="qr-table-footer">
+          <strong id="qr-modal-table-number">MESA #1</strong>
+          <span>Recién preparado para ti</span>
+        </footer>
+      </section>
+      <div id="qr-modal-url" class="qr-modal-url" aria-label="Dirección que abrirá el código"></div>
+      <button id="qr-print-button" type="button" class="btn-gold qr-print-button" disabled data-admin-event="click" data-admin-action="printQrMesa" data-admin-args="[]"><i data-lucide="printer" aria-hidden="true"></i> IMPRIMIR QR DE ESTA MESA</button>
     </div>
   </div>
 
@@ -1255,19 +1272,31 @@
     </div>
   </div>
 
-  <!-- Modal Crear Categoría -->
+  <!-- Modal Crear / Editar Categoría -->
   <div class="product-modal-backdrop" id="category-modal">
     <div class="product-modal-card u-max-width-450px u-padding-1-5rem">
       <button class="modal-close-btn" data-admin-event="click" data-admin-action="closeModal" data-admin-args="[&quot;category-modal&quot;]">&times;</button>
-      <h3 class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="plus" aria-hidden="true"></i> CREAR NUEVA CATEGORÍA</h3>
-      <div class="form-group"><label>Nombre</label><input type="text" id="cat-name" class="form-control" required></div>
-      <div class="form-group"><label>Descripción</label><input type="text" id="cat-desc" class="form-control"></div>
+      <h3 id="cat-modal-title" class="u-color-token-gold-accent u-margin-top-0"><i data-lucide="folder-pen" aria-hidden="true"></i> CREAR NUEVA CATEGORÍA</h3>
+      <div class="form-group"><label for="cat-name">Nombre</label><input type="text" id="cat-name" class="form-control" maxlength="100" required></div>
+      <div class="form-group"><label for="cat-desc">Descripción</label><input type="text" id="cat-desc" class="form-control" maxlength="300"></div>
       <div class="form-group">
         <label>Subir Foto Local al Servidor</label>
         <input type="file" accept="image/*" class="form-control" data-admin-event="change" data-admin-action="uploadLocalFile" data-admin-args="[&quot;__event__&quot;,&quot;cat-img&quot;]">
       </div>
-      <div class="form-group"><label>Ruta / URL Imagen Categoría</label><input type="text" id="cat-img" class="form-control" placeholder="/static/uploads/..." required></div>
-      <button class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreateCategory" data-admin-args="[]">GUARDAR CATEGORÍA EN EL SERVIDOR</button>
+      <div class="form-group category-image-picker">
+        <label for="cat-img">Imagen de categoría</label>
+        <input type="text" id="cat-img" class="form-control" placeholder="/api/v1/cliente/media/..." maxlength="500" data-admin-event="input" data-admin-action="updateCategoryImagePreview" data-admin-args="[]">
+        <img id="cat-img-preview" class="category-image-preview" alt="Vista previa de la imagen de categoría" hidden data-admin-fallback-src="/static/img/logo.png">
+        <button type="button" class="btn btn-outline category-gallery-toggle" aria-expanded="false" aria-controls="cat-media-gallery" data-admin-event="click" data-admin-action="toggleCategoryMediaGallery" data-admin-args="[]">
+          <i data-lucide="images" aria-hidden="true"></i> Elegir de imágenes guardadas
+        </button>
+        <div id="cat-media-gallery" class="category-media-gallery" hidden>
+          <p id="cat-media-status" class="category-media-status" role="status" aria-live="polite">Cargando imágenes guardadas…</p>
+          <div id="cat-media-grid" class="category-media-grid"></div>
+          <button id="cat-media-load-more" type="button" class="btn btn-outline category-gallery-more" hidden data-admin-event="click" data-admin-action="loadCategoryMediaGallery" data-admin-args="[false]">Cargar más imágenes</button>
+        </div>
+      </div>
+      <button id="cat-submit-button" class="btn-gold u-width-100 u-margin-top-1rem" data-admin-event="click" data-admin-action="submitCreateCategory" data-admin-args="[]">GUARDAR CATEGORÍA EN EL SERVIDOR</button>
     </div>
   </div>
 
@@ -1318,9 +1347,9 @@
   <!-- Driver.js Library script -->
   <script src="/static/vendor/driver-1.3.1.iife.js"></script>
   <script src="/static/js/auth.js?v=7.0"></script>
-  <script src="/static/js/appShell.js?v=7.0"></script>
+  <script src="/static/js/appShell.js?v=7.1"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/admin-toon.js?v=7.0"></script>
+  <script src="/static/js/admin-toon.js?v=7.2"></script>
 
   <!-- Script para Autodisparo del Tour Interactivo Driver.js -->
   <script>

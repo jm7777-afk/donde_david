@@ -1,6 +1,7 @@
 import os
 import sys
 from uuid import uuid4
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -150,8 +151,88 @@ def test_admin_dashboard_uses_real_empty_values_and_qr_uses_request_origin(clien
 
     qr = client.get("/api/v1/admin/mesas/1/qr", headers=headers)
     assert qr.status_code == 200
-    assert qr.json()["url_acceso"].startswith("http://testserver/")
-    assert "localhost:8000" not in qr.json()["url_acceso"]
+    qr_data = qr.json()
+    assert qr_data["numero_mesa"] == 1
+    assert qr_data["codigo_qr"] == "QR_DONDE_DAVID_MESA_1"
+    access_url = urlsplit(qr_data["url_acceso"])
+    assert access_url.scheme == "http"
+    assert access_url.netloc == "testserver"
+    assert access_url.path == "/static/cliente/app.html"
+    assert parse_qs(access_url.query) == {"mesa": ["1"]}
+    image_url = urlsplit(qr_data["qr_image_url"])
+    assert image_url.scheme == "https"
+    assert image_url.netloc == "api.qrserver.com"
+    assert parse_qs(image_url.query)["data"] == [qr_data["url_acceso"]]
+
+
+def test_admin_can_edit_categories_and_reuse_saved_database_images(client, monkeypatch):
+    from backend.app.api import cliente as cliente_api
+
+    async def fake_ocr(content, filename="captura.png", content_type="image/png"):
+        return {"estado_ocr": "sin_texto", "proveedor": "test"}
+
+    monkeypatch.setattr(cliente_api, "extract_pago_movil_ocr", fake_ocr)
+    headers = _login(client, "admin", "admin123")
+    assert client.get("/api/v1/admin/media").status_code == 401
+
+    image_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+    upload = client.post(
+        "/api/v1/admin/upload",
+        headers=headers,
+        files={"file": ("category-gallery.png", image_bytes, "image/png")},
+    )
+    assert upload.status_code == 200, upload.text
+    upload_data = upload.json()
+    assert upload_data["provider"] == "database"
+
+    gallery = client.get("/api/v1/admin/media?limit=100", headers=headers)
+    assert gallery.status_code == 200, gallery.text
+    gallery_page = gallery.json()
+    assert gallery_page["total"] >= 1
+    assert any(
+        item["url"] == upload_data["url"] and item["content_type"] == "image/png"
+        for item in gallery_page["items"]
+    )
+    assert gallery_page["offset"] == 0
+    assert gallery_page["limit"] == 100
+    payment_upload = client.post(
+        "/api/v1/cliente/pago-movil/captura",
+        files={"file": ("payment-proof.png", image_bytes, "image/png")},
+    )
+    assert payment_upload.status_code == 200, payment_upload.text
+    payment_url = payment_upload.json()["url"]
+    gallery_after_payment = client.get("/api/v1/admin/media?limit=100", headers=headers).json()
+    assert all(item["url"] != payment_url for item in gallery_after_payment["items"])
+
+    suffix = uuid4().hex[:10]
+    created = client.post("/api/v1/admin/categorias", headers=headers, json={
+        "nombre": f"Galería QA {suffix}",
+        "descripcion": "Categoría de prueba",
+    })
+    assert created.status_code == 200, created.text
+    category_id = created.json()["id"]
+    try:
+        updated = client.put(
+            f"/api/v1/admin/categorias/{category_id}",
+            headers=headers,
+            json={
+                "nombre": f"Galería actualizada QA {suffix}",
+                "descripcion": "Imagen reutilizada desde la biblioteca",
+                "imagen_url": upload_data["url"],
+            },
+        )
+        assert updated.status_code == 200, updated.text
+        assert updated.json()["imagen_url"] == upload_data["url"]
+        listed = client.get("/api/v1/admin/categorias", headers=headers)
+        assert any(
+            item["id"] == category_id
+            and item["nombre"] == f"Galería actualizada QA {suffix}"
+            and item["imagen_url"] == upload_data["url"]
+            for item in listed.json()
+        )
+    finally:
+        deleted = client.delete(f"/api/v1/admin/categorias/{category_id}", headers=headers)
+        assert deleted.status_code == 200, deleted.text
 
 
 def test_pickup_requires_kitchen_ready_state_and_customer_code(client):

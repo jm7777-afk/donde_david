@@ -88,6 +88,12 @@ class CategoriaCreate(BaseModel):
     imagen_url: Optional[str] = None
     orden: Optional[int] = 0
 
+class CategoriaUpdate(BaseModel):
+    nombre: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    descripcion: Optional[str] = Field(default=None, max_length=300)
+    imagen_url: Optional[str] = Field(default=None, max_length=500)
+    orden: Optional[int] = None
+
 class ProductoCreate(BaseModel):
     nombre: str = Field(min_length=1, max_length=150)
     descripcion: Optional[str] = None
@@ -468,6 +474,47 @@ async def upload_file(file: UploadFile = File(...), db: Session = Depends(get_db
         "provider": "database",
         "media_type": media_kind,
         "content_type": file_type[0],
+    }
+
+
+@router.get("/media")
+def list_admin_image_library(
+    offset: int = Query(0, ge=0),
+    limit: int = Query(24, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    query = db.query(
+        ArchivoMedia.id.label("id"),
+        ArchivoMedia.nombre_archivo.label("filename"),
+        ArchivoMedia.content_type.label("content_type"),
+        ArchivoMedia.tamano_bytes.label("size_bytes"),
+        ArchivoMedia.fecha_creacion.label("created_at"),
+    ).filter(
+        ArchivoMedia.tipo_uso == "contenido",
+        ArchivoMedia.content_type.like("image/%"),
+    )
+    total = query.count()
+    media_rows = (
+        query.order_by(ArchivoMedia.fecha_creacion.desc(), ArchivoMedia.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return {
+        "items": [
+            {
+                "id": item.id,
+                "filename": item.filename,
+                "content_type": item.content_type,
+                "size_bytes": item.size_bytes,
+                "created_at": item.created_at.isoformat() if item.created_at else None,
+                "url": f"/api/v1/cliente/media/{item.id}",
+            }
+            for item in media_rows
+        ],
+        "offset": offset,
+        "limit": limit,
+        "total": total,
     }
 
 # ==================== DASHBOARD & METRICS ====================
@@ -1165,6 +1212,38 @@ def create_categoria_admin(
     db.refresh(nueva)
     background_tasks.add_task(ws_manager.broadcast, "PRODUCTOS_ACTUALIZADOS", {})
     return nueva
+
+
+@router.put("/categorias/{categoria_id}")
+async def update_categoria_admin(
+    categoria_id: int,
+    data: CategoriaUpdate,
+    db: Session = Depends(get_db),
+):
+    categoria = db.query(Categoria).filter(Categoria.id == categoria_id).first()
+    if not categoria:
+        raise HTTPException(status_code=404, detail="Categoría no encontrada.")
+
+    updates = data.model_dump(exclude_unset=True)
+    if "nombre" in updates:
+        nombre = (updates["nombre"] or "").strip()
+        if not nombre:
+            raise HTTPException(status_code=422, detail="El nombre de la categoría no puede estar vacío.")
+        duplicate = db.query(Categoria).filter(
+            func.lower(Categoria.nombre) == nombre.lower(),
+            Categoria.id != categoria_id,
+        ).first()
+        if duplicate:
+            raise HTTPException(status_code=409, detail="Ya existe una categoría con ese nombre.")
+        categoria.nombre = nombre
+    for field in ("descripcion", "imagen_url", "orden"):
+        if field in updates:
+            setattr(categoria, field, updates[field])
+
+    db.commit()
+    db.refresh(categoria)
+    await ws_manager.broadcast("PRODUCTOS_ACTUALIZADOS", {})
+    return categoria
 
 @router.delete("/categorias/{categoria_id}")
 async def delete_categoria_admin(
