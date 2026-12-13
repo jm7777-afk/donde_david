@@ -4,6 +4,145 @@
   pointer-events: auto !important;
   z-index: 99999 !important;
 }
+
+.pos-mesa-picker {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.pos-mesa-picker[hidden] {
+  display: none !important;
+}
+
+.pos-table-availability {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  color: var(--dd-color-text-secondary, #cbd5e1);
+  font-size: 0.72rem;
+}
+
+.pos-table-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 28px;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  white-space: nowrap;
+}
+
+.pos-table-status-chip.is-free {
+  border-color: rgba(74, 222, 128, 0.4);
+  color: #86efac;
+}
+
+.pos-table-status-chip.is-occupied {
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+.pos-table-status-chip.is-unavailable {
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fcd34d;
+}
+
+.payment-records-header,
+.payment-records-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.payment-records-filters {
+  display: flex;
+  align-items: end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--toon-border, rgba(148, 163, 184, 0.18));
+  border-radius: 12px;
+  background: var(--toon-card, #111827);
+}
+
+.payment-records-filters .form-group {
+  margin: 0;
+}
+
+.payment-records-filters .form-control {
+  min-height: 44px;
+}
+
+.payment-records-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.payment-record-summary-card {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--toon-border, rgba(148, 163, 184, 0.18));
+  border-radius: 12px;
+  background: var(--toon-card, #111827);
+}
+
+.payment-record-summary-card small,
+.payment-record-summary-card strong {
+  display: block;
+}
+
+.payment-record-summary-card small {
+  color: var(--dd-color-text-secondary, #cbd5e1);
+}
+
+.payment-record-summary-card strong {
+  margin-top: 0.25rem;
+  color: var(--dd-color-text-primary, #f8fafc);
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-records-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--toon-border, rgba(148, 163, 184, 0.18));
+  border-radius: 12px;
+}
+
+.payment-records-table {
+  width: 100%;
+  min-width: 800px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.payment-records-table th,
+.payment-records-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  vertical-align: top;
+}
+
+.payment-records-table th {
+  color: var(--dd-color-text-secondary, #cbd5e1);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.payment-records-pagination {
+  margin-top: 0.75rem;
+  color: var(--dd-color-text-secondary, #cbd5e1);
+}
+
+.payment-records-pagination > div {
+  display: flex;
+  gap: 0.5rem;
+}
 body.pos-body {
   background: var(--color-dark);
   color: #FFFFFF;
@@ -145,7 +284,8 @@ body.pos-body {
   #view-postres-container,
   #view-app-payments-container,
   #view-deliverys-container,
-  #view-pickup-container {
+  #view-pickup-container,
+  #view-payment-records-container {
     padding: .75rem !important;
   }
   .mc-pos-container {
@@ -154,14 +294,16 @@ body.pos-body {
   .mc-pay-btn-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  #view-btn-pos,
-  #view-btn-queue,
-  #view-btn-pickup,
-  #view-btn-postres,
-  #view-btn-deliverys,
-  #view-btn-history {
-    flex: 1 1 45%;
-    min-width: 0;
+  .pos-tabs-strip #view-btn-pos,
+  .pos-tabs-strip #view-btn-queue,
+  .pos-tabs-strip #view-btn-app-payments,
+  .pos-tabs-strip #view-btn-pickup,
+  .pos-tabs-strip #view-btn-postres,
+  .pos-tabs-strip #view-btn-deliverys,
+  .pos-tabs-strip #view-btn-payment-records,
+  .pos-tabs-strip #view-btn-history {
+    flex: 0 0 auto;
+    min-width: max-content;
   }
   #view-history-container table {
     min-width: 620px;
@@ -334,9 +476,15 @@ body.pos-body {
 
 .pos-tabs-strip {
   display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   gap: 0.4rem;
   flex-wrap: nowrap;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 0.55rem 1rem 0.35rem;
   scrollbar-width: thin;
 }
@@ -2238,6 +2386,10 @@ body.pos-body {
   }
 
   .pos-ticket-payment {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .payment-records-summary {
     grid-template-columns: minmax(0, 1fr);
   }
 }

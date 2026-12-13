@@ -381,6 +381,27 @@ def test_app_cash_and_pos_orders_wait_for_cashier_confirmation(client, payment_m
     ).json()
     assert shift_after_retry["total_ventas"] == round(sales_before + order["total"], 2)
 
+    payment_register = client.get("/api/v1/caja/pagos-verificados", headers=cashier_headers)
+    assert payment_register.status_code == 200, payment_register.text
+    verified_payment = next(
+        item for item in payment_register.json()["items"]
+        if item["pedido_id"] == order["id"]
+    )
+    assert verified_payment["metodo_pago"] == "Pago Móvil"
+    assert verified_payment["referencia_pago"] == pm_ref_4
+    assert verified_payment["banco_origen"] == "0134 - Banesco"
+    assert verified_payment["monto_usd"] == order["total"]
+    assert verified_payment["moneda_pago"] == "VES"
+    assert verified_payment["captura_pago_url"] == cap_resp.json()["url"]
+    assert client.get(
+        "/api/v1/caja/pagos-verificados?desde=2099-01-01T00:00:00",
+        headers=cashier_headers,
+    ).json()["items"] == []
+    assert client.get(
+        "/api/v1/caja/pagos-verificados?desde=2099-01-02T00:00:00&hasta=2099-01-01T00:00:00",
+        headers=cashier_headers,
+    ).status_code == 422
+
 
 def test_mobile_payment_requires_manual_validation_and_retry_is_safe(client, monkeypatch):
     from backend.app.api import caja as caja_api
@@ -671,9 +692,30 @@ def test_pos_uses_server_configured_extra_prices_fees_and_currency(client, monke
     assert bolivars_paid.json()["monto_pago"] == round(expected_total * 50, 2)
     assert bolivars_paid.json()["tasa_cambio_pago"] == 50
     assert bolivars_paid.json()["cambio"] == 5
+    point_of_sale_payload = {
+        **payload,
+        "metodo_pago": "Punto de Venta",
+        "monto_recibido": expected_total,
+    }
+    point_of_sale_paid = client.post(
+        "/api/v1/caja/crear-y-cobrar-rapido",
+        headers=cashier_headers,
+        json=point_of_sale_payload,
+    )
+    assert point_of_sale_paid.status_code == 200, point_of_sale_paid.text
+    payment_register = client.get(
+        "/api/v1/caja/pagos-verificados", headers=cashier_headers
+    ).json()
+    point_of_sale_record = next(
+        item for item in payment_register["items"]
+        if item["pedido_id"] == point_of_sale_paid.json()["pedido_id"]
+    )
+    assert point_of_sale_record["metodo_pago"] == "Punto de Venta"
+    assert point_of_sale_record["monto_usd"] == expected_total
+    assert point_of_sale_record["moneda_pago"] == "USD"
     assert client.get(
         "/api/v1/cliente/personalizacion", headers=customer_headers
-    ).json()["puntos_fidelidad"] == points_before + 8
+    ).json()["puntos_fidelidad"] == points_before + 12
 
     payload["detalles"][0]["personalizaciones"]["extras"] = ["Extra no configurado"]
     invalid_extra = client.post("/api/v1/caja/crear-y-cobrar-rapido", headers=cashier_headers, json=payload)
@@ -700,6 +742,11 @@ def test_table_is_not_released_until_cleaning_after_payment(client):
     })
     assert created.status_code == 201, created.text
     order = created.json()
+    table_status = client.get("/api/v1/mesero/mesas", headers=cashier_headers)
+    assert table_status.status_code == 200, table_status.text
+    assert next(
+        item for item in table_status.json() if item["id"] == available_table["id"]
+    )["estado"] == "OCUPADA"
     kitchen_pending = client.get("/api/v1/cocina/pedidos", headers=admin_headers)
     assert any(item["id"] == order["id"] for item in kitchen_pending.json())
 
@@ -720,6 +767,18 @@ def test_table_is_not_released_until_cleaning_after_payment(client):
     if active_shift.status_code == 404:
         opened = client.post("/api/v1/caja/abrir-turno", headers=cashier_headers, json={"monto_apertura": 0})
         assert opened.status_code == 200, opened.text
+    pos_attempt_on_occupied_table = client.post(
+        "/api/v1/caja/crear-y-cobrar-rapido",
+        headers=cashier_headers,
+        json={
+            "numero_mesa": f"Mesa {available_table['numero_mesa']}",
+            "tipo": "mesa",
+            "metodo_pago": "Efectivo",
+            "monto_recibido": 100,
+            "detalles": [{"producto_id": product["id"], "cantidad": 1}],
+        },
+    )
+    assert pos_attempt_on_occupied_table.status_code == 409
     paid = client.post(
         f"/api/v1/caja/pedidos/{order['id']}/cobrar",
         headers=cashier_headers,

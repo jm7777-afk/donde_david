@@ -5,7 +5,7 @@ from typing import List, Literal, Optional
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import hmac
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -48,7 +48,7 @@ from backend.app.services.orders import (
     apply_coupon_discount,
     collect_stock_alerts,
 )
-from backend.app.services.tables import parse_table_number, refresh_table_state
+from backend.app.services.tables import has_active_table_orders, parse_table_number, refresh_table_state
 from backend.app.services.loyalty import award_order_loyalty_points
 from backend.app.websockets.manager import ws_manager
 
@@ -360,6 +360,114 @@ def get_pedidos_cobrados(
     return query.order_by(Pedido.fecha_creacion.desc()).all()
 
 
+@router.get("/pagos-verificados")
+def get_pagos_verificados(
+    desde: Optional[datetime] = None,
+    hasta: Optional[datetime] = None,
+    offset: int = Query(default=0, ge=0),
+    limite: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+):
+    if desde and hasta and desde > hasta:
+        raise HTTPException(status_code=422, detail="La fecha inicial no puede ser posterior a la fecha final.")
+
+    query = db.query(Pedido).filter(
+        Pedido.estado_pago == "PAGADO",
+        Pedido.fecha_pago.isnot(None),
+        or_(
+            Pedido.metodo_pago.in_(("Pago Móvil", "Punto de Venta")),
+            and_(
+                Pedido.metodo_pago == "Pago Mixto",
+                or_(
+                    Pedido.pagos_mixtos_json.like('%"metodo_pago": "Pago Móvil"%'),
+                    Pedido.pagos_mixtos_json.like('%"metodo_pago":"Pago Móvil"%'),
+                    Pedido.pagos_mixtos_json.like('%"metodo_pago": "Punto de Venta"%'),
+                    Pedido.pagos_mixtos_json.like('%"metodo_pago":"Punto de Venta"%'),
+                ),
+            ),
+        ),
+    )
+    if desde:
+        query = query.filter(Pedido.fecha_pago >= desde)
+    if hasta:
+        query = query.filter(Pedido.fecha_pago <= hasta)
+
+    total_pedidos = query.count()
+    orders = query.order_by(Pedido.fecha_pago.desc(), Pedido.id.desc()).offset(offset).limit(limite).all()
+    items = []
+    totals_usd = {"Pago Móvil": Decimal("0.00"), "Punto de Venta": Decimal("0.00")}
+    totals_currency = {"Pago Móvil": {}, "Punto de Venta": {}}
+
+    def append_payment(order: Pedido, method: str, amount_usd: float, currency: str, amount_paid: float):
+        if method not in totals_usd:
+            return
+        rate = float(order.tasa_cambio_pago or 0)
+        amount_usd_decimal = Decimal(str(amount_usd)).quantize(Decimal("0.01"))
+        amount_paid_decimal = Decimal(str(amount_paid)).quantize(Decimal("0.01"))
+        totals_usd[method] += amount_usd_decimal
+        currency_totals = totals_currency[method]
+        currency_totals[currency] = currency_totals.get(currency, Decimal("0.00")) + amount_paid_decimal
+        items.append({
+            "pedido_id": order.id,
+            "factura_numero": order.factura_numero,
+            "fecha_pago": order.fecha_pago.isoformat() if order.fecha_pago else None,
+            "numero_mesa": order.numero_mesa,
+            "cliente": order.nombre_cliente_delivery or order.nombre_factura or "Consumidor Final",
+            "metodo_pago": method,
+            "monto_usd": float(amount_usd_decimal),
+            "moneda_pago": currency,
+            "monto_pago": float(amount_paid_decimal),
+            "tasa_cambio_pago": rate or None,
+            "referencia_pago": order.referencia_pago if method == "Pago Móvil" else None,
+            "banco_origen": order.banco_origen if method == "Pago Móvil" else None,
+            "captura_pago_url": order.captura_pago_url if method == "Pago Móvil" else None,
+        })
+
+    for order in orders:
+        if order.pagos_mixtos_json:
+            try:
+                mixed_payments = json.loads(order.pagos_mixtos_json)
+            except json.JSONDecodeError:
+                mixed_payments = []
+            if isinstance(mixed_payments, list):
+                for payment in mixed_payments:
+                    if not isinstance(payment, dict):
+                        continue
+                    method = str(payment.get("metodo_pago") or "")
+                    currency = "VES" if payment.get("moneda") == "VES" else "USD"
+                    amount_usd = float(payment.get("monto_usd") or 0)
+                    rate = float(order.tasa_cambio_pago or 0)
+                    amount_paid = amount_usd * rate if currency == "VES" and rate else amount_usd
+                    append_payment(order, method, amount_usd, currency, amount_paid)
+                continue
+
+        method = str(order.metodo_pago or "")
+        if method in totals_usd:
+            amount_usd = float(order.total or 0)
+            append_payment(
+                order,
+                method,
+                amount_usd,
+                "VES" if order.moneda_pago == "VES" else "USD",
+                float(order.monto_pago if order.monto_pago is not None else order.total or 0),
+            )
+
+    return {
+        "items": items,
+        "total_pedidos": total_pedidos,
+        "offset": offset,
+        "limite": limite,
+        "totales_pagina_usd": {
+            method: round(float(amount), 2)
+            for method, amount in totals_usd.items()
+        },
+        "totales_pagina_moneda": {
+            method: {currency: round(float(amount), 2) for currency, amount in totals.items()}
+            for method, totals in totals_currency.items()
+        },
+    }
+
+
 @router.get("/pedidos-retiro", response_model=List[PedidoOut])
 def get_pedidos_retiro(db: Session = Depends(get_db)):
     return db.query(Pedido).filter(
@@ -534,8 +642,8 @@ async def crear_y_cobrar_rapido(
         mesa = db.query(Mesa).filter(Mesa.numero_mesa == mesa_number).with_for_update().first()
         if not mesa:
             raise HTTPException(status_code=404, detail=f"La Mesa #{mesa_number} no existe.")
-        if mesa.estado in {"PENDIENTE_LIMPIEZA", "EN_LIMPIEZA"}:
-            raise HTTPException(status_code=409, detail="La mesa debe quedar limpia antes de recibir otro pedido.")
+        if mesa.estado != "LIBRE" or has_active_table_orders(db, mesa_number):
+            raise HTTPException(status_code=409, detail="La mesa no está disponible para un pedido nuevo.")
         numero_mesa = f"Mesa {mesa_number}"
         mesa.estado = "OCUPADA"
         mesa.cliente_actual = data.nombre_factura or f"Cliente Mesa {mesa_number}"

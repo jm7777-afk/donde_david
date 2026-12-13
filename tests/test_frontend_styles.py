@@ -96,6 +96,12 @@ def test_client_ui_uses_delegated_events_and_no_inline_styles():
     assert not re.search(r"\bstyle\s*=", script_source, re.IGNORECASE)
     assert 'class="client-menu-search-control client-home-search-control"' in page_source
     assert 'id="home-filter-pills" class="client-home-filter-pills"' in page_source
+    filter_wrapper = re.search(
+        r'<div class="([^"]*)"[^>]*>\s*<div class="client-home-filter-bar">',
+        page_source,
+    )
+    assert filter_wrapper
+    assert "u-position-sticky" not in filter_wrapper.group(1)
     assert 'id="home-categories-grid"' in page_source
     assert 'class="client-home-category-pills"' in script_source
 
@@ -162,6 +168,18 @@ def test_caja_uses_lucide_icons_and_editable_usd_tip_amounts():
     assert ".mc-pos-container.pos-products-collapsed .pos-ticket-main" in css_source
     assert "grid-template-columns: minmax(300px, 0.8fr) minmax(380px, 1.2fr)" in css_source
     assert ".mc-pos-container.pos-products-collapsed .pos-ticket-footer" in css_source
+    tabs_strip_rule = re.search(r"\.pos-tabs-strip\s*\{([^}]*)\}", css_source)
+    assert tabs_strip_rule
+    assert "flex-wrap: nowrap" in tabs_strip_rule.group(1)
+    assert "overflow-x: auto" in tabs_strip_rule.group(1)
+    theme_css = (STATIC_DIR / "css" / "toon-theme.css").read_text(encoding="utf-8")
+    categories_rule = re.search(
+        r"body\.pos-body \.mc-categories-bar\s*\{([^}]*)\}",
+        theme_css,
+    )
+    assert categories_rule
+    assert "position: sticky" not in categories_rule.group(1)
+    assert "flex-direction: row" in categories_rule.group(1)
     assert 'data-caja-action="togglePosShiftToolbar"' in page_source
     assert 'data-caja-action="togglePosTicketWidth"' in page_source
     assert 'id="pos-tip-amount"' in page_source
@@ -179,6 +197,13 @@ def test_caja_uses_lucide_icons_and_editable_usd_tip_amounts():
     assert "propina: tipAmount" in script_source
     assert 'data-lucide="search"' in page_source
     assert "window.lucide.createIcons()" in script_source
+    assert 'id="pos-mesa-select"' in page_source
+    assert 'id="pos-table-availability"' in page_source
+    assert 'id="view-btn-payment-records"' in page_source
+    assert 'id="verified-payments-tbody"' in page_source
+    assert "/api/v1/mesero/mesas" in script_source
+    assert "/api/v1/caja/pagos-verificados" in script_source
+    assert "#view-btn-payment-records" in css_source
 
 
 def test_caja_uses_delegated_events_and_contains_no_inline_styles_or_emoji():
@@ -343,7 +368,7 @@ def test_admin_uses_lucide_and_delegated_events_without_inline_code():
     assert declared_actions - {"adminLogout", "adminPrint"} <= allowed_actions
     assert 'data-admin-action="${p.activo ? "deleteProducto" : "restoreProducto"}"' in script_source
     assert 'data-admin-action="toggleUserActive"' in script_source
-    assert 'CACHE_NAME = "donde-david-pwa-v70"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    assert 'CACHE_NAME = "donde-david-pwa-v73"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
 
     for source in (page_source, script_source):
         assert not any(

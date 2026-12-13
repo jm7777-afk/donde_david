@@ -1383,6 +1383,10 @@ async function loadPortalConfigsAdmin() {
     const res = await fetch("/api/v1/cliente/configuraciones-publicas");
     if (res.ok) {
       const cfg = await res.json();
+      const displayCurrency = document.getElementById("cfg-rate-display-currency");
+      if (displayCurrency) {
+        displayCurrency.value = cfg.moneda_referencia_tasa === "EUR" ? "EUR" : "USD";
+      }
       const rate = Number(cfg.tasa_cambio_bs);
       tasaCambioBs = Number.isFinite(rate) && rate > 0 ? rate : null;
       if (document.getElementById("cfg-tasa-cambio")) {
@@ -1460,7 +1464,10 @@ async function submitCurrencyRatesOnly() {
     showToast(err.message, "warning");
     return;
   }
-  const items = [{ clave: "divisas_json", valor: JSON.stringify(extraDivisas) }];
+  const items = [
+    { clave: "divisas_json", valor: JSON.stringify(extraDivisas) },
+    { clave: "moneda_referencia_tasa", valor: document.getElementById("cfg-rate-display-currency")?.value === "EUR" ? "EUR" : "USD" },
+  ];
   if (tasaVal) items.push({ clave: "tasa_cambio_bs", valor: tasaVal });
   if (eurVal) items.push({ clave: "tasa_cambio_eur", valor: eurVal });
 
@@ -1503,6 +1510,7 @@ async function submitSavePortalConfigs() {
 
   const items = [
     { clave: "divisas_json", valor: JSON.stringify(extraDivisas) },
+    { clave: "moneda_referencia_tasa", valor: document.getElementById("cfg-rate-display-currency")?.value === "EUR" ? "EUR" : "USD" },
     { clave: "nombre_restaurante", valor: document.getElementById("cfg-nombre-restaurante").value.trim() },
     { clave: "direccion_restaurante", valor: document.getElementById("cfg-direccion-restaurante").value.trim() },
     { clave: "landing_titulo", valor: document.getElementById("cfg-landing-titulo").value.trim() },

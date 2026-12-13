@@ -67,6 +67,8 @@ logger = logging.getLogger(__name__)
 async def get_configuraciones_publicas(db: Session = Depends(get_db)):
     configs = db.query(Configuracion).all()
     res = {c.clave: c.valor for c in configs}
+    if res.get("moneda_referencia_tasa") not in {"USD", "EUR"}:
+        res["moneda_referencia_tasa"] = "USD"
     rate_status = get_bcv_rate(db)
     if rate_status["tasa_cambio_bs"] is not None:
         res["tasa_cambio_bs"] = str(rate_status["tasa_cambio_bs"])

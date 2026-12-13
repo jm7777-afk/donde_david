@@ -1778,11 +1778,9 @@ select {
   }
 
   body.pos-body .mc-categories-bar {
-    position: sticky;
-    top: 64px;
-    z-index: 20;
     flex-direction: row;
     overflow-x: auto;
+    overflow-y: hidden;
     border-right: 0;
     border-bottom: 1px solid var(--border-color);
   }

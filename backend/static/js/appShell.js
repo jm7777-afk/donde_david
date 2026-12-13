@@ -275,13 +275,21 @@ async function updateHeaderBcvRate() {
         const ogTitle = document.querySelector('meta[property="og:title"]');
         if (ogTitle) ogTitle.setAttribute("content", brandName);
       }
-      const rateValue = Number(cfg.tasa_cambio_bs);
+      const rateCurrency = cfg.moneda_referencia_tasa === "EUR" ? "EUR" : "USD";
+      const rateValue = Number(rateCurrency === "EUR" ? cfg.tasa_cambio_eur : cfg.tasa_cambio_bs);
+      const usdRate = Number(cfg.tasa_cambio_bs);
+      if (typeof tasaCambioBs !== "undefined") {
+        tasaCambioBs = Number.isFinite(usdRate) && usdRate > 0 ? usdRate : null;
+      }
+      const rateBadge = document.querySelector(".bcv-rate-badge");
+      if (rateBadge) {
+        rateBadge.title = `Tasa oficial en bolívares por ${rateCurrency === "EUR" ? "euro" : "dólar"}`;
+        rateBadge.setAttribute("aria-label", rateBadge.title);
+      }
       if (Number.isFinite(rateValue) && rateValue > 0) {
-        if (el) el.innerText = `Bs. ${rateValue.toFixed(2)}/$`;
-        if (typeof tasaCambioBs !== "undefined") tasaCambioBs = rateValue;
+        if (el) el.innerText = `Bs. ${rateValue.toFixed(2)}/${rateCurrency === "EUR" ? "€" : "$"}`;
       } else if (el) {
         el.innerText = "No disponible";
-        if (typeof tasaCambioBs !== "undefined") tasaCambioBs = null;
       }
     } else if (el) {
       el.innerText = "No disponible";

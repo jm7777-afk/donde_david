@@ -1183,6 +1183,23 @@ def test_pago_movil_ocr_dedup_caja_no_iva_currencies_30d_report_and_combos(clien
     public_cfg = client.get("/api/v1/cliente/configuraciones-publicas").json()
     assert float(public_cfg["tasa_cambio_eur"]) == 84.25
     assert any(d["codigo"] == "COP" for d in public_cfg["divisas"])
+    display_currency = client.post(
+        "/api/v1/admin/configuraciones/lote",
+        headers=admin_headers,
+        json={"configuraciones": [{"clave": "moneda_referencia_tasa", "valor": "EUR"}]},
+    )
+    assert display_currency.status_code == 200, display_currency.text
+    assert client.get("/api/v1/cliente/configuraciones-publicas").json()["moneda_referencia_tasa"] == "EUR"
+    assert any(
+        event == "TASA_ACTUALIZADA" and payload.get("moneda_referencia_tasa") == "EUR"
+        for event, payload in captured_broadcasts
+    )
+    invalid_display_currency = client.post(
+        "/api/v1/admin/configuraciones/lote",
+        headers=admin_headers,
+        json={"configuraciones": [{"clave": "moneda_referencia_tasa", "valor": "GBP"}]},
+    )
+    assert invalid_display_currency.status_code == 422
 
     # 3. Create products & test Combo (no individual price on items) + Promo quantity selector
     cat_id = client.get("/api/v1/admin/categorias", headers=admin_headers).json()[0]["id"]
@@ -1359,11 +1376,14 @@ def test_pago_movil_ocr_dedup_caja_no_iva_currencies_30d_report_and_combos(clien
     assert 'id="checkout-payment-bank"' in cliente_html
     assert 'id="checkout-payment-screenshot"' in cliente_html
     assert 'id="cfg-tasa-eur"' in admin_html
+    assert 'id="cfg-rate-display-currency"' in admin_html
     assert 'id="top-30d-products-tbody"' in admin_html
     assert 'id="promo-tipo"' in admin_html
     assert 'id="promo-cantidad-productos"' in admin_html
     assert 'id="pos-iva-toggle-btn"' not in caja_html
     assert "TASA_ACTUALIZADA" in app_shell_js
+    assert 'cfg.moneda_referencia_tasa === "EUR"' in app_shell_js
+    assert "tasaCambioBs = Number.isFinite(usdRate)" in app_shell_js
     toon_css = (root / "backend" / "static" / "css" / "toon-theme.css").read_text(encoding="utf-8")
     assert "dd-top-loading-bar" in app_shell_js
     assert "setButtonLoading" in app_shell_js

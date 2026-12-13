@@ -228,7 +228,7 @@ def validate_product_json(value: Optional[str], field: str) -> None:
 
 
 class ConfiguracionBatchUpdate(BaseModel):
-    configuraciones: List[ConfiguracionUpdate] = Field(min_length=1, max_length=30)
+    configuraciones: List[ConfiguracionUpdate] = Field(min_length=1, max_length=40)
 
 
 def validate_configuracion(data: ConfiguracionUpdate) -> None:
@@ -260,6 +260,8 @@ def validate_configuracion(data: ConfiguracionUpdate) -> None:
     if data.clave == "iva_activo":
         if str(data.valor).lower() not in {"true", "false", "1", "0"}:
             raise HTTPException(status_code=422, detail="El valor de iva_activo debe ser 'true' o 'false'.")
+    if data.clave == "moneda_referencia_tasa" and data.valor not in {"USD", "EUR"}:
+        raise HTTPException(status_code=422, detail="La moneda de referencia debe ser USD o EUR.")
 
     numeric_limits = {
         "impuesto_porcentaje": (0.0, 100.0),
@@ -307,6 +309,7 @@ def set_configuracion(db: Session, data: ConfiguracionUpdate) -> None:
 async def _broadcast_currency_update(db: Session, origen: str, actor: Optional[str] = None) -> dict:
     usd_row = db.query(Configuracion).filter(Configuracion.clave == "tasa_cambio_bs").first()
     eur_row = db.query(Configuracion).filter(Configuracion.clave == "tasa_cambio_eur").first()
+    display_currency_row = db.query(Configuracion).filter(Configuracion.clave == "moneda_referencia_tasa").first()
     usd_val = float(usd_row.valor) if usd_row and usd_row.valor else None
     try:
         eur_val = float(eur_row.valor) if eur_row and eur_row.valor else None
@@ -323,6 +326,7 @@ async def _broadcast_currency_update(db: Session, origen: str, actor: Optional[s
     payload = {
         "tasa_cambio_bs": usd_val,
         "tasa_cambio_eur": eur_val,
+        "moneda_referencia_tasa": display_currency_row.valor if display_currency_row and display_currency_row.valor in {"USD", "EUR"} else "USD",
         "divisas": divisas,
         "origen": origen,
         "actualizado_por": actor or "Administrador",
@@ -1320,7 +1324,7 @@ async def update_configuracion_admin(
     db: Session = Depends(get_db),
     current_user=Depends(require_roles(["admin", "supervisor"])),
 ):
-    currency_keys = {"tasa_cambio_bs", "tasa_cambio_eur", "divisas_json"}
+    currency_keys = {"tasa_cambio_bs", "tasa_cambio_eur", "divisas_json", "moneda_referencia_tasa"}
     previous_currencies = {
         k: (db.query(Configuracion).filter(Configuracion.clave == k).first().valor if db.query(Configuracion).filter(Configuracion.clave == k).first() else None)
         for k in (currency_keys if data.clave in currency_keys else set())
@@ -1363,7 +1367,7 @@ async def update_configuraciones_batch(
         raise HTTPException(status_code=422, detail="No se permiten claves duplicadas en el mismo guardado.")
     for item in data.configuraciones:
         validate_configuracion(item)
-    currency_keys = {"tasa_cambio_bs", "tasa_cambio_eur", "divisas_json"}
+    currency_keys = {"tasa_cambio_bs", "tasa_cambio_eur", "divisas_json", "moneda_referencia_tasa"}
     previous_currencies = {
         row.clave: row.valor
         for row in db.query(Configuracion).filter(Configuracion.clave.in_(currency_keys)).all()

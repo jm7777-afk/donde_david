@@ -426,6 +426,14 @@
         
         <div class="admin-currency-grid">
           <div class="admin-currency-card">
+            <label for="cfg-rate-display-currency" class="admin-currency-label"><i data-lucide="banknote" aria-hidden="true"></i> DIVISA DEL INDICADOR GLOBAL</label>
+            <select id="cfg-rate-display-currency" class="form-control admin-currency-input">
+              <option value="USD">Mostrar tasa USD ($)</option>
+              <option value="EUR">Mostrar tasa EUR (€)</option>
+            </select>
+            <small class="admin-currency-status">Cambia la divisa del indicador de encabezado en todas las pantallas. Los cobros mantienen sus contratos actuales en USD o VES.</small>
+          </div>
+          <div class="admin-currency-card">
             <label for="cfg-tasa-cambio" class="admin-currency-label"><i data-lucide="banknote" aria-hidden="true"></i> TASA USD (1 USD = Bs.)</label>
             <input type="number" step="0.0001" id="cfg-tasa-cambio" class="form-control admin-currency-input" placeholder="Sin tasa guardada">
             <small id="cfg-tasa-status" role="status" class="admin-currency-status">Consulta externa con caché; puedes guardar manualmente si el proveedor no responde.</small>

@@ -34,7 +34,7 @@ def get_mesas_mesero(
     active_orders = db.query(Pedido).filter(
         Pedido.tipo == "mesa",
         or_(
-            Pedido.estado.in_(["PENDIENTE", "COBRADO", "EN_PREPARACION", "LISTO"]),
+            Pedido.estado.notin_(["CANCELADO", "ENTREGADO"]),
             and_(Pedido.estado == "ENTREGADO", Pedido.estado_pago != "PAGADO"),
         ),
     ).all()
@@ -51,6 +51,9 @@ def get_mesas_mesero(
     summaries = []
     for mesa in mesas:
         orders = orders_by_table.get(mesa.numero_mesa, [])
+        estado = mesa.estado or "LIBRE"
+        if orders and estado not in {"PENDIENTE_LIMPIEZA", "EN_LIMPIEZA"}:
+            estado = "OCUPADA"
         first_order = min(orders, key=lambda order: order.fecha_creacion or now) if orders else None
         created = first_order.fecha_creacion if first_order else None
         if created and created.tzinfo is None:
@@ -59,7 +62,7 @@ def get_mesas_mesero(
             "id": mesa.id,
             "numero_mesa": mesa.numero_mesa,
             "zona": mesa.zona or "Salón",
-            "estado": mesa.estado,
+            "estado": estado,
             "codigo_qr": mesa.codigo_qr,
             "capacidad": mesa.capacidad,
             "cliente_actual": mesa.cliente_actual,

@@ -23,6 +23,7 @@ let selectedOrderForPayment = null;
 let allProductsPos = [];
 let frequentPosProducts = [];
 let posCategories = [];
+let posTables = [];
 let posCart = [];
 let posPromos = [];
 let posTipAmount = 0;
@@ -92,6 +93,7 @@ const CAJA_ACTIONS = Object.freeze({
   togglePosShiftToolbar,
   togglePosProductsMenu,
   togglePosTicketWidth,
+  loadVerifiedPayments,
   openSplitBillModal,
   openPayModal,
   viewReceipt,
@@ -236,6 +238,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadShiftStatus();
   loadPendingOrders();
   loadPaidOrders();
+  loadPosTables();
   loadPickupOrders();
   loadPosCategories();
   loadPosProducts();
@@ -263,11 +266,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (event === "NUEVO_PEDIDO" || event === "PEDIDO_PENDIENTE_COBRO" || event === "PAGO_MOVIL_PENDIENTE"
         || event === "PAGO_CONFIRMADO" || event === "TURNO_ACTUALIZADO"
-        || event === "CAMBIO_ESTADO_PEDIDO" || event === "MOVIMIENTO_CAJA") {
+        || event === "CAMBIO_ESTADO_PEDIDO" || event === "MOVIMIENTO_CAJA" || event === "MESA_ACTUALIZADA") {
       loadShiftStatus();
       loadPendingOrders();
       loadPaidOrders();
+      loadPosTables();
       loadPickupOrders();
+      if (document.getElementById("view-payment-records-container")?.style.display === "block") {
+        loadVerifiedPayments();
+      }
       if (event === "PAGO_MOVIL_PENDIENTE") {
         notifyHighPriority({
           area: "CAJA",
@@ -422,6 +429,7 @@ function switchPosMainView(viewName) {
   document.getElementById("view-pos-container").style.display = viewName === 'pos' ? 'grid' : 'none';
   document.getElementById("view-queue-container").style.display = viewName === 'queue' ? 'block' : 'none';
   document.getElementById("view-history-container").style.display = viewName === 'history' ? 'block' : 'none';
+  document.getElementById("view-payment-records-container").style.display = viewName === 'payment-records' ? 'block' : 'none';
   
   if (document.getElementById("view-postres-container")) {
     document.getElementById("view-postres-container").style.display = viewName === 'postres' ? 'block' : 'none';
@@ -443,11 +451,14 @@ function switchPosMainView(viewName) {
   if (document.getElementById("view-btn-pickup")) document.getElementById("view-btn-pickup").classList.toggle("active", viewName === 'pickup');
   if (document.getElementById("view-btn-queue")) document.getElementById("view-btn-queue").classList.toggle("active", viewName === 'queue');
   if (document.getElementById("view-btn-history")) document.getElementById("view-btn-history").classList.toggle("active", viewName === 'history');
+  if (document.getElementById("view-btn-payment-records")) document.getElementById("view-btn-payment-records").classList.toggle("active", viewName === 'payment-records');
 
   if (viewName === 'postres') {
     renderDessertPrepQueue();
   } else if (viewName === 'app-payments') {
     renderAppPaymentsQueue();
+  } else if (viewName === 'payment-records') {
+    loadVerifiedPayments();
   } else if (viewName === 'deliverys') {
     renderDeliverysQueue();
   } else if (viewName === 'pickup') {
@@ -462,6 +473,7 @@ function switchTab(tabName) {
     postres: "postres",
     deliverys: "deliverys",
     facturas: "history",
+    "pagos-verificados": "payment-records",
     retiros: "pickup",
     pagos: "app-payments",
   };
@@ -616,6 +628,105 @@ function renderAppPaymentsQueue() {
       </div>
     `;
   }).join('');
+}
+
+let verifiedPaymentsOffset = 0;
+const VERIFIED_PAYMENTS_PAGE_SIZE = 100;
+
+async function loadVerifiedPayments(offsetDelta = 0) {
+  const tbody = document.getElementById("verified-payments-tbody");
+  const summary = document.getElementById("verified-payments-summary");
+  const pageLabel = document.getElementById("verified-payments-page-label");
+  const previousButton = document.getElementById("verified-payments-prev");
+  const nextButton = document.getElementById("verified-payments-next");
+  if (!tbody || !summary || !pageLabel) return;
+
+  verifiedPaymentsOffset = offsetDelta
+    ? Math.max(0, verifiedPaymentsOffset + Number(offsetDelta) * VERIFIED_PAYMENTS_PAGE_SIZE)
+    : 0;
+  const from = document.getElementById("verified-payments-from");
+  const to = document.getElementById("verified-payments-to");
+  const today = new Date();
+  const dateInputValue = date => {
+    const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 10);
+  };
+  if (from && !from.value) {
+    const thirtyDaysAgo = new Date(today);
+    thirtyDaysAgo.setDate(today.getDate() - 30);
+    from.value = dateInputValue(thirtyDaysAgo);
+  }
+  if (to && !to.value) to.value = dateInputValue(today);
+
+  const params = new URLSearchParams({
+    offset: String(verifiedPaymentsOffset),
+    limite: String(VERIFIED_PAYMENTS_PAGE_SIZE),
+  });
+  if (from?.value) params.set("desde", new Date(`${from.value}T00:00:00`).toISOString());
+  if (to?.value) params.set("hasta", new Date(`${to.value}T23:59:59.999`).toISOString());
+  summary.textContent = "Consultando pagos verificados…";
+  tbody.innerHTML = `<tr><td colspan="6" class="caja-history-empty">Cargando registro de pagos…</td></tr>`;
+  try {
+    const response = await fetch(`/api/v1/caja/pagos-verificados?${params.toString()}`, { headers: Auth.getHeaders() });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail || "No se pudo consultar el registro de pagos.");
+
+    const payments = Array.isArray(body.items) ? body.items : [];
+    const totals = body.totales_pagina_usd || {};
+    const currencyTotals = body.totales_pagina_moneda || {};
+    const formatCurrencyBreakdown = method => Object.entries(currencyTotals[method] || {})
+      .map(([currency, amount]) => `${currency === "VES" ? "Bs. " : "$"}${Number(amount).toFixed(2)}`)
+      .join(" · ") || "Sin pagos en esta página";
+    summary.innerHTML = `
+      <div class="payment-record-summary-card">
+        <small>Pago Móvil · equivalente USD</small>
+        <strong>$${Number(totals["Pago Móvil"] || 0).toFixed(2)}</strong>
+        <small>${formatCurrencyBreakdown("Pago Móvil")}</small>
+      </div>
+      <div class="payment-record-summary-card">
+        <small>Punto de Venta · equivalente USD</small>
+        <strong>$${Number(totals["Punto de Venta"] || 0).toFixed(2)}</strong>
+        <small>${formatCurrencyBreakdown("Punto de Venta")}</small>
+      </div>
+    `;
+    if (!payments.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="caja-history-empty">No hay pagos verificados en este rango de fechas.</td></tr>`;
+    } else {
+      tbody.innerHTML = payments.map(payment => {
+        const paidCurrency = payment.moneda_pago === "VES" ? "Bs. " : "$";
+        const safeCapture = typeof payment.captura_pago_url === "string"
+          && payment.captura_pago_url.startsWith("/api/v1/cliente/media/")
+          ? `<a href="${escapeCajaHtml(payment.captura_pago_url)}" target="_blank" rel="noopener noreferrer">Ver comprobante</a>`
+          : "";
+        const reference = payment.metodo_pago === "Pago Móvil"
+          ? `${escapeCajaHtml(payment.referencia_pago || "Sin referencia")} · ${escapeCajaHtml(payment.banco_origen || "Banco no indicado")} ${safeCapture}`
+          : "—";
+        return `
+          <tr>
+            <td>${escapeCajaHtml(payment.fecha_pago ? new Date(payment.fecha_pago).toLocaleString("es-VE") : "—")}</td>
+            <td><strong>#${Number(payment.pedido_id)}</strong><br><small>${escapeCajaHtml(payment.factura_numero || "Sin factura")} · ${escapeCajaHtml(payment.numero_mesa || "")}</small></td>
+            <td>${escapeCajaHtml(payment.metodo_pago)}</td>
+            <td>${reference}</td>
+            <td>$${Number(payment.monto_usd || 0).toFixed(2)}</td>
+            <td>${paidCurrency}${Number(payment.monto_pago || 0).toFixed(2)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+    const totalOrders = Number(body.total_pedidos || 0);
+    const visibleOrders = Math.min(verifiedPaymentsOffset + VERIFIED_PAYMENTS_PAGE_SIZE, totalOrders);
+    pageLabel.textContent = totalOrders
+      ? `Pedidos ${verifiedPaymentsOffset + 1}–${visibleOrders} de ${totalOrders} · totales calculados para esta página`
+      : "Sin pagos verificados en el rango seleccionado";
+    if (previousButton) previousButton.disabled = verifiedPaymentsOffset === 0;
+    if (nextButton) nextButton.disabled = verifiedPaymentsOffset + VERIFIED_PAYMENTS_PAGE_SIZE >= totalOrders;
+  } catch (error) {
+    summary.textContent = error.message || "No se pudo consultar el registro de pagos.";
+    tbody.innerHTML = `<tr><td colspan="6" class="caja-history-empty">No se pudo cargar el registro. Revisa las fechas e inténtalo de nuevo.</td></tr>`;
+    pageLabel.textContent = "Error al cargar el registro";
+    if (previousButton) previousButton.disabled = true;
+    if (nextButton) nextButton.disabled = true;
+  }
 }
 
 async function confirmMobilePayment(orderId, approved) {
@@ -1305,6 +1416,71 @@ function renderPosCart() {
   renderPosTicket();
 }
 
+async function loadPosTables() {
+  const select = document.getElementById("pos-mesa-select");
+  const availability = document.getElementById("pos-table-availability");
+  if (!select || !availability) return;
+
+  try {
+    const response = await fetch("/api/v1/mesero/mesas", { headers: Auth.getHeaders() });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail || "No se pudo consultar la disponibilidad de mesas.");
+    if (!Array.isArray(body)) throw new Error("La respuesta de mesas no tiene el formato esperado.");
+
+    posTables = body;
+    const selectedBeforeRefresh = select.value;
+    const availableTables = posTables.filter(table => table.estado === "LIBRE");
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = availableTables.length ? "Selecciona una mesa disponible" : "No hay mesas disponibles";
+    select.append(placeholder);
+
+    availableTables.forEach(table => {
+      const option = document.createElement("option");
+      option.value = String(table.numero_mesa);
+      option.textContent = `Mesa ${table.numero_mesa} · ${table.zona || "Salón"} · ${Number(table.capacidad) || 0} puestos`;
+      select.append(option);
+    });
+    select.disabled = availableTables.length === 0;
+    select.value = availableTables.some(table => String(table.numero_mesa) === selectedBeforeRefresh)
+      ? selectedBeforeRefresh
+      : "";
+
+    const statusLabels = {
+      LIBRE: "Disponible",
+      OCUPADA: "Ocupada",
+      RESERVADA: "Reservada",
+      PENDIENTE_LIMPIEZA: "Pendiente de limpieza",
+      EN_LIMPIEZA: "En limpieza",
+    };
+    availability.replaceChildren();
+    if (!posTables.length) {
+      availability.textContent = "No hay mesas registradas.";
+    } else {
+      posTables.forEach(table => {
+        const chip = document.createElement("span");
+        const state = statusLabels[table.estado] || "No disponible";
+        chip.className = `pos-table-status-chip ${
+          table.estado === "LIBRE" ? "is-free" :
+            table.estado === "OCUPADA" ? "is-occupied" : "is-unavailable"
+        }`;
+        chip.textContent = `Mesa ${table.numero_mesa}: ${state}`;
+        availability.append(chip);
+      });
+    }
+
+    if (currentOrderType === "mesa" && !select.value && availableTables.length === 0) {
+      availability.setAttribute("aria-label", "No hay mesas disponibles para nuevos pedidos");
+    }
+  } catch (error) {
+    console.error("No se pudo cargar el estado de las mesas:", error);
+    select.replaceChildren(new Option("No se pudo cargar la disponibilidad", ""));
+    select.disabled = true;
+    availability.textContent = error.message || "No se pudo cargar la disponibilidad de mesas.";
+  }
+}
+
 /* ==================== ACTIVE TICKET & CART LOGIC ==================== */
 function setPosOrderType(type) {
   currentOrderType = type;
@@ -1313,9 +1489,14 @@ function setPosOrderType(type) {
   document.getElementById("type-btn-delivery").classList.toggle("active", type === 'delivery');
 
   const mesaInput = document.getElementById("pos-mesa-input");
+  const mesaPicker = document.getElementById("pos-mesa-picker");
+  const mesaReferenceLabel = document.getElementById("pos-mesa-reference-label");
+  const isTableOrder = type === "mesa";
+  if (mesaPicker) mesaPicker.hidden = !isTableOrder;
+  if (mesaInput) mesaInput.hidden = isTableOrder;
+  if (mesaReferenceLabel) mesaReferenceLabel.hidden = isTableOrder;
   if (type === 'llevar') mesaInput.value = "Mostrador";
   else if (type === 'delivery') mesaInput.value = "Delivery A Domicilio";
-  else mesaInput.value = "Mesa 1";
   document.getElementById("pos-delivery-details").hidden = type !== "delivery";
 
   renderPosTicket();
@@ -1527,7 +1708,19 @@ async function submitPosOrderFast() {
   const totalDue = currency === "VES" ? total * tasaCambioBs : total;
   const selectedCustomerName = selectedCustomerPos ? (selectedCustomerPos.nombre || selectedCustomerPos.name || "") : "";
   const selectedCustomerPhone = selectedCustomerPos?.telefono || "";
-  const mesa = document.getElementById("pos-mesa-input")?.value || "Mostrador";
+  const mesa = currentOrderType === "mesa"
+    ? document.getElementById("pos-mesa-select")?.value || ""
+    : document.getElementById("pos-mesa-input")?.value || "Mostrador";
+  if (currentOrderType === "mesa" && !mesa) {
+    const hasAvailableTables = posTables.some(table => table.estado === "LIBRE");
+    showToast(
+      hasAvailableTables
+        ? "Selecciona una mesa disponible para continuar."
+        : "No hay mesas disponibles. Revisa el estado de mesas antes de crear el pedido.",
+      "warning"
+    );
+    return;
+  }
   const deliveryName = document.getElementById("pos-delivery-name")?.value.trim() || selectedCustomerName;
   const deliveryAddress = document.getElementById("pos-delivery-address")?.value.trim() || "";
   const deliveryPhone = document.getElementById("pos-delivery-phone")?.value.trim() || selectedCustomerPhone;

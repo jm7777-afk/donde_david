@@ -26,6 +26,7 @@
       <button class="mc-mode-btn" id="view-btn-pickup" data-caja-action="switchPosMainView" data-caja-args='["pickup"]'><i data-lucide="package-check" aria-hidden="true"></i> Retiros</button>
       <button class="mc-mode-btn" id="view-btn-postres" data-caja-action="switchPosMainView" data-caja-args='["postres"]'><i data-lucide="cake-slice" aria-hidden="true"></i> Postres</button>
       <button class="mc-mode-btn" id="view-btn-deliverys" data-caja-action="switchPosMainView" data-caja-args='["deliverys"]'><i data-lucide="bike" aria-hidden="true"></i> Deliverys</button>
+      <button class="mc-mode-btn" id="view-btn-payment-records" data-caja-action="switchPosMainView" data-caja-args='["payment-records"]'><i data-lucide="file-text" aria-hidden="true"></i> Registro de pagos</button>
       <button class="mc-mode-btn" id="view-btn-history" data-caja-action="switchPosMainView" data-caja-args='["history"]'><i data-lucide="file-text" aria-hidden="true"></i> Facturas</button>
     </div>
 
@@ -137,9 +138,16 @@
             <div id="pos-customer-results-dropdown" class="u-position-absolute u-top-100 u-left-0 u-right-0 u-background-token-toon-card u-border-1px-solid-token-cyan-accent u-border-radius-10px u-z-index-100 u-max-height-200px u-overflow-y-auto u-display-none u-box-shadow-0-10px-25px-rgba-0-0-0-0-85"></div>
           </div>
 
-          <div class="pos-ticket-field">
-            <label class="pos-ticket-field-label" for="pos-mesa-input">Mesa o referencia</label>
+          <div class="pos-ticket-field" id="pos-table-reference-field">
+            <label id="pos-mesa-reference-label" class="pos-ticket-field-label" for="pos-mesa-input">Mesa o referencia</label>
             <input type="text" id="pos-mesa-input" class="form-control u-font-size-0-85rem u-padding-0-4rem" value="Mostrador" placeholder="Número de mesa o nombre">
+            <div id="pos-mesa-picker" class="pos-mesa-picker" hidden>
+              <label class="pos-ticket-field-label" for="pos-mesa-select">Mesa disponible</label>
+              <select id="pos-mesa-select" class="form-control" disabled aria-describedby="pos-table-availability">
+                <option value="">Cargando estado de mesas…</option>
+              </select>
+              <div id="pos-table-availability" class="pos-table-availability" role="status" aria-live="polite"></div>
+            </div>
           </div>
 
           <div id="pos-delivery-details" hidden class="pos-ticket-delivery-details">
@@ -314,6 +322,48 @@
     <div id="app-payments-grid-list" class="u-display-grid u-grid-template-columns-repeat-auto-fill-minmax-340px-1fr u-gap-1-25rem"></div>
   </div>
 
+  <!-- CONTENIDO 5B: REGISTRO DE PAGOS DIGITALES Y PUNTO DE VENTA -->
+  <div id="view-payment-records-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
+    <div class="payment-records-header">
+      <div>
+        <h2 class="u-font-size-1-4rem u-font-weight-900 u-font-family-token-font-display u-color-token-color-yellow u-margin-0"><i data-lucide="file-text" aria-hidden="true"></i> REGISTRO DE PAGOS VERIFICADOS</h2>
+        <p class="u-color-token-color-text-secondary u-font-size-0-88rem">Consulta pagos móviles aprobados y cobros por Punto de Venta, con montos originales y equivalente en USD.</p>
+      </div>
+      <button type="button" class="btn btn-outline" data-caja-action="loadVerifiedPayments"><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar registro</button>
+    </div>
+    <div class="payment-records-filters">
+      <div class="form-group">
+        <label for="verified-payments-from">Desde</label>
+        <input id="verified-payments-from" class="form-control" type="date">
+      </div>
+      <div class="form-group">
+        <label for="verified-payments-to">Hasta</label>
+        <input id="verified-payments-to" class="form-control" type="date">
+      </div>
+      <button type="button" class="btn-gold" data-caja-action="loadVerifiedPayments"><i data-lucide="search" aria-hidden="true"></i> Aplicar fechas</button>
+    </div>
+    <div id="verified-payments-summary" class="payment-records-summary" role="status" aria-live="polite"></div>
+    <div class="payment-records-table-wrap">
+      <table class="payment-records-table">
+        <thead>
+          <tr>
+            <th>Fecha</th><th>Pedido / factura</th><th>Método</th><th>Referencia / banco</th><th>Equivalente USD</th><th>Monto cobrado</th>
+          </tr>
+        </thead>
+        <tbody id="verified-payments-tbody">
+          <tr><td colspan="6" class="caja-history-empty">Selecciona un rango de fechas y consulta el registro.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="payment-records-pagination">
+      <span id="verified-payments-page-label" role="status">Sin resultados cargados</span>
+      <div>
+        <button type="button" class="btn btn-outline" id="verified-payments-prev" data-caja-action="loadVerifiedPayments" data-caja-args="[-1]" disabled>Anterior</button>
+        <button type="button" class="btn btn-outline" id="verified-payments-next" data-caja-action="loadVerifiedPayments" data-caja-args="[1]" disabled>Siguiente</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CONTENIDO 6: GESTIÓN DE DELIVERYS Y MOTORIZADOS -->
   <div id="view-deliverys-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
     <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-1-25rem">
@@ -425,7 +475,7 @@
       </div>
 
       <div class="u-display-grid u-grid-template-columns-1fr-1fr u-gap-0-75rem u-margin-bottom-0-75rem">
-        <div class="form-group u-margin-0"><label class="u-font-size-0-8rem u-color-hex-fff">NIT Cliente</label><input type="text" id="pay-nit-input" class="form-control" value="CF"></div>
+        <div class="form-group u-margin-0"><label class="u-font-size-0-8rem u-color-hex-fff">CI/ RIF Cliente</label><input type="text" id="pay-nit-input" class="form-control" value="CF"></div>
         <div class="form-group u-margin-0"><label class="u-font-size-0-8rem u-color-hex-fff">Nombre Factura</label><input type="text" id="pay-nombre-input" class="form-control" value="Consumidor Final"></div>
       </div>
 
