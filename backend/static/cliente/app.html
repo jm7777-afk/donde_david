@@ -20,7 +20,7 @@
   <script src="/static/vendor/html5-qrcode-2.3.8.min.js"></script>
 
   <link rel="stylesheet" href="/static/css/login.css?v=7.1">
-  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.1">
+  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.3">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
 </head>
@@ -150,9 +150,8 @@
         <ol>
           <li data-checkout-progress="1"><span>1</span><small>Carrito</small></li>
           <li data-checkout-progress="2"><span>2</span><small>Entrega</small></li>
-          <li data-checkout-progress="3"><span>3</span><small>Resumen</small></li>
-          <li data-checkout-progress="4"><span>4</span><small>Pago</small></li>
-          <li data-checkout-progress="5"><span>5</span><small>Seguimiento</small></li>
+          <li data-checkout-progress="3"><span>3</span><small>Confirmación</small></li>
+          <li data-checkout-progress="4"><span>4</span><small>Seguimiento</small></li>
         </ol>
       </nav>
       <header class="client-section-heading">
@@ -209,25 +208,24 @@
         <ol>
           <li data-checkout-progress="1"><span>1</span><small>Carrito</small></li>
           <li data-checkout-progress="2"><span>2</span><small>Entrega</small></li>
-          <li data-checkout-progress="3"><span>3</span><small>Resumen</small></li>
-          <li data-checkout-progress="4"><span>4</span><small>Pago</small></li>
-          <li data-checkout-progress="5"><span>5</span><small>Seguimiento</small></li>
+          <li data-checkout-progress="3"><span>3</span><small>Confirmación</small></li>
+          <li data-checkout-progress="4"><span>4</span><small>Seguimiento</small></li>
         </ol>
       </nav>
       <header class="client-section-heading checkout-heading">
-        <div><small>PASO 2 DE 5</small><h2>¿Cómo recibirás tu pedido?</h2></div>
+        <div><small id="checkout-delivery-step-label">PASO 2 DE 4</small><h2>¿Cómo recibirás tu pedido?</h2></div>
         <span class="checkout-secure-badge">Entrega</span>
       </header>
 
       <section class="checkout-step-card">
         <div class="form-group">
-          <label for="checkout-type">MODALIDAD DEL PEDIDO</label>
+          <label>MODALIDAD DEL PEDIDO</label>
           <div class="checkout-mode-pills" id="checkout-mode-pills" role="group" aria-label="Elegir modalidad de entrega">
-            <button type="button" class="checkout-mode-pill is-active" data-mode="mesa" data-client-action="setCheckoutModalityQuick" data-client-arg-1="mesa"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> En Mesa (QR)</button>
-            <button type="button" class="checkout-mode-pill" data-mode="delivery" data-client-action="setCheckoutModalityQuick" data-client-arg-1="delivery"><i data-lucide="bike" class="client-icon" aria-hidden="true"></i> Delivery</button>
-            <button type="button" class="checkout-mode-pill" data-mode="llevar" data-client-action="setCheckoutModalityQuick" data-client-arg-1="llevar"><i data-lucide="shopping-bag" class="client-icon" aria-hidden="true"></i> Para Llevar</button>
+            <button type="button" class="checkout-mode-pill is-active" data-mode="mesa" data-client-action="setCheckoutModalityQuick" data-client-arg-1="mesa"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> En mesa</button>
+            <button type="button" class="checkout-mode-pill" data-mode="delivery" data-client-action="setCheckoutModalityQuick" data-client-arg-1="delivery"><i data-lucide="bike" class="client-icon" aria-hidden="true"></i> A domicilio</button>
+            <button type="button" class="checkout-mode-pill" data-mode="llevar" data-client-action="setCheckoutModalityQuick" data-client-arg-1="llevar"><i data-lucide="shopping-bag" class="client-icon" aria-hidden="true"></i> Recoger</button>
           </div>
-          <select id="checkout-type" class="form-control" data-client-change="toggleCheckoutFields">
+          <select id="checkout-type" class="form-control" hidden aria-hidden="true" tabindex="-1" data-client-change="toggleCheckoutFields">
             <option value="mesa"> Pedido en Local / Mesa (Vía QR)</option>
             <option value="delivery"> Delivery (Entrega a Domicilio)</option>
             <option value="llevar"> Para Llevar / Mostrador</option>
@@ -283,20 +281,19 @@
       </div>
     </div>
 
-    <!-- 7. CHECKOUT 3/5: RESUMEN Y CONFIRMACIÓN DEL PEDIDO -->
-    <div id="screen-checkout-summary" class="screen u-padding-1-25rem">
+    <!-- 7. CHECKOUT 3/4: RESUMEN Y CONFIRMACIÓN DEL PEDIDO -->
+    <div id="screen-checkout" class="screen u-padding-1-25rem">
       <nav class="checkout-progress" aria-label="Progreso del pedido">
         <ol>
           <li data-checkout-progress="1"><span>1</span><small>Carrito</small></li>
           <li data-checkout-progress="2"><span>2</span><small>Entrega</small></li>
-          <li data-checkout-progress="3"><span>3</span><small>Resumen</small></li>
-          <li data-checkout-progress="4"><span>4</span><small>Pago</small></li>
-          <li data-checkout-progress="5"><span>5</span><small>Seguimiento</small></li>
+          <li data-checkout-progress="3"><span>3</span><small>Confirmación</small></li>
+          <li data-checkout-progress="4"><span>4</span><small>Seguimiento</small></li>
         </ol>
       </nav>
       <header class="client-section-heading checkout-heading">
-        <div><small>PASO 3 DE 5</small><h2>Revisa antes de pagar</h2></div>
-        <span class="checkout-secure-badge">Resumen</span>
+        <div><small id="checkout-summary-step-label">PASO 3 DE 4</small><h2 id="checkout-summary-title">Revisa y confirma tu pedido</h2></div>
+        <span class="checkout-secure-badge">Confirmación</span>
       </header>
       <section id="checkout-order-summary" class="checkout-step-card checkout-summary-card" aria-live="polite">
         <div id="checkout-summary-destination" class="checkout-destination-summary"></div>
@@ -314,44 +311,8 @@
           <small id="checkout-summary-points" class="u-color-token-cyan-accent">Puntos estimados al pagar: 0</small>
         </div>
       </section>
-      <div class="checkout-navigation">
-        <button class="btn btn-outline" type="button" data-client-action="showScreen" data-client-arg-1="screen-checkout-delivery">← Volver a entrega</button>
-        <button class="btn-gold" type="button" data-client-action="continueToPayment">CONTINUAR · MÉTODO DE PAGO →</button>
-      </div>
-    </div>
-
-    <!-- 8. CHECKOUT 4/5: MÉTODO E INSTRUCCIONES DE PAGO -->
-    <div id="screen-checkout" class="screen u-padding-1-25rem">
-      <nav class="checkout-progress" aria-label="Progreso del pedido">
-        <ol>
-          <li data-checkout-progress="1"><span>1</span><small>Carrito</small></li>
-          <li data-checkout-progress="2"><span>2</span><small>Entrega</small></li>
-          <li data-checkout-progress="3"><span>3</span><small>Resumen</small></li>
-          <li data-checkout-progress="4"><span>4</span><small>Pago</small></li>
-          <li data-checkout-progress="5"><span>5</span><small>Seguimiento</small></li>
-        </ol>
-      </nav>
-      <header class="client-section-heading checkout-heading">
-        <div><small>PASO 4 DE 5</small><h2>Selecciona cómo pagar</h2></div>
-        <span class="checkout-secure-badge">Confirmación en Caja</span>
-      </header>
       <section class="checkout-step-card checkout-pay-section">
-        <div class="checkout-step-title"><span>4</span><div><h3>Elige el método de pago</h3><small>El estado se actualizará en seguimiento cuando Caja lo confirme.</small></div></div>
-        <div id="checkout-step4-mesa-mode" class="checkout-step4-mesa-card u-display-none">
-          <div class="u-display-flex u-justify-content-space-between u-align-items-center u-margin-bottom-0-5rem">
-            <strong class="u-color-token-cyan-accent u-font-size-0-85rem"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> MESA ASIGNADA POR QR</strong>
-            <span id="checkout-step4-mesa-label" class="u-color-token-gold-accent u-font-weight-900 u-font-size-0-9rem">Sin mesa</span>
-          </div>
-          <label class="checkout-choice-label">MODALIDAD DE COBRO EN MESA</label>
-          <div class="checkout-choice-grid">
-            <label class="checkout-choice">
-              <input type="radio" name="modo_pago_step4" value="PAGAR_ANTES" checked data-client-change="syncMesaPaymentMode" data-client-arg-1="$value" data-client-arg-1-type="special"> <span><strong>Pagar antes</strong><small>Caja o Pago Móvil ahora.</small></span>
-            </label>
-            <label class="checkout-choice">
-              <input type="radio" name="modo_pago_step4" value="PAGAR_DESPUES" data-client-change="syncMesaPaymentMode" data-client-arg-1="$value" data-client-arg-1-type="special"> <span><strong>Pagar después</strong><small>Cuenta abierta al salir.</small></span>
-            </label>
-          </div>
-        </div>
+        <div class="checkout-step-title"><span>3</span><div><h3>¿Cómo deseas pagar?</h3><small>Elige una opción. Si pagas en Caja, el pedido pasa a cocina cuando el personal confirme el cobro.</small></div></div>
         <div class="form-group" id="checkout-payment-method-group">
           <label for="checkout-payment">FORMA DE PAGO</label>
           <select id="checkout-payment" class="form-control" data-client-change="updateCheckoutPaymentFields">
@@ -404,9 +365,12 @@
           </div>
         </div>
       </section>
+      <div id="checkout-deferred-payment-note" class="checkout-payment-hint" role="status" hidden>
+        Cuenta abierta en esta mesa. El pedido se enviará a cocina y podrás pagar en Caja al finalizar.
+      </div>
       <div class="checkout-navigation">
-        <button class="btn btn-outline" type="button" data-client-action="showScreen" data-client-arg-1="screen-checkout-summary">← Volver al resumen</button>
-        <button class="btn-gold checkout-submit-button" type="button" data-client-action="submitFinalOrder">CONFIRMAR PEDIDO · IR A SEGUIMIENTO →</button>
+        <button class="btn btn-outline" type="button" data-client-action="showScreen" data-client-arg-1="screen-checkout-delivery">← Volver a entrega</button>
+        <button id="checkout-summary-continue-button" class="btn-gold checkout-submit-button" type="button" data-client-action="submitFinalOrder">CONFIRMAR PEDIDO</button>
       </div>
     </div>
 
@@ -416,9 +380,8 @@
         <ol>
           <li data-checkout-progress="1"><span>1</span><small>Carrito</small></li>
           <li data-checkout-progress="2"><span>2</span><small>Entrega</small></li>
-          <li data-checkout-progress="3"><span>3</span><small>Resumen</small></li>
-          <li data-checkout-progress="4"><span>4</span><small>Pago</small></li>
-          <li data-checkout-progress="5"><span>5</span><small>Seguimiento</small></li>
+          <li data-checkout-progress="3"><span>3</span><small>Confirmación</small></li>
+          <li data-checkout-progress="4"><span>4</span><small>Seguimiento</small></li>
         </ol>
       </nav>
       <div class="u-background-token-toon-card u-padding-1-75rem-1-25rem u-border-radius-token-radius-md u-border-1px-solid-token-gold-accent">
@@ -696,19 +659,19 @@
       <button class="modal-close-btn" data-client-action="closeModal" data-client-arg-1="order-modality-modal">&times;</button>
       <span class="u-font-size-2-8rem"><i data-lucide="zap" class="client-icon" aria-hidden="true"></i></span>
       <h3 class="u-font-size-1-4rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-3rem">¿CÓMO DESEAS RECIBIR TU PEDIDO?</h3>
-      <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-bottom-1-25rem">Selecciona tu preferencia para procesar tu orden al instante.</p>
+      <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-bottom-1-25rem">Elige cómo recibirás tu pedido. Puedes continuar como invitado.</p>
 
       <div class="u-display-flex u-flex-direction-column u-gap-0-85rem u-margin-bottom-1-25rem">
         <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" data-client-action="selectOrderModality" data-client-arg-1="mesa">
-          <span><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> COMER EN MESA (CÁMARA QR)</span>
+          <span><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> COMER AQUÍ · ESCANEAR MESA</span>
           <span>→</span>
         </button>
         <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-ffb703-hex-ff7a00 u-color-hex-000" data-client-action="selectOrderModality" data-client-arg-1="llevar">
-          <span><i data-lucide="shopping-bag" class="client-icon" aria-hidden="true"></i> PARA LLEVAR (MOSTRADOR)</span>
+          <span><i data-lucide="shopping-bag" class="client-icon" aria-hidden="true"></i> RECOGER EN MOSTRADOR</span>
           <span>→</span>
         </button>
         <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-a855f7-hex-6366f1 u-color-hex-fff" data-client-action="selectOrderModality" data-client-arg-1="delivery">
-          <span><i data-lucide="bike" class="client-icon" aria-hidden="true"></i> DELIVERY (CON MAPA GPS)</span>
+          <span><i data-lucide="bike" class="client-icon" aria-hidden="true"></i> RECIBIR A DOMICILIO</span>
           <span>→</span>
         </button>
       </div>
@@ -901,11 +864,11 @@
 
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/cliente-toon.js?v=7.0"></script>
-  <script src="/static/js/appShell.js?v=7.0"></script>
+  <script src="/static/js/cliente-toon.js?v=7.6"></script>
+  <script src="/static/js/appShell.js?v=7.1"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("/static/sw.js?v=7.0", { scope: "/static/" })
+      navigator.serviceWorker.register("/static/sw.js?v=7.2", { scope: "/static/" })
         .then(reg => {
           reg.update();
         })
@@ -975,11 +938,18 @@
     async function handleScannedQrResult(qrData) {
       try {
         let mesaVal = null;
-        if (qrData.includes("mesa=")) {
-          const match = qrData.match(/mesa=([0-9]+)/);
-          if (match) mesaVal = match[1];
-        } else if (!isNaN(parseInt(qrData))) {
-          mesaVal = parseInt(qrData).toString();
+        if (/^[1-9]\d*$/.test(qrData.trim())) {
+          mesaVal = qrData.trim();
+        } else {
+          try {
+            const scannedUrl = new URL(qrData);
+            const candidate = scannedUrl.searchParams.get("mesa");
+            if (scannedUrl.pathname.endsWith("/static/cliente/app.html") && candidate && /^[1-9]\d*$/.test(candidate)) {
+              mesaVal = candidate;
+            }
+          } catch (error) {
+            mesaVal = null;
+          }
         }
 
         if (!mesaVal) {
@@ -987,19 +957,13 @@
           closeQrScannerModal();
           return;
         }
-        if (typeof isAdminConfiguredTable === "function" && !isAdminConfiguredTable(mesaVal)) {
-          showToast(`La Mesa #${mesaVal} no está registrada por el administrador.`, "danger");
+        if (typeof isOrderableTable === "function" && !isOrderableTable(mesaVal)) {
+          const issue = typeof getTableOrderIssue === "function"
+            ? getTableOrderIssue(mesaVal)
+            : "no está disponible para pedidos.";
+          showToast(`La Mesa #${mesaVal} ${issue}`, "danger");
           closeQrScannerModal();
           return;
-        }
-        if (currentPendingOrderId) {
-          const res = await fetch(`/api/v1/cliente/pedidos/${currentPendingOrderId}/cambiar-mesa`, {
-            method: "POST",
-            headers: Auth.getHeaders(),
-            body: JSON.stringify({ nueva_mesa: parseInt(mesaVal, 10) })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.detail || "No se pudo cambiar la mesa.");
         }
         if (typeof applyQrMesaSession === "function") {
           applyQrMesaSession(mesaVal);
@@ -1007,7 +971,8 @@
           currentDetectedMesa = mesaVal;
           isTableQrSession = true;
         }
-        showClientToast(`QR escaneado: Mesa #${mesaVal}`, "success");
+        showScreen("screen-home");
+        showClientToast(`Mesa #${mesaVal} conectada. Ya puedes pedir desde el menú.`, "success");
       } catch(e) {
         showToast(e.message || `No se pudo validar la mesa escaneada.`, "danger");
       }
@@ -1044,11 +1009,8 @@
         ["#section-checkout-mesa", "Pedido en mesa", "Confirma tu mesa y cuándo pagarás."],
         ["#section-checkout-delivery", "Datos de entrega", "Para delivery, confirma el contacto y la dirección."]
       ],
-      "screen-checkout-summary": [
-        ["#checkout-summary-destination", "Destino del pedido", "Confirma la modalidad y los datos de entrega."],
-        ["#checkout-order-summary", "Resumen", "Revisa artículos, impuestos y total antes de elegir el pago."]
-      ],
       "screen-checkout": [
+        ["#checkout-order-summary", "Revisa tu pedido", "Comprueba los productos, el destino y el total."],
         ["#checkout-payment", "Método de pago", "Elige efectivo, punto de venta o Pago Móvil."],
         ["#checkout-payment-hint", "Instrucciones", "Caja confirma los pagos y la validación de Pago Móvil es manual."]
       ],
@@ -1070,6 +1032,7 @@
 
     function scheduleClientTour(screenId, force = false, attempt = 0) {
       clearTimeout(clientTourStartTimer);
+      if (!force) return;
       clientTourStartTimer = setTimeout(() => {
         const storageKey = `client_tour_seen_${screenId}`;
         if (!force && localStorage.getItem(storageKey) === "true") return;

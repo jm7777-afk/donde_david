@@ -724,12 +724,9 @@
   font-size: 0.84rem;
   color: #fff;
 }
-.checkout-step4-mesa-card {
-  margin-bottom: 1rem;
-  padding: 0.9rem;
-  border-radius: 12px;
-  background: rgba(0, 245, 212, 0.06);
-  border: 1px solid rgba(0, 245, 212, 0.3);
+#checkout-type[hidden],
+.checkout-progress [data-checkout-progress][hidden] {
+  display: none !important;
 }
 .promo-group-title {
   margin: 0.3rem 0 0;
@@ -1443,6 +1440,8 @@
   border-radius: 12px;
   background: #111827;
   box-shadow: none;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
   transition: transform var(--duration-base) var(--ease-out-expo), border-color var(--duration-base) ease, background var(--duration-base) ease;
 }
 

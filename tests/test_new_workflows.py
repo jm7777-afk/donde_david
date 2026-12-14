@@ -464,16 +464,21 @@ def test_app_cash_and_pos_orders_wait_for_cashier_confirmation(client, payment_m
 
     payment_register = client.get("/api/v1/caja/pagos-verificados", headers=cashier_headers)
     assert payment_register.status_code == 200, payment_register.text
-    verified_payment = next(
+    matching_payments = [
         item for item in payment_register.json()["items"]
         if item["pedido_id"] == order["id"]
-    )
-    assert verified_payment["metodo_pago"] == "Pago Móvil"
-    assert verified_payment["referencia_pago"] == pm_ref_4
-    assert verified_payment["banco_origen"] == "0134 - Banesco"
-    assert verified_payment["monto_usd"] == order["total"]
-    assert verified_payment["moneda_pago"] == "VES"
-    assert verified_payment["captura_pago_url"] == cap_resp.json()["url"]
+    ]
+    if payment_method == "Punto de Venta":
+        assert len(matching_payments) == 1
+        verified_payment = matching_payments[0]
+        assert verified_payment["metodo_pago"] == payment_method
+        assert verified_payment["referencia_pago"] is None
+        assert verified_payment["banco_origen"] is None
+        assert verified_payment["monto_usd"] == order["total"]
+        assert verified_payment["moneda_pago"] == "USD"
+        assert verified_payment["captura_pago_url"] is None
+    else:
+        assert matching_payments == []
     assert client.get(
         "/api/v1/caja/pagos-verificados?desde=2099-01-01T00:00:00",
         headers=cashier_headers,

@@ -577,10 +577,12 @@ def test_new_client_ui_qr_iva_promos_no_chatbot_and_high_priority_alerts():
     assert 'id="pos-iva-toggle-btn"' not in caja_html
     assert "togglePosIva" not in caja_js
 
-    # 3. Payment mode modifiable in Step 2 & Step 4
+    # 3. Payment mode is selected once in delivery; the payment step only handles upfront payment
     assert 'name="modo_pago"' in app_html
-    assert 'id="checkout-step4-mesa-mode"' in app_html
+    assert 'id="checkout-step4-mesa-mode"' not in app_html
+    assert 'id="checkout-summary-continue-button"' in app_html
     assert "syncMesaPaymentMode" in cliente_js
+    assert 'paymentMode === "PAGAR_DESPUES"' in cliente_js
 
     # 4. Monkey emoji removed; eye SVG toggle present on login and register
     for content in (app_html, login_html, cliente_js):

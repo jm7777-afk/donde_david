@@ -88,7 +88,7 @@ def test_client_login_modal_matches_employee_login_visual_system():
     css_source = (STATIC_DIR / "css" / "pages" / "cliente-app.css").read_text(encoding="utf-8")
     staff_login_css = (STATIC_DIR / "css" / "login.css").read_text(encoding="utf-8")
 
-    assert 'href="/static/css/pages/cliente-app.css?v=7.1"' in page_source
+    assert 'href="/static/css/pages/cliente-app.css?v=7.3"' in page_source
     assert 'href="/static/css/login.css?v=7.1"' in page_source
     assert 'class="product-modal-card auth-modal-card auth-client-login-card"' in page_source
     assert 'class="auth-client-login-story login-story"' in page_source
@@ -143,6 +143,40 @@ def test_admin_categories_can_be_edited_and_choose_saved_media():
     assert "/api/v1/admin/categorias/${editingCategoryId}" in script_source
     assert ".category-media-grid" in css_source
     assert ".category-media-card:focus-visible" in css_source
+
+
+def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
+    page_source = (STATIC_DIR / "cliente" / "app.html").read_text(encoding="utf-8")
+    script_source = (STATIC_DIR / "js" / "cliente-toon.js").read_text(encoding="utf-8")
+    css_source = (STATIC_DIR / "css" / "pages" / "cliente-app.css").read_text(encoding="utf-8")
+
+    assert 'src="/static/js/cliente-toon.js?v=7.6"' in page_source
+    assert 'id="checkout-step4-mesa-mode"' not in page_source
+    assert page_source.count('name="modo_pago"') == 2  # two radio choices, one step
+    assert 'id="checkout-summary-continue-button"' in page_source
+    assert 'id="checkout-type" class="form-control" hidden' in page_source
+    assert 'id="screen-checkout-summary"' not in page_source
+    assert 'data-checkout-progress="5"' not in page_source
+    assert 'id="checkout-deferred-payment-note"' in page_source
+    assert "const requestedScreen = hasValidMesaQr" in script_source
+    assert 'isTableQrSession && currentDetectedMesa' in script_source
+    assert "window.clientQrSessionActive = true" in script_source
+    assert "if (!force) return;" in page_source
+    assert 'orderType === "mesa" && paymentMode === "PAGAR_DESPUES"' in script_source
+    assert 'updateCheckoutProgress(screenId)' in script_source
+    assert 'if (screenId === "screen-checkout-summary") screenId = "screen-checkout";' in script_source
+    assert "openOrderModalityModal();" in script_source
+    assert 'showScreen("screen-checkout");' in script_source
+    assert "cambiar-mesa" not in page_source
+    assert "#checkout-type[hidden]" in css_source
+    assert '"screen-tracking": 4' in script_source
+    assert "function updateCartPricingView(" in script_source
+    assert 'scheduleClientProductSearchRender("all")' in script_source
+    assert 'scheduleClientProductSearchRender("menu")' in script_source
+    assert "content-visibility: auto" in css_source
+    assert "function isOrderableTable(mesaNum)" in script_source
+    assert 'id="checkout-delivery-step-label"' in page_source
+    assert 'id="checkout-summary-step-label"' in page_source
 
 
 def test_client_ui_uses_delegated_events_and_no_inline_styles():
@@ -432,7 +466,7 @@ def test_admin_uses_lucide_and_delegated_events_without_inline_code():
     assert declared_actions - {"adminLogout", "adminPrint"} <= allowed_actions
     assert 'data-admin-action="${p.activo ? "deleteProducto" : "restoreProducto"}"' in script_source
     assert 'data-admin-action="toggleUserActive"' in script_source
-    assert 'CACHE_NAME = "donde-david-pwa-v77"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    assert 'CACHE_NAME = "donde-david-pwa-v82"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
 
     for source in (page_source, script_source):
         assert not any(
@@ -553,7 +587,7 @@ def test_service_worker_precache_assets_exist_and_vendor_is_self_hosted():
     assert "unpkg.com/html5-qrcode" not in client_page
     assert "/static/css/pages/cliente-app.css" in worker
     assert "/static/css/utilities.css" in worker
-    assert "/static/images/logo-donde.jpg" in worker
+    assert "/static/images/logo-donde.png" in worker
     assert 'fetch(request, { cache: "no-store" })' in worker
     assert 'caches.match(request, { ignoreSearch: true })' in worker
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "donde-david-pwa-v77";
+const CACHE_NAME = "donde-david-pwa-v82";
 const ASSETS_TO_CACHE = [
   "/static/index.html",
   "/static/login.html",
@@ -28,7 +28,7 @@ const ASSETS_TO_CACHE = [
   "/static/fonts/jetbrains-mono-latin-variable.woff2",
   "/static/img/logo.png",
   "/static/images/logo-donde-david.jpg",
-  "/static/images/logo-donde.jpg",
+  "/static/images/logo-donde.png",
   "/static/images/pwa-icon.jpeg"
 ];
 

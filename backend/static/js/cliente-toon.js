@@ -282,6 +282,25 @@ function persistClientProgress() {
   }
 }
 
+let clientProgressPersistTimer = null;
+
+function scheduleClientProgressPersistence(immediate = false) {
+  if (clientProgressPersistTimer) {
+    clearTimeout(clientProgressPersistTimer);
+    clientProgressPersistTimer = null;
+  }
+  if (immediate) {
+    persistClientProgress();
+    return;
+  }
+  clientProgressPersistTimer = setTimeout(() => {
+    clientProgressPersistTimer = null;
+    persistClientProgress();
+  }, 180);
+}
+
+window.addEventListener("pagehide", () => scheduleClientProgressPersistence(true));
+
 function restoreClientProgress() {
   const saved = readClientProgress() || {};
 
@@ -411,11 +430,28 @@ function isAdminConfiguredTable(mesaNum) {
   return adminConfiguredMesas.some(m => Number(m.numero_mesa) === parsed);
 }
 
+function getTableOrderIssue(mesaNum) {
+  if (!isAdminConfiguredTable(mesaNum)) return "no está registrada por el restaurante.";
+  const table = adminConfiguredMesas.find(m => Number(m.numero_mesa) === Number(mesaNum));
+  if (["PENDIENTE_LIMPIEZA", "EN_LIMPIEZA"].includes(String(table?.estado || "").toUpperCase())) {
+    return "está en limpieza y no admite pedidos por ahora.";
+  }
+  return "";
+}
+
+function isOrderableTable(mesaNum) {
+  return !getTableOrderIssue(mesaNum);
+}
+
 function applyQrMesaSession(mesaVal) {
   const cleanMesa = String(mesaVal || "").trim();
   if (!/^[1-9]\d*$/.test(cleanMesa)) return;
   currentDetectedMesa = cleanMesa;
   isTableQrSession = true;
+  window.clientQrSessionActive = true;
+  selectedMesaPaymentMode = "PAGAR_ANTES";
+  const payBeforeOption = document.querySelector('input[name="modo_pago"][value="PAGAR_ANTES"]');
+  if (payBeforeOption) payBeforeOption.checked = true;
   selectedModality = "mesa";
   try {
     localStorage.setItem("dd-current-mesa", cleanMesa);
@@ -451,7 +487,10 @@ async function loadPublicMesas() {
         ? `Mesas habilitadas por administración: ${adminConfiguredMesas.map(m => `#${m.numero_mesa}`).join(", ")}`
         : "No hay mesas registradas por el administrador todavía.";
     }
-    if (currentDetectedMesa && adminConfiguredMesas.length > 0 && !isAdminConfiguredTable(currentDetectedMesa)) {
+    const tableIssue = currentDetectedMesa && adminConfiguredMesas.length > 0
+      ? getTableOrderIssue(currentDetectedMesa)
+      : "";
+    if (tableIssue) {
       const invalidNum = currentDetectedMesa;
       currentDetectedMesa = null;
       isTableQrSession = false;
@@ -465,7 +504,7 @@ async function loadPublicMesas() {
       if (typeof window.refreshClientHeaderPills === "function") {
         window.refreshClientHeaderPills();
       }
-      showClientToast(`La Mesa #${invalidNum} no existe en las mesas cargadas por el administrador.`, "warning");
+      showClientToast(`La Mesa #${invalidNum} ${tableIssue}`, "warning");
     }
   } catch (err) {
     console.warn("No se pudo cargar la lista pública de mesas:", err);
@@ -577,26 +616,28 @@ document.addEventListener("keydown", event => {
 document.addEventListener("DOMContentLoaded", () => {
   const savedScreen = restoreClientProgress();
   const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get("login") === "1") {
-    setTimeout(() => openModal("client-login-modal"), 0);
-  }
-  const requestedScreen = window.location.hash === "#screen-perfil" ? "screen-perfil" : savedScreen;
   const mesaParam = urlParams.get("mesa");
   const modoParam = urlParams.get("modo");
   const qrParam = urlParams.get("qr");
+  const hasValidMesaQr = Boolean(mesaParam && /^[1-9]\d*$/.test(mesaParam));
+  if (urlParams.get("login") === "1") {
+    setTimeout(() => openModal("client-login-modal"), 0);
+  }
+  const requestedScreen = hasValidMesaQr
+    ? "screen-home"
+    : window.location.hash === "#screen-perfil" ? "screen-perfil" : savedScreen;
   const catParam = Number(urlParams.get("cat"));
   const promoParam = Number(urlParams.get("promo"));
   const productParam = Number(urlParams.get("producto"));
-  if (mesaParam && /^[1-9]\d*$/.test(mesaParam)) {
+  if (hasValidMesaQr) {
     applyQrMesaSession(mesaParam);
-    // Entrar directamente al menú interactivo en modo mesa QR (sin forjar sesión de usuario)
-    showScreen("screen-home");
     setTimeout(() => {
       showClientToast(`¡Mesa #${currentDetectedMesa} conectada con éxito! Puedes ordenar directamente tus platos.`, "success");
     }, 250);
   } else {
     currentDetectedMesa = null;
     isTableQrSession = false;
+    window.clientQrSessionActive = false;
     if (document.getElementById("checkout-mesa-name")) {
       document.getElementById("checkout-mesa-name").innerText = "Escanea el QR de tu mesa";
     }
@@ -624,11 +665,10 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("#screen-checkout-delivery input, #screen-checkout-delivery textarea, #screen-checkout-delivery select, #screen-checkout input, #screen-checkout textarea, #screen-checkout select")
     .forEach(field => {
       const saveCheckoutProgress = () => {
-        persistClientProgress();
-        updateCheckoutOrderSummary();
+        scheduleClientProgressPersistence();
       };
       field.addEventListener("input", saveCheckoutProgress);
-      field.addEventListener("change", saveCheckoutProgress);
+      field.addEventListener("change", () => scheduleClientProgressPersistence(true));
     });
   document.getElementById("checkout-payment-instructions")?.addEventListener("click", event => {
     const button = event.target.closest("[data-copy-value]");
@@ -706,6 +746,7 @@ function syncFloatingCartVisibility(activeScreenId) {
 }
 
 function showScreen(screenId) {
+  if (screenId === "screen-checkout-summary") screenId = "screen-checkout";
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   const target = document.getElementById(screenId);
   if (target) target.classList.add("active");
@@ -735,7 +776,7 @@ function showScreen(screenId) {
   if (screenId === "screen-perfil") loadLoyaltyPanel();
   syncFloatingCartVisibility(screenId);
   updateCheckoutProgress(screenId);
-  persistClientProgress();
+  scheduleClientProgressPersistence(true);
   if (typeof scheduleClientTour === "function") scheduleClientTour(screenId);
 }
 
@@ -1458,13 +1499,14 @@ async function toggleFavoriteProduct(prodId, evt) {
     if (isFav) clientFavorites.delete(pid);
     else clientFavorites.add(pid);
     renderToonProducts();
-    filterMenuProducts();
   } catch (err) {
     showClientToast(err.message, "danger");
   }
 }
 
 let clientHomeSearchQuery = "";
+let clientProductSearchTimer = null;
+let clientProductSearchTargets = new Set();
 
 function filterHomeProducts(query) {
   clientHomeSearchQuery = String(query || "").trim().toLocaleLowerCase();
@@ -1472,8 +1514,19 @@ function filterHomeProducts(query) {
   if (menuInput && menuInput.value.trim().toLocaleLowerCase() !== clientHomeSearchQuery) {
     menuInput.value = String(query || "");
   }
-  renderToonProducts();
-  filterMenuProducts();
+  scheduleClientProductSearchRender("all");
+}
+
+function scheduleClientProductSearchRender(target) {
+  clientProductSearchTargets.add(target);
+  if (clientProductSearchTimer) clearTimeout(clientProductSearchTimer);
+  clientProductSearchTimer = setTimeout(() => {
+    clientProductSearchTimer = null;
+    const targets = clientProductSearchTargets;
+    clientProductSearchTargets = new Set();
+    if (targets.has("all")) renderToonProducts();
+    else if (targets.has("menu")) renderMenuProducts();
+  }, 120);
 }
 
 function setMenuModeFilter(mode) {
@@ -1482,7 +1535,6 @@ function setMenuModeFilter(mode) {
     btn.classList.toggle("is-active", btn.getAttribute("data-menu-filter") === clientMenuModeFilter);
   });
   renderToonProducts();
-  filterMenuProducts();
 }
 
 function _applyModeFilter(list) {
@@ -1502,41 +1554,55 @@ function filterCategoryToon(catId) {
 }
 
 function renderToonProducts() {
+  if (clientProductSearchTimer) {
+    clearTimeout(clientProductSearchTimer);
+    clientProductSearchTimer = null;
+  }
+  clientProductSearchTargets.clear();
   let list = toonProducts;
   if (activeCategoryFilter) {
     list = toonProducts.filter(p => p.categoria_id === activeCategoryFilter);
   }
-  const homeFiltered = _applyModeFilter(list).filter(product => {
-    if (!clientHomeSearchQuery) return true;
-    const category = toonCategories.find(item => item.id === product.categoria_id)?.nombre || "";
-    return `${product.nombre} ${product.descripcion || ""} ${category}`
-      .toLocaleLowerCase().includes(clientHomeSearchQuery);
-  });
+  const modeFiltered = _applyModeFilter(list);
+  const categoryNames = new Map((toonCategories || []).map(category => [category.id, category.nombre || ""]));
+  const filterProductsByQuery = (products, query) => {
+    if (!query) return products;
+    return products.filter(product => {
+      const category = categoryNames.get(product.categoria_id) || "";
+      return `${product.nombre} ${product.descripcion || ""} ${category}`
+        .toLocaleLowerCase().includes(query);
+    });
+  };
+  const homeFiltered = filterProductsByQuery(modeFiltered, clientHomeSearchQuery);
 
   const featured = document.getElementById("home-featured-grid");
-  const menu = document.getElementById("menu-products-grid");
   if (featured) {
     featured.innerHTML = homeFiltered.length
       ? renderProductCards(homeFiltered)
       : `<div class="dd-empty-state"><span class="dd-empty-icon">${clientIcon("search", "is-large")}</span><h3 class="dd-empty-title">Sin resultados</h3><p class="dd-empty-sub">No encontramos platos con ese filtro. Prueba otra categoría o borra la búsqueda.</p></div>`;
   }
-  if (menu) menu.innerHTML = renderProductCards(_applyModeFilter(list));
+  renderMenuProducts();
+}
+
+function renderMenuProducts() {
+  const menuQuery = (document.getElementById("menu-search-input")?.value || "").trim().toLocaleLowerCase();
+  const categoryNames = new Map((toonCategories || []).map(category => [category.id, category.nombre || ""]));
+  const filtered = _applyModeFilter(toonProducts).filter(product => {
+    if (!menuQuery) return true;
+    const category = categoryNames.get(product.categoria_id) || "";
+    return `${product.nombre} ${product.descripcion || ""} ${category}`
+      .toLocaleLowerCase().includes(menuQuery);
+  });
+  const menu = document.getElementById("menu-products-grid");
+  if (menu) {
+    menu.innerHTML = filtered.length
+      ? renderProductCards(filtered)
+      : '<div class="client-inline-13915b4c">No hay productos que coincidan con este filtro.</div>';
+  }
 }
 
 function filterMenuProducts() {
-  const query = (document.getElementById("menu-search-input")?.value || "").trim().toLocaleLowerCase();
-  const base = _applyModeFilter(toonProducts);
-  const filtered = base.filter(product => {
-    const category = toonCategories.find(item => item.id === product.categoria_id)?.nombre || "";
-    return `${product.nombre} ${product.descripcion || ""} ${category}`
-      .toLocaleLowerCase().includes(query);
-  });
-  const container = document.getElementById("menu-products-grid");
-  if (container) {
-    container.innerHTML = filtered.length
-      ? renderProductCards(filtered)
-      : `<div class="client-inline-13915b4c">No hay productos que coincidan con este filtro.</div>`;
-  }
+  scheduleClientProductSearchRender("menu");
 }
 
 function _getProductGalleryItems(product) {
@@ -2079,6 +2145,7 @@ function updateCartNavBadge() {
 
 function renderToonCart() {
   const container = document.getElementById("toon-cart-items");
+  if (!container) return;
   if (toonCart.length === 0) {
     container.innerHTML = `
       <div class="dd-empty-state">
@@ -2088,17 +2155,13 @@ function renderToonCart() {
         <button class="btn-gold" data-client-action="showScreen" data-client-arg-1="screen-home">${clientIcon("utensils")} IR AL MENÚ</button>
       </div>
     `;
-    document.getElementById("cart-subtotal").innerText = "$0.00 (Bs. 0.00)";
-    document.getElementById("cart-tax").innerText = "$0.00 (Bs. 0.00)";
-    document.getElementById("cart-total").innerText = "$0.00 (Bs. 0.00)";
-    updateCheckoutOrderSummary();
+    renderCartUpsell();
+    updateCartPricingView(true);
     return;
   }
 
-  let subtotal = 0.0;
   let html = "";
   toonCart.forEach((item, idx) => {
-    subtotal += item.subtotal;
     const image = /^(https:\/\/|\/static\/|\/api\/v1\/cliente\/media\/)/i.test(item.imagen_url || "")
       ? escapeClientHtml(item.imagen_url)
       : "/static/img/logo.png";
@@ -2127,24 +2190,38 @@ function renderToonCart() {
     `;
   });
 
+  container.innerHTML = html;
+  renderCartUpsell();
+  updateCartPricingView(true);
+}
+
+function updateCartPricingView(renderOrderItems = false) {
+  if (!toonCart.length && selectedTipAmount) {
+    selectedTipAmount = 0;
+    const tipInput = document.getElementById("checkout-tip-amount");
+    if (tipInput) tipInput.value = "";
+    syncCheckoutTipControls();
+  }
   const snap = computeCartPricingSnapshot();
   const discountRow = document.getElementById("cart-discount-row");
   const discountVal = document.getElementById("cart-discount");
   const tipRow = document.getElementById("cart-tip-row");
   const tipVal = document.getElementById("cart-tip");
-  if (discountRow) discountRow.style.display = snap.couponDiscount > 0 ? "flex" : "none";
+  if (discountRow) discountRow.style.display = snap.couponDiscount > 0 && toonCart.length ? "flex" : "none";
   if (discountVal) discountVal.innerHTML = `-${formatPriceDual(snap.couponDiscount)}`;
-  if (tipRow) tipRow.style.display = snap.tipAmount > 0 ? "flex" : "none";
+  if (tipRow) tipRow.style.display = snap.tipAmount > 0 && toonCart.length ? "flex" : "none";
   if (tipVal) tipVal.innerHTML = formatPriceDual(snap.tipAmount);
 
-  container.innerHTML = html;
-  document.getElementById("cart-subtotal").innerHTML = formatPriceDual(snap.rawSubtotal);
-  document.getElementById("cart-tax").innerHTML = formatPriceDual(snap.tax);
-  if (document.getElementById("cart-delivery-cost")) document.getElementById("cart-delivery-cost").innerHTML = formatPriceDual(snap.delivCost);
-  if (document.getElementById("cart-empaque-cost")) document.getElementById("cart-empaque-cost").innerHTML = formatPriceDual(snap.empaqueCost);
-  document.getElementById("cart-total").innerHTML = formatPriceDual(snap.total);
-  renderCartUpsell();
-  updateCheckoutOrderSummary();
+  const setPrice = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) element.innerHTML = formatPriceDual(value);
+  };
+  setPrice("cart-subtotal", snap.rawSubtotal);
+  setPrice("cart-tax", snap.tax);
+  setPrice("cart-delivery-cost", snap.delivCost);
+  setPrice("cart-empaque-cost", snap.empaqueCost);
+  setPrice("cart-total", snap.total);
+  updateCheckoutOrderSummary(renderOrderItems, snap);
 }
 
 function computeCartPricingSnapshot() {
@@ -2190,8 +2267,8 @@ function setCheckoutTipAmount(amount) {
   const status = document.getElementById("checkout-tip-status");
   if (status) status.textContent = "Escribe un monto o selecciona uno sugerido.";
   syncCheckoutTipControls();
-  renderToonCart();
-  updateCheckoutAmountHint();
+  updateCartPricingView();
+  updateCheckoutAmountHint(false);
 }
 
 function updateCheckoutTipAmountFromInput(rawAmount) {
@@ -2224,8 +2301,8 @@ function updateCheckoutTipAmountFromInput(rawAmount) {
     }
   }
   syncCheckoutTipControls();
-  renderToonCart();
-  updateCheckoutAmountHint();
+  updateCartPricingView();
+  updateCheckoutAmountHint(false);
 }
 
 async function applyCheckoutCoupon() {
@@ -2235,8 +2312,8 @@ async function applyCheckoutCoupon() {
   if (!code) {
     appliedCouponData = null;
     if (statusEl) statusEl.textContent = "";
-    renderToonCart();
-    updateCheckoutAmountHint();
+    updateCartPricingView();
+    updateCheckoutAmountHint(false);
     return;
   }
   try {
@@ -2260,8 +2337,8 @@ async function applyCheckoutCoupon() {
     if (statusEl) setClientIconLabel(statusEl, "circle-x", err.message);
     showClientToast(err.message, "warning");
   }
-  renderToonCart();
-  updateCheckoutAmountHint();
+  updateCartPricingView();
+  updateCheckoutAmountHint(false);
 }
 
 function renderCartUpsell() {
@@ -2410,13 +2487,16 @@ function setCheckoutModalityQuick(mode) {
   const select = document.getElementById("checkout-type");
   if (!select) return;
   select.value = mode;
+  selectedModality = mode;
   toggleCheckoutFields();
 }
 
 function toggleCheckoutFields() {
   const type = document.getElementById("checkout-type").value;
   document.querySelectorAll("#checkout-mode-pills .checkout-mode-pill").forEach(btn => {
-    btn.classList.toggle("is-active", btn.getAttribute("data-mode") === type);
+    const isActive = btn.getAttribute("data-mode") === type;
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-pressed", String(isActive));
   });
   const sectionMesa = document.getElementById("section-checkout-mesa");
   const sectionDelivery = document.getElementById("section-checkout-delivery");
@@ -2444,7 +2524,6 @@ function toggleCheckoutFields() {
     if (takeawayNote) takeawayNote.hidden = true;
     if (deliveryRow) deliveryRow.style.display = "flex";
     if (empaqueRow) empaqueRow.style.display = "none";
-    setTimeout(() => initDeliveryInteractiveMap(), 150);
   } else {
     sectionMesa.style.display = "none";
     sectionDelivery.style.display = "none";
@@ -2452,39 +2531,28 @@ function toggleCheckoutFields() {
     if (deliveryRow) deliveryRow.style.display = "none";
     if (empaqueRow) empaqueRow.style.display = "flex";
   }
-  renderToonCart();
-  updateCheckoutAmountHint();
-  updateCheckoutPaymentFields();
-  updateCheckoutOrderSummary();
+  updateCartPricingView();
+  updateCheckoutPaymentFields({ updateSummary: false });
+  updateCheckoutProgress();
 }
 
 function syncMesaPaymentMode(mode) {
   const normalized = mode === "PAGAR_DESPUES" ? "PAGAR_DESPUES" : "PAGAR_ANTES";
   selectedMesaPaymentMode = normalized;
-  document.querySelectorAll('input[name="modo_pago"], input[name="modo_pago_step4"]').forEach(radio => {
+  document.querySelectorAll('input[name="modo_pago"]').forEach(radio => {
     radio.checked = radio.value === normalized;
   });
+  updateCheckoutPaymentFields({ updateSummary: false });
   updateCheckoutOrderSummary();
-  updateCheckoutPaymentFields();
+  updateCheckoutProgress();
 }
 
-function updateCheckoutPaymentFields() {
+function updateCheckoutPaymentFields({ updateSummary = true } = {}) {
   const method = document.getElementById("checkout-payment")?.value || "Efectivo";
   const selectedMode = document.querySelector('input[name="modo_pago"]:checked')?.value || selectedMesaPaymentMode || "PAGAR_ANTES";
   selectedMesaPaymentMode = selectedMode;
   const orderType = document.getElementById("checkout-type")?.value;
   const deferredPayment = orderType === "mesa" && selectedMode === "PAGAR_DESPUES";
-  const step4MesaCard = document.getElementById("checkout-step4-mesa-mode");
-  const step4MesaLabel = document.getElementById("checkout-step4-mesa-label");
-  if (step4MesaCard) {
-    step4MesaCard.classList.toggle("u-display-none", orderType !== "mesa");
-  }
-  if (step4MesaLabel) {
-    step4MesaLabel.textContent = currentDetectedMesa ? `Mesa #${currentDetectedMesa}` : "Sin mesa asignada";
-  }
-  document.querySelectorAll('input[name="modo_pago_step4"]').forEach(radio => {
-    radio.checked = radio.value === selectedMode;
-  });
   const currencyGroup = document.getElementById("checkout-currency-group");
   const referenceGroup = document.getElementById("checkout-payment-reference-group");
   const currencySelect = document.getElementById("checkout-currency");
@@ -2492,19 +2560,18 @@ function updateCheckoutPaymentFields() {
   const bankInfo = document.getElementById("checkout-payment-bank-details");
   const methodGroup = document.getElementById("checkout-payment-method-group");
   const instructions = document.getElementById("checkout-payment-instructions");
-  const submitButton = document.querySelector('#screen-checkout button[data-client-action="submitFinalOrder"]');
+  const paymentSection = document.querySelector("#screen-checkout .checkout-pay-section");
+  const deferredNote = document.getElementById("checkout-deferred-payment-note");
+  const paymentTitle = document.querySelector("#screen-checkout .checkout-heading h2");
   if (!currencyGroup || !referenceGroup || !currencySelect || !referenceInput) return;
 
   const isMobilePay = method === "Pago Móvil";
   const bankDetailsConfigured = Boolean(pagoMovilConfig.banco && pagoMovilConfig.telefono && pagoMovilConfig.rif && pagoMovilConfig.titular);
-  if (submitButton) {
-    submitButton.textContent = deferredPayment
-      ? "CONFIRMAR CUENTA ABIERTA · ENVIAR PEDIDO →"
-      : isMobilePay
-        ? "REGISTRAR REFERENCIA · IR A SEGUIMIENTO →"
-        : "ENVIAR PEDIDO · PAGAR EN CAJA →";
-    submitButton.setAttribute("aria-describedby", "checkout-payment-hint");
-  }
+  if (paymentTitle) paymentTitle.textContent = deferredPayment
+    ? "Confirma tu cuenta abierta"
+    : "Revisa y confirma tu pedido";
+  if (paymentSection) paymentSection.style.display = deferredPayment ? "none" : "block";
+  if (deferredNote) deferredNote.hidden = !deferredPayment;
   referenceGroup.style.display = !deferredPayment && isMobilePay ? "block" : "none";
   if (bankInfo) {
     bankInfo.hidden = true;
@@ -2525,19 +2592,39 @@ function updateCheckoutPaymentFields() {
     if (bankInfo) bankInfo.style.display = "none";
     const hint = document.getElementById("checkout-payment-hint");
     if (hint) hint.textContent = "Cuenta abierta en esta mesa. El pedido pasa a cocina; al finalizar, paga con Caja.";
+    updateCheckoutSubmitButton();
     return;
   }
-  updateCheckoutAmountHint();
+  updateCheckoutAmountHint(updateSummary);
+  updateCheckoutSubmitButton();
 }
 
-function updateCheckoutAmountHint() {
+function updateCheckoutSubmitButton() {
+  const button = document.getElementById("checkout-summary-continue-button");
+  if (!button) return;
+  const orderType = document.getElementById("checkout-type")?.value;
+  const paymentMode = document.querySelector('input[name="modo_pago"]:checked')?.value || selectedMesaPaymentMode;
+  const deferredPayment = orderType === "mesa" && paymentMode === "PAGAR_DESPUES";
+  const method = document.getElementById("checkout-payment")?.value || "Efectivo";
+  button.textContent = deferredPayment
+    ? "CONFIRMAR CUENTA ABIERTA · ENVIAR A COCINA →"
+    : method === "Pago Móvil"
+      ? "ENVIAR COMPROBANTE · CONFIRMAR PEDIDO →"
+      : "CONFIRMAR PEDIDO · PAGAR EN CAJA →";
+  button.setAttribute(
+    "aria-describedby",
+    deferredPayment ? "checkout-deferred-payment-note" : "checkout-payment-hint"
+  );
+}
+
+function updateCheckoutAmountHint(updateSummary = true) {
   const hint = document.getElementById("checkout-payment-hint");
   if (!hint) return;
   const method = document.getElementById("checkout-payment")?.value || "Efectivo";
   const currency = document.getElementById("checkout-currency")?.value || "USD";
   const snap = computeCartPricingSnapshot();
   const total = snap.total;
-  updateCheckoutOrderSummary();
+  if (updateSummary) updateCheckoutOrderSummary();
   const paymentInstructions = document.getElementById("checkout-payment-instructions");
   if (paymentInstructions) paymentInstructions.hidden = method !== "Pago Móvil";
   if (method === "Pago Móvil") {
@@ -2617,8 +2704,8 @@ async function copyCheckoutValue(value, label) {
   }
 }
 
-function updateCheckoutOrderSummary() {
-  const snap = computeCartPricingSnapshot();
+function updateCheckoutOrderSummary(renderCartItems = false, pricingSnapshot = null) {
+  const snap = pricingSnapshot || computeCartPricingSnapshot();
   const subtotal = snap.rawSubtotal;
   const tax = snap.tax;
   const type = document.getElementById("checkout-type")?.value || "mesa";
@@ -2645,7 +2732,7 @@ function updateCheckoutOrderSummary() {
     }`;
   }
   const cartSummary = document.getElementById("checkout-cart-items");
-  if (cartSummary) {
+  if (cartSummary && renderCartItems) {
     cartSummary.innerHTML = toonCart.length
       ? toonCart.map(item => `<div class="checkout-item-row"><span>${escapeClientHtml(item.nombre)} × ${item.cantidad}</span><strong>${formatPriceDual(item.subtotal)}</strong></div>`).join("")
       : '<p class="checkout-empty-cart">No hay productos en el pedido.</p>';
@@ -2681,6 +2768,7 @@ function updateCheckoutOrderSummary() {
   if (pointsSummary) {
     pointsSummary.textContent = `Puntos estimados al pagar: ${earnedPoints}${earnedPoints ? " (se acreditan cuando Caja confirma el pago)" : ""}`;
   }
+  updateCheckoutSubmitButton();
 }
 
 let mobilePayScreenshotUrl = "";
@@ -2888,7 +2976,7 @@ async function submitFinalOrder() {
   }
 
   isSubmittingClientOrder = true;
-  const submitButton = document.querySelector('#screen-checkout button[data-client-action="submitFinalOrder"]');
+  const submitButton = document.querySelector(".screen.active .checkout-submit-button");
   const originalSubmitLabel = submitButton?.textContent;
   if (submitButton) {
     submitButton.disabled = true;
@@ -2937,6 +3025,7 @@ async function submitFinalOrder() {
     if (tipInput) tipInput.value = "";
     syncCheckoutTipControls();
     updateCartNavBadge();
+    renderToonCart();
 
     document.getElementById("track-order-num").innerText = `PEDIDO #${order.id}`;
     const waitingForCashier = order.estado_pago === "PENDIENTE" && order.modo_pago !== "PAGAR_DESPUES";
@@ -3409,21 +3498,34 @@ function openOrderModalityModal() {
 }
 
 function updateCheckoutProgress(screenId = document.querySelector(".screen.active")?.id) {
+  const orderType = document.getElementById("checkout-type")?.value;
+  const paymentMode = document.querySelector('input[name="modo_pago"]:checked')?.value || selectedMesaPaymentMode;
+  const isDeferredTableOrder = orderType === "mesa" && paymentMode === "PAGAR_DESPUES";
+  const deliveryStepLabel = document.getElementById("checkout-delivery-step-label");
+  const summaryStepLabel = document.getElementById("checkout-summary-step-label");
+  const summaryTitle = document.getElementById("checkout-summary-title");
+  if (deliveryStepLabel) deliveryStepLabel.textContent = "PASO 2 DE 4";
+  if (summaryStepLabel) summaryStepLabel.textContent = "PASO 3 DE 4";
+  if (summaryTitle) summaryTitle.textContent = isDeferredTableOrder
+    ? "Confirma tu cuenta abierta"
+    : "Revisa y confirma tu pedido";
   const activeStep = {
     "screen-carrito": 1,
     "screen-checkout-delivery": 2,
     "screen-checkout-summary": 3,
-    "screen-checkout": 4,
-    "screen-tracking": 5
+    "screen-checkout": 3,
+    "screen-tracking": 4
   }[screenId];
   if (!activeStep) return;
 
-  document.querySelectorAll(".checkout-progress [data-checkout-progress]").forEach(step => {
-    const stepNumber = Number(step.dataset.checkoutProgress);
-    step.classList.toggle("is-complete", stepNumber < activeStep);
-    step.classList.toggle("is-current", stepNumber === activeStep);
-    if (stepNumber === activeStep) step.setAttribute("aria-current", "step");
-    else step.removeAttribute("aria-current");
+  document.querySelectorAll(".checkout-progress").forEach(progress => {
+    progress.querySelectorAll("[data-checkout-progress]").forEach(step => {
+      const originalStep = Number(step.dataset.checkoutProgress);
+      step.classList.toggle("is-complete", originalStep < activeStep);
+      step.classList.toggle("is-current", originalStep === activeStep);
+      if (originalStep === activeStep) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
+    });
   });
 }
 
@@ -3432,10 +3534,11 @@ function startCheckoutFlow() {
     showClientToast("Agrega productos al carrito antes de continuar.", "warning");
     return;
   }
-  const preferredModality = isTableQrSession && currentDetectedMesa
-    ? "mesa"
-    : (document.getElementById("checkout-type")?.value || "delivery");
-  enterCheckout(preferredModality);
+  if (isTableQrSession && currentDetectedMesa) {
+    enterCheckout("mesa");
+    return;
+  }
+  openOrderModalityModal();
 }
 
 function validateCheckoutDelivery() {
@@ -3445,8 +3548,9 @@ function validateCheckoutDelivery() {
     return false;
   }
   if (type === "mesa") {
-    if (!currentDetectedMesa || !isAdminConfiguredTable(currentDetectedMesa)) {
-      showClientToast("Escanea el código QR de una mesa registrada por el restaurante.", "warning");
+    const tableIssue = currentDetectedMesa ? getTableOrderIssue(currentDetectedMesa) : "no tiene una mesa QR asignada.";
+    if (tableIssue) {
+      showClientToast(`No se puede continuar: ${tableIssue}`, "warning");
       openQrScannerModal();
       return false;
     }
@@ -3477,23 +3581,13 @@ function continueToOrderSummary() {
     return;
   }
   if (!validateCheckoutDelivery()) return;
-  updateCheckoutOrderSummary();
-  showScreen("screen-checkout-summary");
+  updateCheckoutOrderSummary(true);
+  updateCheckoutPaymentFields({ updateSummary: false });
+  showScreen("screen-checkout");
 }
 
 function continueToPayment() {
-  if (!toonCart.length) {
-    showClientToast("Tu carrito está vacío. Agrega productos antes de continuar.", "warning");
-    showScreen("screen-carrito");
-    return;
-  }
-  if (!validateCheckoutDelivery()) {
-    showScreen("screen-checkout-delivery");
-    return;
-  }
-  updateCheckoutOrderSummary();
-  updateCheckoutPaymentFields();
-  showScreen("screen-checkout");
+  continueToOrderSummary();
 }
 
 function selectOrderModality(modality) {
@@ -3936,7 +4030,7 @@ function _pickCreativeClientGreeting(user) {
 
 function showCreativeClientWelcomeNotification(force = false) {
   if (!force && _clientWelcomeShown) return;
-  if (typeof notifyHighPriority !== "function") return;
+  if (isTableQrSession) return;
   _clientWelcomeShown = true;
 
   const user = Auth.getUser();
@@ -3946,16 +4040,7 @@ function showCreativeClientWelcomeNotification(force = false) {
     ? `Tienes ${Number(user.puntos_fidelidad || 0)} pts • Explora el menú, arma combos sin filas, conecta tu mesa con QR o pide delivery, aplica cupones, paga con Pago Móvil y sigue tu pedido en vivo.`
     : "Explora el menú, escanea el QR de tu mesa con la cámara o pide delivery/retiro, arma combos con precio único, paga por Pago Móvil y sigue tu orden en tiempo real.";
 
-  notifyHighPriority({
-    area: "BIENVENIDA",
-    badgeText: "DONDE DAVID · BIENVENIDA",
-    title,
-    message: summary,
-    level: "high",
-    tag: force ? `client-welcome-${Date.now()}` : "client-welcome-boot",
-    silent: true,
-    autoDismissMs: 14000
-  });
+  showClientToast(`${title}. ${summary}`, "info", 7000);
 }
 
 function updateProfileUI() {
