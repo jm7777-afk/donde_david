@@ -153,6 +153,7 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
 
     assert 'src="/static/js/cliente-toon.js?v=7.7"' in page_source
     assert 'src="/static/js/appShell.js?v=7.2"' in page_source
+    assert 'href="/static/css/toon-theme.css?v=7.2"' in page_source
     assert 'id="checkout-step4-mesa-mode"' not in page_source
     assert page_source.count('name="modo_pago"') == 2  # two radio choices, one step
     assert 'id="mesa-payment-option-modal"' not in page_source
@@ -185,6 +186,9 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
     assert "function openProductModal(prodId)" in script_source
     assert "#product-detail-modal .product-detail-panel" in theme_css_source
     assert "#product-detail-modal .product-detail-card" not in theme_css_source
+    assert 'id="order-modality-modal">\n    <div class="order-modality-dialog">' in page_source
+    assert 'class="product-modal-card u-max-width-460px u-padding-1-75rem u-text-align-center"' not in page_source
+    assert ".order-modality-dialog" in theme_css_source
     assert "window.loadSharedPublicRestaurantConfig = loadSharedPublicRestaurantConfig" in (STATIC_DIR / "js" / "appShell.js").read_text(encoding="utf-8")
     assert "window.loadSharedPublicRestaurantConfig()" in script_source
 

@@ -448,6 +448,29 @@ h1.hero-title {
   padding: clamp(20px, 3vw, 28px);
 }
 
+.order-modality-dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 1.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: 0 24px 70px rgba(2, 6, 23, 0.48);
+  text-align: center;
+  animation: modalUp var(--duration-slow) var(--ease-out-expo);
+}
+
+.order-modality-dialog h3 {
+  margin-right: 52px;
+  color: var(--text-primary);
+}
+
 .product-modal-card h2,
 .product-modal-card h3,
 .modal-card h2,
@@ -943,6 +966,10 @@ h1.hero-title {
     font-size: 0.9rem;
   }
   .product-modal-card {
+    max-height: 92vh;
+    padding: 1.25rem;
+  }
+  .order-modality-dialog {
     max-height: 92vh;
     padding: 1.25rem;
   }
