@@ -2690,10 +2690,21 @@ select {
   color: var(--neon-red);
 }
 
-#product-detail-modal .product-detail-card {
+#product-detail-modal .product-detail-panel {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
   max-width: 560px;
-  border-color: rgba(255,188,13,.75);
+  max-height: 88vh;
+  max-height: 88dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid rgba(255,188,13,.75);
+  border-radius: var(--radius-lg);
   background: linear-gradient(160deg, #171d29, #0d1119);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+  padding: clamp(20px, 3vw, 28px);
+  animation: modalUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 #product-detail-modal .product-hero-img {

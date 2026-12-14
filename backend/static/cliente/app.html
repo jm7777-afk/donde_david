@@ -8,7 +8,7 @@
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#FFBC0D">
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.1">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
   
   <!-- Leaflet Maps CSS & JS para Ubicación Exacta de Delivery -->
@@ -20,8 +20,8 @@
   <script src="/static/vendor/html5-qrcode-2.3.8.min.js"></script>
 
   <link rel="stylesheet" href="/static/css/login.css?v=7.1">
-  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.3">
-  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.4">
+  <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.1">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
 </head>
 <body class="toon-theme"><nav id="app-sidebar"></nav>
@@ -678,25 +678,6 @@
     </div>
   </div>
 
-  <!-- MODAL SELECCIÓN MODO PAGO EN MESA (PAGAR ANTES VS PAGAR DESPUÉS) -->
-  <div class="product-modal-backdrop" id="mesa-payment-option-modal">
-    <div class="product-modal-card u-max-width-440px u-padding-1-75rem u-text-align-center">
-      <button class="modal-close-btn" data-client-action="closeModal" data-client-arg-1="mesa-payment-option-modal">&times;</button>
-      <span class="u-font-size-2-8rem"><i data-lucide="credit-card" class="client-icon" aria-hidden="true"></i></span>
-      <h3 class="u-font-size-1-4rem u-font-weight-900 u-color-token-cyan-accent u-margin-top-0-3rem">OPCIÓN DE PAGO EN MESA</h3>
-      <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-bottom-1-25rem">¿Deseas pagar ahora o mantener tu cuenta abierta para pagar al salir?</p>
-
-      <div class="u-display-flex u-flex-direction-column u-gap-0-85rem">
-        <button class="btn-gold u-padding-1rem u-font-size-1rem" data-client-action="chooseMesaPaymentMode" data-client-arg-1="PAGAR_ANTES">
-          <i data-lucide="zap" class="client-icon" aria-hidden="true"></i> CONTINUAR AL PAGO
-        </button>
-        <button class="btn-gold u-padding-1rem u-font-size-1rem u-background-rgba-255-255-255-0-08 u-border-1px-solid-token-gold-accent u-color-hex-fff" data-client-action="chooseMesaPaymentMode" data-client-arg-1="PAGAR_DESPUES">
-          <i data-lucide="receipt" class="client-icon" aria-hidden="true"></i> CUENTA ABIERTA (PAGAR AL SALIR)
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL SELECCIÓN DE UBICACIÓN MAPA DELIVERY (LEAFLET GPS PICKER) -->
   <div class="product-modal-backdrop" id="delivery-map-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
@@ -745,7 +726,7 @@
 
   <!-- MODAL DE DETALLE Y PERSONALIZACIÓN DE INGREDIENTES Y EXTRAS POR CATEGORÍA (REQUERIMIENTO #2 & #5) -->
   <div class="product-modal-backdrop" id="product-detail-modal">
-    <div class="product-modal-card product-detail-card">
+    <div class="product-detail-panel">
       <button class="modal-close-btn" type="button" aria-label="Cerrar detalle del producto" data-client-action="closeProductModal">&times;</button>
       <div class="product-hero-media-wrap" data-client-action="openDishLightbox" role="button" tabindex="0" aria-label="Ampliar y ver galería de fotos del plato">
         <img id="modal-product-img" src="" class="product-hero-img" alt="Producto">
@@ -864,11 +845,11 @@
 
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/cliente-toon.js?v=7.6"></script>
-  <script src="/static/js/appShell.js?v=7.1"></script>
+  <script src="/static/js/cliente-toon.js?v=7.7"></script>
+  <script src="/static/js/appShell.js?v=7.2"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("/static/sw.js?v=7.2", { scope: "/static/" })
+      navigator.serviceWorker.register("/static/sw.js?v=7.4", { scope: "/static/" })
         .then(reg => {
           reg.update();
         })

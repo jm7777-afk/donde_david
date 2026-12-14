@@ -259,38 +259,51 @@ if (typeof document !== "undefined") {
   window.addEventListener("load", cleanHeaderSubtitles);
 }
 
+let sharedPublicRestaurantConfigRequest = null;
+
+function loadSharedPublicRestaurantConfig() {
+  if (!sharedPublicRestaurantConfigRequest) {
+    sharedPublicRestaurantConfigRequest = fetch("/api/v1/cliente/configuraciones-publicas")
+      .then(res => {
+        if (!res.ok) throw new Error("No se pudo cargar la configuración pública del restaurante.");
+        return res.json();
+      })
+      .finally(() => {
+        sharedPublicRestaurantConfigRequest = null;
+      });
+  }
+  return sharedPublicRestaurantConfigRequest;
+}
+
+window.loadSharedPublicRestaurantConfig = loadSharedPublicRestaurantConfig;
+
 async function updateHeaderBcvRate() {
   const el = document.getElementById("hdr-bcv-rate");
   try {
-    const res = await fetch("/api/v1/cliente/configuraciones-publicas");
-    if (res.ok) {
-      const cfg = await res.json();
-      const brandName = String(cfg.nombre_restaurante || "DONDE DAVID | FAST FOOD").trim();
-      const brandEl = document.getElementById("header-restaurant-name");
-      if (brandEl) brandEl.textContent = brandName;
-      const brandLink = document.querySelector(".universal-brand");
-      if (brandLink) brandLink.setAttribute("aria-label", `${brandName}. Recargar página`);
-      if (detectSystemRole() === "landing") {
-        document.title = brandName;
-        const ogTitle = document.querySelector('meta[property="og:title"]');
-        if (ogTitle) ogTitle.setAttribute("content", brandName);
-      }
-      const rateCurrency = cfg.moneda_referencia_tasa === "EUR" ? "EUR" : "USD";
-      const rateValue = Number(rateCurrency === "EUR" ? cfg.tasa_cambio_eur : cfg.tasa_cambio_bs);
-      const usdRate = Number(cfg.tasa_cambio_bs);
-      if (typeof tasaCambioBs !== "undefined") {
-        tasaCambioBs = Number.isFinite(usdRate) && usdRate > 0 ? usdRate : null;
-      }
-      const rateBadge = document.querySelector(".bcv-rate-badge");
-      if (rateBadge) {
-        rateBadge.title = `Tasa oficial en bolívares por ${rateCurrency === "EUR" ? "euro" : "dólar"}`;
-        rateBadge.setAttribute("aria-label", rateBadge.title);
-      }
-      if (Number.isFinite(rateValue) && rateValue > 0) {
-        if (el) el.innerText = `Bs. ${rateValue.toFixed(2)}/${rateCurrency === "EUR" ? "€" : "$"}`;
-      } else if (el) {
-        el.innerText = "No disponible";
-      }
+    const cfg = await loadSharedPublicRestaurantConfig();
+    const brandName = String(cfg.nombre_restaurante || "DONDE DAVID | FAST FOOD").trim();
+    const brandEl = document.getElementById("header-restaurant-name");
+    if (brandEl) brandEl.textContent = brandName;
+    const brandLink = document.querySelector(".universal-brand");
+    if (brandLink) brandLink.setAttribute("aria-label", `${brandName}. Recargar página`);
+    if (detectSystemRole() === "landing") {
+      document.title = brandName;
+      const ogTitle = document.querySelector('meta[property="og:title"]');
+      if (ogTitle) ogTitle.setAttribute("content", brandName);
+    }
+    const rateCurrency = cfg.moneda_referencia_tasa === "EUR" ? "EUR" : "USD";
+    const rateValue = Number(rateCurrency === "EUR" ? cfg.tasa_cambio_eur : cfg.tasa_cambio_bs);
+    const usdRate = Number(cfg.tasa_cambio_bs);
+    if (typeof tasaCambioBs !== "undefined") {
+      tasaCambioBs = Number.isFinite(usdRate) && usdRate > 0 ? usdRate : null;
+    }
+    const rateBadge = document.querySelector(".bcv-rate-badge");
+    if (rateBadge) {
+      rateBadge.title = `Tasa oficial en bolívares por ${rateCurrency === "EUR" ? "euro" : "dólar"}`;
+      rateBadge.setAttribute("aria-label", rateBadge.title);
+    }
+    if (Number.isFinite(rateValue) && rateValue > 0) {
+      if (el) el.innerText = `Bs. ${rateValue.toFixed(2)}/${rateCurrency === "EUR" ? "€" : "$"}`;
     } else if (el) {
       el.innerText = "No disponible";
     }

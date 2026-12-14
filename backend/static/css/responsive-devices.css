@@ -59,7 +59,8 @@ canvas {
     padding: 0 !important;
   }
 
-  .product-modal-card {
+  .product-modal-card,
+  #product-detail-modal .product-detail-panel {
     max-width: 100% !important;
     width: 100% !important;
     max-height: 90dvh !important;
