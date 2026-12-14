@@ -151,9 +151,9 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
     css_source = (STATIC_DIR / "css" / "pages" / "cliente-app.css").read_text(encoding="utf-8")
     theme_css_source = (STATIC_DIR / "css" / "toon-theme.css").read_text(encoding="utf-8")
 
-    assert 'src="/static/js/cliente-toon.js?v=7.7"' in page_source
+    assert 'src="/static/js/cliente-toon.js?v=7.8"' in page_source
     assert 'src="/static/js/appShell.js?v=7.2"' in page_source
-    assert 'href="/static/css/toon-theme.css?v=7.2"' in page_source
+    assert 'href="/static/css/toon-theme.css?v=7.3"' in page_source
     assert 'id="checkout-step4-mesa-mode"' not in page_source
     assert page_source.count('name="modo_pago"') == 2  # two radio choices, one step
     assert 'id="mesa-payment-option-modal"' not in page_source
@@ -170,7 +170,9 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
     assert 'orderType === "mesa" && paymentMode === "PAGAR_DESPUES"' in script_source
     assert 'updateCheckoutProgress(screenId)' in script_source
     assert 'if (screenId === "screen-checkout-summary") screenId = "screen-checkout";' in script_source
-    assert "openOrderModalityModal();" in script_source
+    assert "function startCheckoutFlow()" in script_source
+    assert 'enterCheckout(isTableQrSession && currentDetectedMesa ? "mesa" : "llevar")' in script_source
+    assert "startCheckoutFlow();" in script_source
     assert 'showScreen("screen-checkout");' in script_source
     assert "cambiar-mesa" not in page_source
     assert "#checkout-type[hidden]" in css_source
@@ -186,9 +188,9 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
     assert "function openProductModal(prodId)" in script_source
     assert "#product-detail-modal .product-detail-panel" in theme_css_source
     assert "#product-detail-modal .product-detail-card" not in theme_css_source
-    assert 'id="order-modality-modal">\n    <div class="order-modality-dialog">' in page_source
-    assert 'class="product-modal-card u-max-width-460px u-padding-1-75rem u-text-align-center"' not in page_source
-    assert ".order-modality-dialog" in theme_css_source
+    assert 'id="order-modality-modal"' not in page_source
+    assert "order-modality-dialog" not in theme_css_source
+    assert "function selectOrderModality(" not in script_source
     assert "window.loadSharedPublicRestaurantConfig = loadSharedPublicRestaurantConfig" in (STATIC_DIR / "js" / "appShell.js").read_text(encoding="utf-8")
     assert "window.loadSharedPublicRestaurantConfig()" in script_source
 
@@ -480,7 +482,7 @@ def test_admin_uses_lucide_and_delegated_events_without_inline_code():
     assert declared_actions - {"adminLogout", "adminPrint"} <= allowed_actions
     assert 'data-admin-action="${p.activo ? "deleteProducto" : "restoreProducto"}"' in script_source
     assert 'data-admin-action="toggleUserActive"' in script_source
-    assert 'CACHE_NAME = "donde-david-pwa-v84"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    assert 'CACHE_NAME = "donde-david-pwa-v85"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
 
     for source in (page_source, script_source):
         assert not any(

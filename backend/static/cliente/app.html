@@ -8,7 +8,7 @@
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#FFBC0D">
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.2">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.3">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
   
   <!-- Leaflet Maps CSS & JS para Ubicación Exacta de Delivery -->
@@ -653,31 +653,6 @@
     </div>
   </div>
 
-  <!-- MODAL DE SELECCIÓN DE MODALIDAD (MESA / LLEVAR / DELIVERY) - ESTILO CASHEA -->
-  <div class="product-modal-backdrop" id="order-modality-modal">
-    <div class="order-modality-dialog">
-      <button class="modal-close-btn" data-client-action="closeModal" data-client-arg-1="order-modality-modal">&times;</button>
-      <span class="u-font-size-2-8rem"><i data-lucide="zap" class="client-icon" aria-hidden="true"></i></span>
-      <h3 class="u-font-size-1-4rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-3rem">¿CÓMO DESEAS RECIBIR TU PEDIDO?</h3>
-      <p class="u-color-token-text-muted u-font-size-0-85rem u-margin-bottom-1-25rem">Elige cómo recibirás tu pedido. Puedes continuar como invitado.</p>
-
-      <div class="u-display-flex u-flex-direction-column u-gap-0-85rem u-margin-bottom-1-25rem">
-        <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-00f5d4-hex-00b4d8 u-color-hex-000" data-client-action="selectOrderModality" data-client-arg-1="mesa">
-          <span><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> COMER AQUÍ · ESCANEAR MESA</span>
-          <span>→</span>
-        </button>
-        <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-ffb703-hex-ff7a00 u-color-hex-000" data-client-action="selectOrderModality" data-client-arg-1="llevar">
-          <span><i data-lucide="shopping-bag" class="client-icon" aria-hidden="true"></i> RECOGER EN MOSTRADOR</span>
-          <span>→</span>
-        </button>
-        <button class="btn-gold u-padding-1rem u-font-size-1rem u-display-flex u-align-items-center u-justify-content-space-between u-background-linear-gradient-135deg-hex-a855f7-hex-6366f1 u-color-hex-fff" data-client-action="selectOrderModality" data-client-arg-1="delivery">
-          <span><i data-lucide="bike" class="client-icon" aria-hidden="true"></i> RECIBIR A DOMICILIO</span>
-          <span>→</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL SELECCIÓN DE UBICACIÓN MAPA DELIVERY (LEAFLET GPS PICKER) -->
   <div class="product-modal-backdrop" id="delivery-map-modal">
     <div class="product-modal-card u-max-width-480px u-padding-1-5rem">
@@ -845,11 +820,11 @@
 
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/cliente-toon.js?v=7.7"></script>
+  <script src="/static/js/cliente-toon.js?v=7.8"></script>
   <script src="/static/js/appShell.js?v=7.2"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("/static/sw.js?v=7.4", { scope: "/static/" })
+      navigator.serviceWorker.register("/static/sw.js?v=7.5", { scope: "/static/" })
         .then(reg => {
           reg.update();
         })

@@ -3515,10 +3515,6 @@ let googleMapsApiPromise = null;
 let selectedDeliveryCoords = null;
 let currentRatingStars = 5;
 
-function openOrderModalityModal() {
-  openModal("order-modality-modal");
-}
-
 function updateCheckoutProgress(screenId = document.querySelector(".screen.active")?.id) {
   const orderType = document.getElementById("checkout-type")?.value;
   const paymentMode = document.querySelector('input[name="modo_pago"]:checked')?.value || selectedMesaPaymentMode;
@@ -3556,11 +3552,7 @@ function startCheckoutFlow() {
     showClientToast("Agrega productos al carrito antes de continuar.", "warning");
     return;
   }
-  if (isTableQrSession && currentDetectedMesa) {
-    enterCheckout("mesa");
-    return;
-  }
-  openOrderModalityModal();
+  enterCheckout(isTableQrSession && currentDetectedMesa ? "mesa" : "llevar");
 }
 
 function validateCheckoutDelivery() {
@@ -3610,30 +3602,6 @@ function continueToOrderSummary() {
 
 function continueToPayment() {
   continueToOrderSummary();
-}
-
-function selectOrderModality(modality) {
-  selectedModality = modality;
-  closeModal("order-modality-modal");
-
-  if (modality === "mesa") {
-    selectedMesaPaymentMode = "PAGAR_ANTES";
-    if (!currentDetectedMesa) {
-      showClientToast("Por favor escanea el código QR de tu mesa", "info");
-      openQrScannerModal();
-      return;
-    }
-    enterCheckout(modality);
-  } else if (modality === "llevar") {
-    selectedMesaPaymentMode = "PAGAR_ANTES";
-    enterCheckout(modality);
-  } else if (modality === "delivery") {
-    const u = Auth.getUser();
-    if (!u) {
-      showClientToast("Puedes continuar como invitado; inicia sesión si quieres acumular puntos.", "info");
-    }
-    enterCheckout(modality);
-  }
 }
 
 function enterCheckout(modality) {
@@ -4400,7 +4368,7 @@ async function repeatLastOrderOneClick() {
   toonCart.push(...items);
   updateCartNavBadge();
   showClientToast(`Pedido #${lastUserOrderId} cargado. Revisa precios y modalidad antes de confirmar.`, "success");
-  openOrderModalityModal();
+  startCheckoutFlow();
 }
 
 async function sendTableServiceRequest(type) {
@@ -4442,7 +4410,7 @@ const CLIENT_DELEGATED_ACTIONS = new Set([
   "nextCarouselSlide", "refreshTrackedOrder", "redeemLoyaltyReward",
   "removeToonCartItem", "reorderHistoryOrder", "repeatLastOrderOneClick",
   "sanitizeFourDigitRef", "selectDishLightboxSlide", "selectModalHeroSlide",
-  "selectOrderModality", "sendTableServiceRequest", "setCarouselSlide",
+  "sendTableServiceRequest", "setCarouselSlide",
   "setCheckoutModalityQuick", "setCheckoutTipAmount", "setMenuModeFilter",
   "setRatingStars", "showScreen", "startCheckoutFlow", "startClientTour",
   "startRealCameraQrScanner", "stepDishLightbox", "submitClientLogin",
