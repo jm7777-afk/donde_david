@@ -342,6 +342,35 @@ def test_guest_order_tracking_requires_opaque_token(client):
     assert tracked.status_code == 200
     assert tracked.json()["estado"] == order["estado"]
     assert "token_seguimiento" not in tracked.json()
+    assert tracked.json()["factura"] is None
+    assert tracked.json()["codigo_retiro"] == order["codigo_retiro"]
+
+    cashier_headers = _login(client, "caja", "caja123")
+    active_shift = client.get("/api/v1/caja/turno-activo", headers=cashier_headers)
+    if active_shift.status_code == 404:
+        opened = client.post(
+            "/api/v1/caja/abrir-turno",
+            headers=cashier_headers,
+            json={"monto_apertura": 0},
+        )
+        assert opened.status_code == 200, opened.text
+    paid = client.post(
+        f"/api/v1/caja/pedidos/{order['id']}/cobrar",
+        headers=cashier_headers,
+        json={
+            "metodo_pago": "Efectivo",
+            "monto_recibido": order["total"],
+            "moneda_pago": "USD",
+        },
+    )
+    assert paid.status_code == 200, paid.text
+    assert client.get(tracking_url).status_code == 404
+    paid_tracking = client.get(tracking_url, headers={"X-Order-Tracking-Token": token})
+    assert paid_tracking.status_code == 200, paid_tracking.text
+    invoice = paid_tracking.json()["factura"]
+    assert invoice["factura_numero"] == paid.json()["factura_numero"]
+    assert invoice["detalles"][0]["producto"] == product["nombre"]
+    assert invoice["total"] == order["total"]
 
 
 def test_product_loyalty_points_are_credited_only_after_payment(client):
@@ -679,6 +708,7 @@ def test_delivery_courier_location_is_private_and_available_during_route(client)
     })
     assert created.status_code == 201, created.text
     order = created.json()
+    tracking_url = f"/api/v1/cliente/pedidos/{order['id']}/seguimiento"
 
     active_shift = client.get("/api/v1/caja/turno-activo", headers=cashier_headers)
     if active_shift.status_code == 404:
@@ -694,6 +724,13 @@ def test_delivery_courier_location_is_private_and_available_during_route(client)
         },
     )
     assert paid.status_code == 200, paid.text
+    before_route_tracking = client.get(tracking_url, headers={
+        **customer_headers,
+        "X-Order-Tracking-Token": order["token_seguimiento"],
+    })
+    assert before_route_tracking.status_code == 200, before_route_tracking.text
+    assert before_route_tracking.json()["factura"]["factura_numero"] == paid.json()["factura_numero"]
+    assert before_route_tracking.json()["codigo_otp"] is None
     assigned = client.post(
         f"/api/v1/delivery/despacho/pedidos/{order['id']}/asignar",
         headers=admin_headers,
@@ -732,7 +769,6 @@ def test_delivery_courier_location_is_private_and_available_during_route(client)
     )
     assert location.status_code == 200, location.text
 
-    tracking_url = f"/api/v1/cliente/pedidos/{order['id']}/seguimiento"
     assert client.get(tracking_url).status_code == 404
     tracking = client.get(tracking_url, headers={
         **customer_headers,
@@ -743,6 +779,7 @@ def test_delivery_courier_location_is_private_and_available_during_route(client)
     assert result["repartidor_lat"] == 10.49
     assert result["repartidor_lng"] == -66.91
     assert result["repartidor_nombre"]
+    assert result["factura"]["factura_numero"] == paid.json()["factura_numero"]
     assert order["codigo_otp"] is None
     assert len(result["codigo_otp"]) == 6
 

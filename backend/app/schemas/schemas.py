@@ -415,6 +415,18 @@ class PedidoOut(PedidoBaseOut):
     codigo_otp: Optional[str] = None
 
 
+class PedidoRetiroOut(BaseModel):
+    id: int
+    numero_mesa: str
+    tipo: str
+    total: float
+    nombre_factura: Optional[str] = None
+    estado_retiro: Optional[str] = None
+    fecha_creacion: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class PedidoCreadoOut(PedidoOut):
     codigo_retiro: Optional[str] = None
     token_seguimiento: Optional[str] = None

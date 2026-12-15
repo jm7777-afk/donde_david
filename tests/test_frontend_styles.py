@@ -88,7 +88,7 @@ def test_client_login_modal_matches_employee_login_visual_system():
     css_source = (STATIC_DIR / "css" / "pages" / "cliente-app.css").read_text(encoding="utf-8")
     staff_login_css = (STATIC_DIR / "css" / "login.css").read_text(encoding="utf-8")
 
-    assert 'href="/static/css/pages/cliente-app.css?v=7.5"' in page_source
+    assert 'href="/static/css/pages/cliente-app.css?v=7.6"' in page_source
     assert 'href="/static/css/login.css?v=7.1"' in page_source
     assert 'class="product-modal-card auth-modal-card auth-client-login-card"' in page_source
     assert 'class="auth-client-login-story login-story"' in page_source
@@ -151,7 +151,7 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
     css_source = (STATIC_DIR / "css" / "pages" / "cliente-app.css").read_text(encoding="utf-8")
     theme_css_source = (STATIC_DIR / "css" / "toon-theme.css").read_text(encoding="utf-8")
 
-    assert 'src="/static/js/cliente-toon.js?v=8.0"' in page_source
+    assert 'src="/static/js/cliente-toon.js?v=8.1"' in page_source
     assert 'src="/static/js/appShell.js?v=7.2"' in page_source
     assert 'href="/static/css/toon-theme.css?v=7.4"' in page_source
     assert 'id="checkout-step4-mesa-mode"' not in page_source
@@ -201,6 +201,11 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
     assert 'data-client-action="setRatingComment"' in page_source
     assert "function setRatingComment(" in script_source
     assert "function getMobilePaymentOcrMismatch(" in script_source
+    assert 'id="track-invoice-download"' in page_source
+    assert 'id="track-pickup-code-value"' in page_source
+    assert "function renderTrackedInvoice(" in script_source
+    assert 'canvas.toDataURL("image/png")' in script_source
+    assert ".client-invoice-image" in css_source
     load_categories_function = script_source.split(
         "async function loadToonCategories() {", 1
     )[1].split("\n}\n", 1)[0]
@@ -396,6 +401,18 @@ def test_kitchen_and_waiter_use_lucide_and_delegated_events_without_inline_code(
 
     assert "/api/v1/cocina/pedidos/${orderId}/estado" in script_sources["kitchen"]
     assert "/api/v1/mesero/pedidos" in script_sources["waiter"]
+    assert 'id="mesero-pickup-orders-list"' in page_sources["waiter"]
+    assert "/api/v1/mesero/pedidos-retiro" in script_sources["waiter"]
+    assert "/confirmar-retiro" in script_sources["waiter"]
+    waiter_css = (STATIC_DIR / "css" / "pages" / "mesero-panel.css").read_text(encoding="utf-8")
+    assert ".mesero-pickup-code" in waiter_css
+    assert "caret-color: #ffc400" in waiter_css
+    caja_css = (STATIC_DIR / "css" / "pages" / "caja-panel.css").read_text(encoding="utf-8")
+    assert ".caja-pickup-card input.form-control" in caja_css
+    assert "-webkit-text-fill-color: #f8fafc !important" in caja_css
+    delivery_css = (STATIC_DIR / "css" / "pages" / "delivery-panel.css").read_text(encoding="utf-8")
+    assert ".delivery-otp-field .form-control" in delivery_css
+    assert "caret-color: var(--cyan-accent, #00f5d4)" in delivery_css
     assert 'class="btn btn-outline mesa-action"' not in script_sources["waiter"]
     assert "async function loadWaiterProducts()" in script_sources["waiter"]
     assert 'data-mesero-action="retryWaiterProducts"' in script_sources["waiter"]
@@ -508,7 +525,7 @@ def test_admin_uses_lucide_and_delegated_events_without_inline_code():
     assert declared_actions - {"adminLogout", "adminPrint"} <= allowed_actions
     assert 'data-admin-action="${p.activo ? "deleteProducto" : "restoreProducto"}"' in script_source
     assert 'data-admin-action="toggleUserActive"' in script_source
-    assert 'CACHE_NAME = "donde-david-pwa-v87"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    assert 'CACHE_NAME = "donde-david-pwa-v88"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
 
     for source in (page_source, script_source):
         assert not any(

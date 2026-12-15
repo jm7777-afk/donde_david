@@ -448,6 +448,7 @@ def test_full_e2e_qr_kitchen_waiter_cashier_cleaning_flow(client):
     finally:
         db.close()
 
+
     product = next(p for p in client.get("/api/v1/cliente/productos").json() if p["stock"] > 0)
 
     # 1. Guest submits QR table order with PAGAR_DESPUES
@@ -485,6 +486,60 @@ def test_full_e2e_qr_kitchen_waiter_cashier_cleaning_flow(client):
     assert client.put(f"/api/v1/mesero/mesas/{mesa_id}/limpieza", headers=waiter_headers, json={"accion": "FINALIZAR"}).status_code == 200
     mesas = client.get("/api/v1/mesero/mesas", headers=waiter_headers).json()
     assert next(m for m in mesas if m["id"] == mesa_id)["estado"] == "LIBRE"
+
+
+def test_mesero_can_confirm_ready_pickup_with_customer_code(client):
+    mesero_user, mesero_pwd, _ = _create_user_in_db("mesero")
+    waiter_headers = _login(client, mesero_user, mesero_pwd)
+    customer_headers = _login(client, "javier", "javier123")
+    admin_headers = _login(client, "admin", "admin123")
+
+    product = next(
+        item for item in client.get("/api/v1/cliente/productos").json()
+        if item["stock"] > 0
+    )
+    created = client.post("/api/v1/cliente/pedidos", headers=customer_headers, json={
+        "numero_mesa": "Mostrador",
+        "tipo": "llevar",
+        "modo_pago": "PAGAR_ANTES",
+        "metodo_pago": "Efectivo",
+        "detalles": [{"producto_id": product["id"], "cantidad": 1}],
+    })
+    assert created.status_code == 201, created.text
+    order = created.json()
+
+    ready = client.put(
+        f"/api/v1/cocina/pedidos/{order['id']}/estado?estado=LISTO",
+        headers=admin_headers,
+    )
+    assert ready.status_code == 200, ready.text
+
+    queue = client.get("/api/v1/mesero/pedidos-retiro", headers=waiter_headers)
+    assert queue.status_code == 200, queue.text
+    assert any(item["id"] == order["id"] for item in queue.json())
+    assert all("codigo_retiro" not in item for item in queue.json())
+    pickup_order = next(item for item in queue.json() if item["id"] == order["id"])
+    assert "codigo_otp" not in pickup_order
+    assert "captura_pago_url" not in pickup_order
+    assert "referencia_pago" not in pickup_order
+
+    denied = client.get("/api/v1/mesero/pedidos-retiro", headers=customer_headers)
+    assert denied.status_code == 403
+    wrong_code = "000000" if order["codigo_retiro"] != "000000" else "999999"
+    invalid = client.post(
+        f"/api/v1/mesero/pedidos/{order['id']}/confirmar-retiro",
+        headers=waiter_headers,
+        json={"codigo_retiro": wrong_code},
+    )
+    assert invalid.status_code == 422
+
+    confirmed = client.post(
+        f"/api/v1/mesero/pedidos/{order['id']}/confirmar-retiro",
+        headers=waiter_headers,
+        json={"codigo_retiro": order["codigo_retiro"]},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["estado_retiro"] == "RETIRADO"
 
 
 def test_security_and_frontend_contract_hygiene():

@@ -11,7 +11,15 @@ from backend.app.models.pedido import Pedido
 from backend.app.models.mesa import Mesa
 from backend.app.models.turno import Turno
 from backend.app.models.solicitud_mesa import SolicitudMesa
-from backend.app.schemas.schemas import PedidoOut, PedidoCreate, CambiarMesaRequest, SolicitudMesaEstado, MesaLimpiezaRequest
+from backend.app.schemas.schemas import (
+    PedidoOut,
+    PedidoCreate,
+    CambiarMesaRequest,
+    SolicitudMesaEstado,
+    MesaLimpiezaRequest,
+    ConfirmarRetiroRequest,
+    PedidoRetiroOut,
+)
 from backend.app.services.orders import (
     get_pricing_config,
     prepare_order_items,
@@ -20,6 +28,7 @@ from backend.app.services.orders import (
     collect_stock_alerts,
     deduct_order_stock,
 )
+from backend.app.services.pickup import confirm_pickup_order
 from backend.app.services.tables import has_active_table_orders, parse_table_number, refresh_table_state
 from backend.app.websockets.manager import ws_manager
 
@@ -175,6 +184,29 @@ def get_pedidos_activos_mesero(
         Pedido.tipo == "mesa",
         Pedido.estado.in_(["PENDIENTE", "COBRADO", "EN_PREPARACION", "LISTO"])
     ).order_by(Pedido.fecha_creacion.asc()).all()
+
+
+@router.get("/pedidos-retiro", response_model=List[PedidoRetiroOut])
+def get_pedidos_retiro_mesero(
+    db: Session = Depends(get_db),
+    user=Depends(require_roles(["admin", "supervisor", "mesero", "caja"])),
+):
+    return db.query(Pedido).filter(
+        Pedido.tipo == "llevar",
+        Pedido.estado_retiro == "LISTO_PARA_RETIRAR",
+        Pedido.estado != "ENTREGADO",
+    ).order_by(Pedido.fecha_creacion.asc()).all()
+
+
+@router.post("/pedidos/{pedido_id}/confirmar-retiro")
+async def confirmar_retiro_pedido_mesero(
+    pedido_id: int,
+    data: ConfirmarRetiroRequest,
+    db: Session = Depends(get_db),
+    user=Depends(require_roles(["admin", "supervisor", "mesero", "caja"])),
+):
+    return await confirm_pickup_order(db, pedido_id, data.codigo_retiro, user)
+
 
 @router.post("/pedidos/{pedido_id}/cambiar-mesa")
 async def cambiar_mesa_pedido(

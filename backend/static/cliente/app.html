@@ -20,7 +20,7 @@
   <script src="/static/vendor/html5-qrcode-2.3.8.min.js"></script>
 
   <link rel="stylesheet" href="/static/css/login.css?v=7.1">
-  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.5">
+  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.6">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.1">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
 </head>
@@ -411,6 +411,20 @@
           <p class="u-margin-0p4rem-0-0">Comparte este código con el repartidor solo cuando recibas tu pedido.</p>
           <strong id="track-delivery-code-value" class="u-display-block u-font-size-1-6rem u-letter-spacing-0p2rem u-color-token-gold-accent u-margin-top-0p4rem"></strong>
         </div>
+        <div id="track-pickup-code" hidden class="u-margin-top-1rem u-padding-1rem u-border-1px-solid-token-gold-accent u-border-radius-12px u-background-rgba-255-183-3-0p1">
+          <strong><i data-lucide="key" class="client-icon" aria-hidden="true"></i> Código para retirar</strong>
+          <p class="u-margin-0p4rem-0-0">Muéstralo en Caja cuando recojas tu pedido.</p>
+          <strong id="track-pickup-code-value" class="u-display-block u-font-size-1-6rem u-letter-spacing-0p2rem u-color-token-gold-accent u-margin-top-0p4rem"></strong>
+        </div>
+        <section id="track-invoice-card" class="client-invoice-card" hidden aria-labelledby="track-invoice-heading">
+          <h3 id="track-invoice-heading">Factura pagada</h3>
+          <p id="track-invoice-status" role="status" aria-live="polite"></p>
+          <img id="track-invoice-image" class="client-invoice-image" alt="Factura de compra descargable" hidden>
+          <a id="track-invoice-download" class="btn-gold client-invoice-download u-width-100" hidden download>
+            <i data-lucide="download" class="client-icon" aria-hidden="true"></i>
+            Descargar factura y código
+          </a>
+        </section>
         <div id="track-order-map" class="u-margin-top-1rem"></div>
         <button class="btn-outline u-width-100 u-margin-top-0p75rem" data-client-action="refreshTrackedOrder"><i data-lucide="refresh-cw" class="client-icon" aria-hidden="true"></i> Actualizar estado</button>
 
@@ -841,11 +855,11 @@
 
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/cliente-toon.js?v=8.0"></script>
+  <script src="/static/js/cliente-toon.js?v=8.1"></script>
   <script src="/static/js/appShell.js?v=7.2"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("/static/sw.js?v=7.6", { scope: "/static/" })
+      navigator.serviceWorker.register("/static/sw.js?v=7.7", { scope: "/static/" })
         .then(reg => {
           reg.update();
         })

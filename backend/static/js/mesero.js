@@ -17,7 +17,7 @@ function escapeMeseroHtml(value) {
 
 const meseroIconNames = new Set([
   "bell", "utensils", "clipboard-list", "refresh-cw", "log-out", "globe-2", "map-pin",
-  "sun", "cup-soda", "check", "notebook-pen", "flame", "user-round", "sparkles",
+  "sun", "cup-soda", "check", "notebook-pen", "flame", "user-round", "sparkles", "package-check",
   "clock-3", "circle-check", "circle-alert", "plus", "minus", "banknote", "menu"
 ]);
 
@@ -67,6 +67,8 @@ function renderMeseroShellIcons() {
 
 const meseroActions = {
   loadMeseroData,
+  loadPickupOrders,
+  confirmMeseroPickup,
   setMeseroZoneFilter,
   openWaiterOrderModal,
   retryWaiterProducts,
@@ -188,7 +190,77 @@ function formatPriceDual(usdAmount) {
 }
 
 async function loadMeseroData() {
-  await Promise.all([loadMesas(), loadPedidosActivos(), loadSolicitudesMesa()]);
+  await Promise.all([loadMesas(), loadPedidosActivos(), loadSolicitudesMesa(), loadPickupOrders()]);
+}
+
+async function loadPickupOrders() {
+  const container = document.getElementById("mesero-pickup-orders-list");
+  if (!container) return;
+  try {
+    const response = await fetch("/api/v1/mesero/pedidos-retiro", { headers: Auth.getHeaders() });
+    const orders = await response.json();
+    if (!response.ok) throw new Error(orders.detail || "No se pudieron cargar los retiros.");
+    if (!Array.isArray(orders)) throw new Error("La respuesta de retiros tiene un formato inesperado.");
+    if (!orders.length) {
+      container.innerHTML = '<div class="mesero-pickup-empty">No hay pedidos listos para retirar.</div>';
+      return;
+    }
+    container.innerHTML = orders.map(order => `
+      <article class="mesero-pickup-card">
+        <div class="mesero-pickup-details">
+          <strong>Pedido #${Number(order.id)} · ${escapeMeseroHtml(order.nombre_factura || "Cliente invitado")}</strong>
+          <span>${escapeMeseroHtml(order.numero_mesa || "Mostrador")} · ${formatPriceDual(Number(order.total) || 0)}</span>
+        </div>
+        <label for="mesero-pickup-code-${Number(order.id)}">Código de retiro entregado por el cliente</label>
+        <input
+          id="mesero-pickup-code-${Number(order.id)}"
+          class="form-control mesero-pickup-code"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          pattern="[0-9]{6}"
+          placeholder="6 dígitos"
+          aria-label="Código de retiro para el pedido ${Number(order.id)}"
+        >
+        <button type="button" class="btn btn-cta" data-mesero-action="confirmMeseroPickup" data-mesero-args='[${Number(order.id)}]'>
+          ${meseroIcon("package-check")} Confirmar entrega
+        </button>
+      </article>
+    `).join("");
+    renderMeseroIcons(container);
+  } catch (error) {
+    console.error("Error al cargar pedidos de retiro:", error);
+    container.innerHTML = `<div class="mesero-pickup-empty" role="alert">${escapeMeseroHtml(error.message || "No se pudieron cargar los retiros.")}</div>`;
+  }
+}
+
+async function confirmMeseroPickup(orderId) {
+  const actionKey = `pickup-${orderId}`;
+  if (meseroInFlightActions.has(actionKey)) return;
+  const input = document.getElementById(`mesero-pickup-code-${orderId}`);
+  const code = input?.value.trim();
+  if (!/^[0-9]{6}$/.test(code || "")) {
+    showToast("Ingresa el código de retiro de seis dígitos.", "warning");
+    input?.focus();
+    return;
+  }
+  meseroInFlightActions.add(actionKey);
+  try {
+    const response = await fetch(`/api/v1/mesero/pedidos/${orderId}/confirmar-retiro`, {
+      method: "POST",
+      headers: Auth.getHeaders(),
+      body: JSON.stringify({ codigo_retiro: code })
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail || "No se pudo confirmar la entrega.");
+    showToast(body.mensaje || `Pedido #${orderId} entregado.`, "success");
+    await loadMeseroData();
+  } catch (error) {
+    showToast(error.message || "No se pudo confirmar la entrega.", "danger");
+  } finally {
+    meseroInFlightActions.delete(actionKey);
+  }
 }
 
 async function loadMesas() {

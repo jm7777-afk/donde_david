@@ -790,6 +790,40 @@ def obtener_seguimiento_pedido(
     if not owns_order and not has_valid_tracking_token:
         raise HTTPException(status_code=404, detail="Pedido no encontrado.")
 
+    invoice = None
+    if pedido.estado_pago == "PAGADO" and pedido.factura_numero:
+        invoice = {
+            "restaurante": "Donde David - Fresh & Tasty!",
+            "factura_numero": pedido.factura_numero,
+            "fecha": str(pedido.fecha_creacion),
+            "nit_cliente": pedido.nit_cliente or "CF",
+            "nombre_factura": pedido.nombre_factura or "Consumidor Final",
+            "tipo_pedido": pedido.tipo,
+            "numero_mesa": pedido.numero_mesa,
+            "direccion_delivery": pedido.direccion_delivery,
+            "detalles": [
+                {
+                    "producto": detail.producto.nombre if detail.producto else "Producto",
+                    "cantidad": detail.cantidad,
+                    "precio_unitario": float(detail.precio_unitario or 0),
+                    "subtotal": float(detail.subtotal or 0),
+                }
+                for detail in pedido.detalles
+            ],
+            "subtotal": float(pedido.subtotal or 0),
+            "descuento": float(pedido.descuento or 0),
+            "propina": float(pedido.propina or 0),
+            "impuesto_iva": float(pedido.impuesto or 0),
+            "total": float(pedido.total or 0),
+            "metodo_pago": pedido.metodo_pago or "Efectivo",
+            "pagos_mixtos": json.loads(pedido.pagos_mixtos_json) if pedido.pagos_mixtos_json else [],
+            "moneda_pago": pedido.moneda_pago or "USD",
+            "monto_pago": float(pedido.monto_pago or pedido.total or 0),
+            "tasa_cambio_pago": float(pedido.tasa_cambio_pago) if pedido.tasa_cambio_pago else None,
+            "monto_recibido": float(pedido.monto_recibido or pedido.total or 0),
+            "cambio": float(pedido.cambio or 0),
+        }
+
     return {
         "id": pedido.id,
         "tipo": pedido.tipo,
@@ -799,6 +833,14 @@ def obtener_seguimiento_pedido(
         "estado_delivery": pedido.estado_delivery,
         "modo_pago": pedido.modo_pago,
         "estado_retiro": pedido.estado_retiro,
+        "codigo_retiro": (
+            pedido.codigo_retiro
+            if pedido.tipo == "llevar"
+            and pedido.estado != "CANCELADO"
+            and pedido.estado_retiro != "RETIRADO"
+            else None
+        ),
+        "factura": invoice,
         "total": float(pedido.total or 0),
         "subtotal": float(pedido.subtotal or 0),
         "impuesto": float(pedido.impuesto or 0),

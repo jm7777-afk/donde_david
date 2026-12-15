@@ -12,6 +12,18 @@
 .delivery-route-actions .btn { min-height: 44px; }
 .delivery-address-missing { color: var(--neon-red); }
 .delivery-otp-field { flex-basis: 100%; }
+.delivery-otp-field .form-control {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: var(--cyan-accent, #00f5d4);
+  background-color: #0b1220;
+  opacity: 1;
+}
+.delivery-otp-field .form-control::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+  opacity: 1;
+}
 .delivery-card p { overflow-wrap: anywhere; }
 .delivery-state { display: inline-flex; align-items: center; padding: .35rem .65rem; border-radius: 20px; background: rgba(0,245,212,.12); color: var(--cyan-accent); font-size: .78rem; font-weight: 900; }
 .delivery-progress { display: flex; gap: .25rem; margin: .75rem 0; }

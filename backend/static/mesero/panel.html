@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
-  <link rel="stylesheet" href="/static/css/pages/mesero-panel.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/pages/mesero-panel.css?v=7.1">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
   <script defer src="/static/vendor/lucide-0.468.0.min.js"></script>
@@ -23,6 +23,16 @@
     <section aria-labelledby="table-requests-title" class="u-margin-bottom-1-75rem u-background-token-toon-card u-border-1px-solid-token-toon-border u-border-radius-14px u-padding-1rem">
       <h2 id="table-requests-title" class="u-font-size-1-2rem u-color-token-color-yellow u-margin-0p1rem-0-1rem"><i data-lucide="bell" aria-hidden="true"></i> Llamados y Cuentas de Mesas</h2>
       <div id="mesero-solicitudes-list" aria-live="polite" class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-280px-1fr u-gap-0p75rem"></div>
+    </section>
+
+    <section class="mesero-pickup-section" aria-labelledby="mesero-pickup-title">
+      <div class="mesero-section-heading">
+        <h2 id="mesero-pickup-title"><i data-lucide="package-check" aria-hidden="true"></i> RETIROS LISTOS PARA ENTREGAR</h2>
+        <button type="button" class="btn btn-outline" data-mesero-action="loadPickupOrders">
+          <i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar retiros
+        </button>
+      </div>
+      <div id="mesero-pickup-orders-list" aria-live="polite" class="mesero-pickup-orders-list"></div>
     </section>
 
     <!-- Distribución de Mesas en Vivo -->
@@ -110,6 +120,6 @@
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/appShell.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/mesero.js?v=7.1"></script>
+  <script src="/static/js/mesero.js?v=7.2"></script>
 </body>
 </html>

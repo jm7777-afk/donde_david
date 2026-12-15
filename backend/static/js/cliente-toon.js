@@ -20,6 +20,7 @@ let lastUserOrderId = null;
 let personalizedProducts = [];
 let currentPendingOrderId = null;
 let currentTrackingToken = null;
+let trackedInvoiceRenderKey = "";
 let trackingRefreshTimer = null;
 let cachedTrackingProgress = null;
 let isSubmittingClientOrder = false;
@@ -41,7 +42,7 @@ const CLIENT_SCREEN_IDS = new Set([
 ]);
 const CLIENT_LUCIDE_ICONS = new Set([
   "arrow-left", "arrow-right", "banknote", "bell", "bike", "camera",
-  "check", "circle-alert", "circle-check", "circle-help", "circle-x", "clock-3",
+  "check", "circle-alert", "circle-check", "circle-help", "circle-x", "clock-3", "download",
   "clipboard-list", "credit-card", "film", "flame", "gift", "globe",
   "hand", "heart", "home", "images", "key", "lightbulb", "lock",
   "id-card", "log-out", "map", "map-pin", "minus", "package", "party-popper", "pen-line", "save",
@@ -3401,6 +3402,177 @@ function updateAsyncPaymentStatus(paymentStatus, paymentMethod, paymentMode) {
     : "";
 }
 
+function renderTrackedInvoice(invoice, codes = {}) {
+  const card = document.getElementById("track-invoice-card");
+  const image = document.getElementById("track-invoice-image");
+  const download = document.getElementById("track-invoice-download");
+  const status = document.getElementById("track-invoice-status");
+  if (!card || !image || !download || !status) return;
+  if (!invoice) {
+    card.hidden = true;
+    image.removeAttribute("src");
+    download.removeAttribute("href");
+    trackedInvoiceRenderKey = "";
+    return;
+  }
+
+  const renderKey = JSON.stringify({ invoice, codes });
+  if (renderKey === trackedInvoiceRenderKey) {
+    card.hidden = false;
+    return;
+  }
+  trackedInvoiceRenderKey = renderKey;
+
+  const items = Array.isArray(invoice.detalles) ? invoice.detalles : [];
+  const mixedPayments = Array.isArray(invoice.pagos_mixtos) ? invoice.pagos_mixtos : [];
+  const receiptCodes = [
+    codes.pickupCode ? { label: "Código para retirar", value: codes.pickupCode } : null,
+    codes.deliveryCode ? { label: "Código de entrega", value: codes.deliveryCode } : null
+  ].filter(Boolean);
+  const canvas = document.createElement("canvas");
+  canvas.width = 760;
+  canvas.height = 520 + items.length * 66 + mixedPayments.length * 34 + receiptCodes.length * 82;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    status.textContent = "Este navegador no pudo preparar la imagen. Intenta abrir el seguimiento en otro navegador.";
+    card.hidden = false;
+    return;
+  }
+
+  const money = value => `$${(Number(value) || 0).toFixed(2)}`;
+  const write = (text, x, y, maxWidth, align = "left") => {
+    context.textAlign = align;
+    context.fillText(String(text ?? "—"), x, y, maxWidth);
+    context.textAlign = "left";
+  };
+  const divider = y => {
+    context.strokeStyle = "#d8dee8";
+    context.beginPath();
+    context.moveTo(52, y);
+    context.lineTo(708, y);
+    context.stroke();
+  };
+
+  context.fillStyle = "#f8fafc";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#111827";
+  context.fillRect(0, 0, canvas.width, 145);
+  context.fillStyle = "#f5c451";
+  context.fillRect(0, 141, canvas.width, 4);
+  context.fillStyle = "#ffffff";
+  context.font = "700 30px Arial, sans-serif";
+  write("DONDE DAVID", 52, 58, 380);
+  context.font = "16px Arial, sans-serif";
+  write(invoice.restaurante || "Fresh & Tasty!", 52, 91, 420);
+  context.font = "700 20px Arial, sans-serif";
+  write(invoice.factura_numero || "Factura", 708, 55, 300, "right");
+  context.font = "14px Arial, sans-serif";
+  const createdAt = new Date(invoice.fecha);
+  write(
+    Number.isNaN(createdAt.getTime()) ? invoice.fecha : createdAt.toLocaleString("es-VE"),
+    708,
+    87,
+    300,
+    "right"
+  );
+  context.font = "700 14px Arial, sans-serif";
+  write("PAGO CONFIRMADO", 52, 122, 300);
+
+  let y = 188;
+  context.fillStyle = "#334155";
+  context.font = "700 15px Arial, sans-serif";
+  write(`Cliente: ${invoice.nombre_factura || "Consumidor Final"}`, 52, y, 656);
+  y += 27;
+  context.font = "14px Arial, sans-serif";
+  write(`Identificación: ${invoice.nit_cliente || "CF"}`, 52, y, 300);
+  write(`Modalidad: ${invoice.tipo_pedido || "—"}`, 708, y, 300, "right");
+  y += 25;
+  if (invoice.direccion_delivery) {
+    write(`Entrega: ${invoice.direccion_delivery}`, 52, y, 656);
+    y += 25;
+  }
+  divider(y);
+  y += 34;
+
+  context.fillStyle = "#111827";
+  context.font = "700 15px Arial, sans-serif";
+  write("PRODUCTO", 52, y, 450);
+  write("IMPORTE", 708, y, 150, "right");
+  y += 24;
+  context.font = "14px Arial, sans-serif";
+  context.fillStyle = "#334155";
+  items.forEach(item => {
+    write(item.producto || "Producto", 52, y, 480);
+    write(`${Number(item.cantidad) || 0} × ${money(item.precio_unitario)}`, 52, y + 22, 380);
+    write(money(item.subtotal), 708, y + 22, 150, "right");
+    y += 57;
+    divider(y);
+    y += 9;
+  });
+  y += 7;
+
+  const totalRow = (label, amount, bold = false) => {
+    context.fillStyle = bold ? "#111827" : "#475569";
+    context.font = `${bold ? "700" : "400"} ${bold ? "18" : "14"}px Arial, sans-serif`;
+    write(label, 52, y, 450);
+    write(amount, 708, y, 220, "right");
+    y += bold ? 36 : 27;
+  };
+  totalRow("Subtotal", money(invoice.subtotal));
+  if (Number(invoice.descuento) > 0) totalRow("Descuento", `−${money(invoice.descuento)}`);
+  if (Number(invoice.impuesto_iva) > 0) totalRow("IVA", money(invoice.impuesto_iva));
+  if (Number(invoice.propina) > 0) totalRow("Propina", money(invoice.propina));
+  totalRow("TOTAL", money(invoice.total), true);
+  context.fillStyle = "#475569";
+  context.font = "14px Arial, sans-serif";
+  const paidCurrency = invoice.moneda_pago === "VES"
+    ? `Bs. ${(Number(invoice.monto_pago) || 0).toFixed(2)}`
+    : money(invoice.monto_pago);
+  totalRow(`Pagado · ${invoice.metodo_pago || "Efectivo"}`, paidCurrency);
+  if (Number(invoice.cambio) > 0) totalRow("Cambio", money(invoice.cambio));
+  mixedPayments.forEach(payment => {
+    totalRow(
+      `${payment.metodo_pago || "Pago"} · ${payment.moneda || "USD"}`,
+      money(payment.monto_usd)
+    );
+  });
+
+  receiptCodes.forEach(code => {
+    y += 4;
+    context.fillStyle = "#fff7db";
+    context.fillRect(52, y - 22, 656, 64);
+    context.fillStyle = "#6b4d00";
+    context.font = "700 14px Arial, sans-serif";
+    write(code.label.toUpperCase(), 68, y, 620);
+    context.font = "700 24px Arial, sans-serif";
+    write(code.value, 68, y + 29, 620);
+    y += 72;
+  });
+
+  context.fillStyle = "#64748b";
+  context.font = "13px Arial, sans-serif";
+  write("Gracias por tu compra · Conserva esta imagen como comprobante.", 52, canvas.height - 24, 656);
+
+  try {
+    const imageUrl = canvas.toDataURL("image/png");
+    image.src = imageUrl;
+    image.hidden = false;
+    download.href = imageUrl;
+    download.download = `factura-${String(invoice.factura_numero || "pedido").replace(/[^a-zA-Z0-9_-]/g, "")}.png`;
+    download.hidden = false;
+    status.textContent = codes.deliveryCode
+      ? "Factura lista. El código de entrega está incluido; compártelo solo al recibir el pedido."
+      : invoice.tipo_pedido === "delivery"
+        ? "Factura lista. El código de entrega aparecerá cuando el pedido esté en ruta."
+        : "Factura y código de retiro listos para descargar.";
+    card.hidden = false;
+  } catch (error) {
+    trackedInvoiceRenderKey = "";
+    status.textContent = `No se pudo generar la imagen de la factura: ${error.message || "error del navegador"}.`;
+    card.hidden = false;
+  }
+}
+
 async function refreshTrackedOrder() {
   if (!currentPendingOrderId) {
     const status = document.getElementById("track-order-status");
@@ -3463,6 +3635,16 @@ async function refreshTrackedOrder() {
       deliveryCode.hidden = !result.codigo_otp;
       deliveryCodeValue.textContent = result.codigo_otp || "";
     }
+    const pickupCode = document.getElementById("track-pickup-code");
+    const pickupCodeValue = document.getElementById("track-pickup-code-value");
+    if (pickupCode && pickupCodeValue) {
+      pickupCode.hidden = !result.codigo_retiro;
+      pickupCodeValue.textContent = result.codigo_retiro || "";
+    }
+    renderTrackedInvoice(result.factura, {
+      pickupCode: result.codigo_retiro || null,
+      deliveryCode: result.codigo_otp || null
+    });
 
     const mapContainer = document.getElementById("track-order-map");
     if (mapContainer) {

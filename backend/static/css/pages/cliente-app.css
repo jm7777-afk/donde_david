@@ -945,6 +945,39 @@
   background: rgba(255, 188, 13, 0.16);
   color: var(--gold-accent);
 }
+.client-invoice-card {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--toon-border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  text-align: left;
+}
+.client-invoice-card h3 {
+  margin: 0;
+  color: var(--gold-accent);
+}
+.client-invoice-card p {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.client-invoice-image {
+  display: block;
+  width: min(100%, 520px);
+  height: auto;
+  margin: 0.75rem auto;
+  border: 1px solid var(--toon-border);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.client-invoice-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  text-decoration: none;
+}
 .historial-actions-row {
   display: flex;
   gap: 0.5rem;

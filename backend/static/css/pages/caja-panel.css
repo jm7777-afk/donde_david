@@ -944,6 +944,22 @@ body.pos-body {
   margin-top: 0;
 }
 
+.caja-pickup-card input.form-control,
+.caja-delivery-card input.form-control {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #ffc400;
+  background-color: #0b1220;
+  opacity: 1;
+}
+
+.caja-pickup-card input.form-control::placeholder,
+.caja-delivery-card input.form-control::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+  opacity: 1;
+}
+
 .caja-action-full {
   width: 100%;
   margin-top: 0.65rem;
