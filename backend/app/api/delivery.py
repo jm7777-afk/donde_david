@@ -13,6 +13,7 @@ from backend.app.schemas.schemas import (
     EntregaDeliveryRequest,
     EstadoDeliveryRequest,
     PedidoBaseOut,
+    PedidoDeliveryDisponibleOut,
     UbicacionRepartidorRequest,
 )
 from backend.app.websockets.manager import ws_manager
@@ -29,8 +30,11 @@ def listar_pedidos_despacho(
         db.query(Pedido)
         .filter(
             Pedido.tipo == "delivery",
-            Pedido.estado.notin_(["CANCELADO", "ENTREGADO"]),
+            Pedido.estado != "CANCELADO",
             Pedido.estado_pago != "PENDIENTE_VALIDACION",
+            (
+                Pedido.estado != "ENTREGADO"
+            ) | (Pedido.estado_pago != "PAGADO"),
         )
         .order_by(Pedido.fecha_creacion.asc())
         .all()
@@ -64,8 +68,17 @@ async def asignar_repartidor(
     pedido = db.query(Pedido).filter(Pedido.id == pedido_id).with_for_update().first()
     if not pedido or pedido.tipo != "delivery":
         raise HTTPException(status_code=404, detail="Pedido delivery no encontrado.")
-    if pedido.estado in ["CANCELADO", "ENTREGADO"] or pedido.estado_pago != "PAGADO":
-        raise HTTPException(status_code=409, detail="El pedido debe estar activo y pagado antes de asignar el reparto.")
+    physical_payment_at_delivery = (
+        pedido.estado_pago == "PENDIENTE"
+        and pedido.metodo_pago in {"Efectivo", "Punto de Venta"}
+    )
+    if pedido.estado in {"CANCELADO", "ENTREGADO"} or (
+        pedido.estado_pago != "PAGADO" and not physical_payment_at_delivery
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Solo se pueden asignar pedidos pagados o con efectivo/punto de venta pendiente al entregar.",
+        )
     repartidor = (
         db.query(Usuario)
         .filter(
@@ -86,8 +99,12 @@ async def asignar_repartidor(
     db.commit()
     await ws_manager.broadcast("DELIVERY_ACTUALIZADO", {
         "pedido_id": pedido.id,
+        "numero_mesa": pedido.numero_mesa,
         "repartidor_id": repartidor.id,
         "estado_delivery": pedido.estado_delivery,
+        "metodo_pago": pedido.metodo_pago,
+        "moneda_pago": pedido.moneda_pago,
+        "monto_pago": float(pedido.monto_pago or pedido.total or 0),
     })
     return {"pedido_id": pedido.id, "repartidor_id": repartidor.id, "estado_delivery": pedido.estado_delivery}
 
@@ -101,13 +118,33 @@ def listar_mis_pedidos(
         db.query(Pedido)
         .filter(
             Pedido.tipo == "delivery",
-            Pedido.estado_delivery != "ENTREGADO",
             Pedido.estado != "CANCELADO",
+            (
+                Pedido.estado_delivery != "ENTREGADO"
+            ) | (Pedido.estado_pago != "PAGADO"),
         )
     )
     if user.rol not in ["admin", "supervisor"]:
         query = query.filter(Pedido.repartidor_id == user.id)
     return query.order_by(Pedido.fecha_creacion.asc()).all()
+
+
+@router.get("/nuevos-pedidos", response_model=List[PedidoDeliveryDisponibleOut])
+def listar_nuevos_pedidos_delivery(
+    db: Session = Depends(get_db),
+    user=Depends(require_roles(["repartidor"])),
+):
+    return (
+        db.query(Pedido)
+        .filter(
+            Pedido.tipo == "delivery",
+            Pedido.repartidor_id.is_(None),
+            Pedido.estado != "CANCELADO",
+            Pedido.estado != "ENTREGADO",
+        )
+        .order_by(Pedido.fecha_creacion.asc())
+        .all()
+    )
 
 
 @router.post("/pedidos/{pedido_id}/estado")

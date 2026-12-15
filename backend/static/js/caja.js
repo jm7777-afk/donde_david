@@ -287,21 +287,32 @@ document.addEventListener("DOMContentLoaded", () => {
           tag: `caja-pm-${data.id || ""}`,
         });
       } else if (event === "PEDIDO_PENDIENTE_COBRO") {
+        const cashDeliveryAtDoor = data.tipo === "delivery"
+          && ["Efectivo", "Punto de Venta"].includes(data.metodo_pago);
+        const amount = data.moneda_pago === "VES"
+          ? `Bs. ${Number(data.monto_pago || 0).toFixed(2)}`
+          : `$${Number(data.monto_pago || data.total || 0).toFixed(2)}`;
         notifyHighPriority({
           area: "CAJA",
-          title: "Nuevo pedido pendiente de cobro",
-          message: `Pedido #${data.id || ""} (${data.numero_mesa || "Mostrador"}) esperando confirmación en Caja.`,
+          title: cashDeliveryAtDoor ? "Delivery pendiente de cobro al entregar" : "Nuevo pedido pendiente de cobro",
+          message: cashDeliveryAtDoor
+            ? `Pedido #${data.id || ""}: ${data.metodo_pago} ${amount} al cliente; Caja lo concilia al regresar el repartidor.`
+            : `Pedido #${data.id || ""} (${data.numero_mesa || "Mostrador"}) esperando confirmación en Caja.`,
           level: "critical",
           tag: `caja-cobro-${data.id || ""}`,
         });
       } else if (event === "NUEVO_PEDIDO") {
-        notifyHighPriority({
-          area: "CAJA",
-          title: "Nuevo pedido recibido",
-          message: `Pedido #${data.id || ""} · ${data.numero_mesa || "Mostrador"}.`,
-          level: "high",
-          tag: `caja-new-${data.id || ""}`,
-        });
+        const cashDeliveryAtDoor = data.tipo === "delivery"
+          && ["Efectivo", "Punto de Venta"].includes(data.metodo_pago);
+        if (!cashDeliveryAtDoor) {
+          notifyHighPriority({
+            area: "CAJA",
+            title: "Nuevo pedido recibido",
+            message: `Pedido #${data.id || ""} · ${data.numero_mesa || "Mostrador"}.`,
+            level: "high",
+            tag: `caja-new-${data.id || ""}`,
+          });
+        }
       } else if (event === "CAMBIO_ESTADO_PEDIDO" && (data.nuevo_estado === "LISTO" || data.estado_retiro === "LISTO_PARA_RETIRAR")) {
         notifyHighPriority({
           area: "CAJA",
@@ -420,6 +431,19 @@ function formatPriceDual(usdAmount) {
   if (!Number.isFinite(tasaCambioBs) || tasaCambioBs <= 0) return `$${amount.toFixed(2)}`;
   const bsAmount = (amount * tasaCambioBs).toFixed(2);
   return `$${amount.toFixed(2)} <span class="pos-price-secondary">(Bs. ${bsAmount})</span>`;
+}
+
+function formatOrderPaymentAmount(order) {
+  const amount = Number(order?.monto_pago ?? order?.total ?? 0);
+  return order?.moneda_pago === "VES"
+    ? `Bs. ${amount.toFixed(2)}`
+    : `$${amount.toFixed(2)}`;
+}
+
+function isPhysicalPaymentDueAtDelivery(order) {
+  return order?.tipo === "delivery"
+    && order.estado_pago === "PENDIENTE"
+    && ["Efectivo", "Punto de Venta"].includes(order.metodo_pago);
 }
 
 function escapeCajaHtml(value) {
@@ -917,7 +941,20 @@ async function renderDeliverysQueue() {
     const courierOptions = deliveryCouriers.map(c =>
       `<option value="${Number(c.id)}" ${c.id === o.repartidor_id ? "selected" : ""}>${escapeCajaHtml(c.nombre)}</option>`
     ).join("");
-    const paymentLabel = o.estado_pago === "PAGADO" ? "Pago confirmado" : "Pendiente de cobro en caja";
+    const physicalPaymentAtDoor = isPhysicalPaymentDueAtDelivery(o);
+    const canAssignBeforePayment = physicalPaymentAtDoor
+      && o.estado_delivery !== "ENTREGADO"
+      && ["PENDIENTE", "ASIGNADO"].includes(o.estado_delivery || "PENDIENTE");
+    const needsCashReconciliation = physicalPaymentAtDoor
+      && o.estado_delivery === "ENTREGADO"
+      && o.estado === "ENTREGADO";
+    const paymentLabel = o.estado_pago === "PAGADO"
+      ? "Pago confirmado por Caja"
+      : needsCashReconciliation
+        ? "Entregado · pago recibido pendiente de conciliación"
+        : physicalPaymentAtDoor
+          ? "Cobro al recibir · pendiente del cliente"
+          : "Pendiente de validación en Caja";
     const clientName = o.nombre_cliente_delivery || o.nombre_factura || "Cliente Delivery";
     const phone = o.telefono_delivery || "Sin teléfono";
     const address = o.direccion_delivery || "Sin dirección";
@@ -926,10 +963,11 @@ async function renderDeliverysQueue() {
       <div class="card fade-in caja-delivery-card">
       <div class="caja-card-header">
         <span class="badge caja-delivery-badge">${cajaIcon("bike")} Delivery #${Number(o.id)}</span>
-        <strong class="caja-card-amount">$${Number(o.total).toFixed(2)}</strong>
+        <strong class="caja-card-amount">${escapeCajaHtml(formatOrderPaymentAmount(o))}</strong>
         </div>
       <p class="caja-card-primary"><strong>Cliente:</strong> ${escapeCajaHtml(clientName)}</p>
       <p class="caja-card-secondary"><strong>Teléfono:</strong> ${escapeCajaHtml(phone)}</p>
+      <div class="caja-delivery-status"><strong>Pago:</strong> ${escapeCajaHtml(o.metodo_pago || "Por definir")} · ${escapeCajaHtml(formatOrderPaymentAmount(o))}</div>
         
       <div class="caja-delivery-location">
         <div class="caja-delivery-location-title">${cajaIcon("map-pin")} UBICACIÓN Y GPS RECIBIDOS EN CAJA:</div>
@@ -940,8 +978,12 @@ async function renderDeliverysQueue() {
       ${assignedCourier ? `<div class="caja-delivery-status"><strong>Repartidor:</strong> ${escapeCajaHtml(assignedCourier.nombre)}</div>` : ""}
       <div class="caja-delivery-actions">
         <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">${cajaIcon("map")} Abrir mapa</a>
-          ${o.estado_pago === "PAGADO" && deliveryCouriers.length && ["PENDIENTE", "ASIGNADO"].includes(o.estado_delivery || "PENDIENTE")
+          ${(o.estado_pago === "PAGADO" || canAssignBeforePayment) && deliveryCouriers.length && ["PENDIENTE", "ASIGNADO"].includes(o.estado_delivery || "PENDIENTE")
           ? `<select id="courier-${Number(o.id)}" class="form-control caja-courier-select">${courierOptions || '<option value="">Selecciona repartidor</option>'}</select><button class="btn btn-cta" data-caja-action="assignDeliveryOrder" data-caja-args="[${Number(o.id)}]">${assignedCourier ? "Guardar asignación" : "Asignar"}</button>`
+            : needsCashReconciliation
+              ? `<button class="btn btn-cta" data-caja-action="openPayModal" data-caja-args="[${Number(o.id)}]">Conciliar pago recibido · ${escapeCajaHtml(formatOrderPaymentAmount(o))}</button>`
+            : physicalPaymentAtDoor
+              ? `<span class="caja-delivery-status">El cliente paga al recibir. Caja concilia el importe cuando regrese el repartidor.</span>`
             : o.estado_pago === "PAGADO"
               ? assignedCourier
                 ? `<span class="badge">Repartidor en ruta: ${escapeCajaHtml(o.estado_delivery)}</span>`
@@ -2025,6 +2067,8 @@ function renderPendingOrders() {
   queueOrders.forEach(o => {
     const isPagoMovil = o.metodo_pago && o.metodo_pago.includes("Pago Móvil");
     const isCuentaAbierta = o.modo_pago === "PAGAR_DESPUES";
+    const deliveryCashDue = isPhysicalPaymentDueAtDelivery(o);
+    const deliveryCashDelivered = deliveryCashDue && o.estado_delivery === "ENTREGADO" && o.estado === "ENTREGADO";
 
     // Formatear Lista de Productos Detallados con Precios
     let itemsHtml = "";
@@ -2074,7 +2118,8 @@ function renderPendingOrders() {
           <!-- Método de Pago / Referencia -->
           <div class="caja-order-payment">
             <small>FORMA DE PAGO SELECCIONADA:</small>
-            <div>${escapeCajaHtml(o.metodo_pago || 'Confirmación en Caja POS')}</div>
+            <div>${escapeCajaHtml(o.metodo_pago || 'Confirmación en Caja POS')}${deliveryCashDue ? ` · ${escapeCajaHtml(formatOrderPaymentAmount(o))}` : ""}</div>
+            ${deliveryCashDue ? `<small>${deliveryCashDelivered ? "El repartidor entregó el pedido; concilia el pago recibido." : "El cliente paga al recibir; registra el cobro cuando vuelva el repartidor."}</small>` : ""}
           </div>
         </div>
 
@@ -2082,13 +2127,15 @@ function renderPendingOrders() {
         <div class="caja-order-footer">
           <div>
             <small class="caja-order-total-label">TOTAL NETO:</small>
-            <div class="caja-order-total">${formatPriceDual(o.total)}</div>
+            <div class="caja-order-total">            ${deliveryCashDue ? escapeCajaHtml(formatOrderPaymentAmount(o)) : formatPriceDual(o.total)}</div>
           </div>
           ${o.estado_pago === "PENDIENTE_VALIDACION"
             ? `<button class="btn btn-outline caja-order-action" data-caja-action="switchPosMainView" data-caja-args='["app-payments"]'>${cajaIcon("smartphone")} Validar Pago Móvil</button>`
             : `<div class="caja-order-actions">
-                ${o.estado_pago === "PENDIENTE" ? `<button type="button" class="btn btn-outline caja-order-action" data-caja-action="openSplitBillModal" data-caja-args="[${Number(o.id)}]">${cajaIcon("scale")} Dividir</button>` : ""}
-                <button class="btn btn-cta caja-order-action" data-caja-action="openPayModal" data-caja-args="[${Number(o.id)}]">${cajaIcon("credit-card")} COBRAR #${Number(o.id)}</button>
+                ${o.estado_pago === "PENDIENTE" && !deliveryCashDue ? `<button type="button" class="btn btn-outline caja-order-action" data-caja-action="openSplitBillModal" data-caja-args="[${Number(o.id)}]">${cajaIcon("scale")} Dividir</button>` : ""}
+                ${deliveryCashDue && !deliveryCashDelivered
+                  ? `<span class="caja-muted-text">Cobro pendiente al entregar</span>`
+                  : `<button class="btn btn-cta caja-order-action" data-caja-action="openPayModal" data-caja-args="[${Number(o.id)}]">${cajaIcon("credit-card")} ${deliveryCashDue ? "CONCILIAR PAGO DEL REPARTIDOR" : `COBRAR #${Number(o.id)}`}</button>`}
               </div>`}
         </div>
       </div>
@@ -2258,19 +2305,57 @@ function openPayModal(orderId) {
     return;
   }
 
+  const deliveryCashDue = isPhysicalPaymentDueAtDelivery(selectedOrderForPayment);
+  const deliveryCashDelivered = deliveryCashDue
+    && selectedOrderForPayment.estado_delivery === "ENTREGADO"
+    && selectedOrderForPayment.estado === "ENTREGADO";
+  if (deliveryCashDue && !deliveryCashDelivered) {
+    showToast("El cobro del delivery se concilia en Caja cuando el repartidor regresa.", "warning");
+    return;
+  }
+
   if (document.getElementById("pay-order-id")) document.getElementById("pay-order-id").innerText = `#${selectedOrderForPayment.id}`;
   if (document.getElementById("pay-order-mesa")) document.getElementById("pay-order-mesa").innerText = selectedOrderForPayment.numero_mesa || "Mostrador";
-  if (document.getElementById("pay-order-total")) document.getElementById("pay-order-total").innerHTML = formatPriceDual(selectedOrderForPayment.total);
+  if (document.getElementById("pay-order-total")) {
+    document.getElementById("pay-order-total").innerHTML = deliveryCashDue
+      ? escapeCajaHtml(formatOrderPaymentAmount(selectedOrderForPayment))
+      : formatPriceDual(selectedOrderForPayment.total);
+  }
+  const reconciliationNote = document.getElementById("pay-delivery-reconciliation-note");
+  if (reconciliationNote) reconciliationNote.hidden = !deliveryCashDue;
+  const paymentTotalLabel = document.getElementById("pay-order-total-label");
+  if (paymentTotalLabel) {
+    paymentTotalLabel.textContent = deliveryCashDue
+      ? "IMPORTE A CONCILIAR RECIBIDO DEL REPARTIDOR:"
+      : "TOTAL NETO A COBRAR EN PASARELA:";
+  }
+  const methodLabel = document.getElementById("pay-method-label");
+  if (methodLabel) {
+    methodLabel.textContent = deliveryCashDue
+      ? "MÉTODO RECIBIDO (DEBE COINCIDIR CON EL PEDIDO)"
+      : "MÉTODO DE PAGO RECIBIDO";
+  }
   const methodSelect = document.getElementById("pay-method-select");
   if (methodSelect && ["Efectivo", "Punto de Venta"].includes(selectedOrderForPayment.metodo_pago)) {
     methodSelect.value = selectedOrderForPayment.metodo_pago;
   } else if (methodSelect) {
     methodSelect.value = "Efectivo";
   }
+  if (methodSelect) methodSelect.disabled = deliveryCashDue;
   const currencySelect = document.getElementById("pay-currency-select");
-  if (currencySelect) currencySelect.value = "USD";
+  if (currencySelect) {
+    currencySelect.value = deliveryCashDue ? selectedOrderForPayment.moneda_pago : "USD";
+    currencySelect.disabled = deliveryCashDue;
+  }
   const mixedCheck = document.getElementById("pay-mixed-toggle");
-  if (mixedCheck) mixedCheck.checked = false;
+  if (mixedCheck) {
+    mixedCheck.checked = false;
+    mixedCheck.disabled = deliveryCashDue;
+  }
+  if (deliveryCashDue && selectedOrderForPayment.moneda_pago === "VES") {
+    const vesOption = currencySelect?.querySelector('option[value="VES"]');
+    if (vesOption) vesOption.disabled = false;
+  }
   toggleMixedPaymentUI();
   updatePaymentCurrencyAmount();
   openModal("payment-modal");
@@ -2306,9 +2391,11 @@ function updatePaymentCurrencyAmount() {
   const currency = document.getElementById("pay-currency-select")?.value || "USD";
   const receivedInput = document.getElementById("pay-received-input");
   if (receivedInput) {
-    const total = currency === "VES" && tasaCambioBs !== null
-      ? Number(selectedOrderForPayment.total) * tasaCambioBs
-      : Number(selectedOrderForPayment.total);
+    const total = isPhysicalPaymentDueAtDelivery(selectedOrderForPayment)
+      ? Number(selectedOrderForPayment.monto_pago || selectedOrderForPayment.total)
+      : currency === "VES" && tasaCambioBs !== null
+        ? Number(selectedOrderForPayment.total) * tasaCambioBs
+        : Number(selectedOrderForPayment.total);
     receivedInput.value = total.toFixed(2);
   }
   calculateChange();
@@ -2318,12 +2405,16 @@ function calculateChange() {
   if (!selectedOrderForPayment) return;
   const received = parseFloat(document.getElementById("pay-received-input").value) || 0;
   const currency = document.getElementById("pay-currency-select")?.value || "USD";
-  const rate = tasaCambioBs || 0;
+  const rate = isPhysicalPaymentDueAtDelivery(selectedOrderForPayment)
+    ? Number(selectedOrderForPayment.tasa_cambio_pago || tasaCambioBs || 0)
+    : tasaCambioBs || 0;
   if (currency === "VES" && rate === 0) {
     document.getElementById("pay-change-display").textContent = "No hay tasa disponible para cobrar en Bs.";
     return;
   }
-  const total = currency === "VES" ? selectedOrderForPayment.total * rate : selectedOrderForPayment.total;
+  const total = isPhysicalPaymentDueAtDelivery(selectedOrderForPayment)
+    ? Number(selectedOrderForPayment.monto_pago || selectedOrderForPayment.total)
+    : currency === "VES" ? selectedOrderForPayment.total * rate : selectedOrderForPayment.total;
   const change = Math.max(0, received - total);
   const label = currency === "VES" ? `Bs. ${change.toFixed(2)}` : `$${change.toFixed(2)}`;
   document.getElementById("pay-change-display").innerHTML = rate > 0
@@ -2346,7 +2437,8 @@ async function submitPayment() {
   const payBtn = document.querySelector('#payment-modal button[data-caja-action="submitPayment"]');
   if (payBtn) payBtn.disabled = true;
   try {
-    if (currency === "VES") {
+    const deliveryCashDue = isPhysicalPaymentDueAtDelivery(selectedOrderForPayment);
+    if (currency === "VES" && !(deliveryCashDue && selectedOrderForPayment.tasa_cambio_pago)) {
       try {
         await loadPosConfig();
       } catch (error) {
@@ -2375,7 +2467,9 @@ async function submitPayment() {
       ];
     }
 
-    const totalDue = currency === "VES" ? selectedOrderForPayment.total * tasaCambioBs : selectedOrderForPayment.total;
+    const totalDue = deliveryCashDue
+      ? Number(selectedOrderForPayment.monto_pago || selectedOrderForPayment.total)
+      : currency === "VES" ? selectedOrderForPayment.total * tasaCambioBs : selectedOrderForPayment.total;
     if (!isMixed && received < totalDue) {
       showToast(`El monto recibido debe ser al menos ${currency === "VES" ? "Bs. " : "$"}${totalDue.toFixed(2)}`, "warning");
       return;

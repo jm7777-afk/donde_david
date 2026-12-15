@@ -445,9 +445,28 @@ body.pos-body .btn-outline:hover {
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
   color: var(--color-text);
+  -webkit-text-fill-color: currentColor;
+  caret-color: currentColor;
   font-size: 0.95rem;
   outline: none;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.form-control::placeholder {
+  color: var(--color-text-secondary);
+  -webkit-text-fill-color: var(--color-text-secondary);
+  opacity: 1;
+}
+body.toon-theme .form-control:not([class*="u-color-"]),
+body.pos-body .form-control:not([class*="u-color-"]) {
+  color: var(--dd-color-text-primary);
+  -webkit-text-fill-color: var(--dd-color-text-primary);
+  caret-color: var(--dd-color-yellow);
+}
+body.toon-theme .form-control::placeholder,
+body.pos-body .form-control::placeholder {
+  color: var(--dd-color-text-muted);
+  -webkit-text-fill-color: var(--dd-color-text-muted);
+  opacity: 1;
 }
 .form-control:focus {
   border-color: var(--color-primary);

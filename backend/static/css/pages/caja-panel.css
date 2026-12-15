@@ -944,6 +944,13 @@ body.pos-body {
   margin-top: 0;
 }
 
+.caja-delivery-reconciliation-note {
+  display: block;
+  margin-top: .5rem;
+  color: #e2e8f0;
+  line-height: 1.45;
+}
+
 .caja-pickup-card input.form-control,
 .caja-delivery-card input.form-control {
   color: #f8fafc !important;

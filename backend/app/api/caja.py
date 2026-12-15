@@ -780,6 +780,27 @@ async def cobrar_pedido(
 
     if pedido.estado_pago == "PENDIENTE_VALIDACION":
         raise HTTPException(status_code=409, detail="El pago móvil debe validarse desde la cola de pagos antes de cobrar.")
+    is_delivery_payment_on_delivery = (
+        pedido.tipo == "delivery"
+        and pedido.estado_pago == "PENDIENTE"
+        and pedido.metodo_pago in {"Efectivo", "Punto de Venta"}
+    )
+    if is_delivery_payment_on_delivery:
+        if pedido.estado_delivery != "ENTREGADO" or pedido.estado != "ENTREGADO":
+            raise HTTPException(
+                status_code=409,
+                detail="El pago físico de un pedido delivery se confirma en Caja cuando el repartidor regresa con el cobro.",
+            )
+        if data.metodo_pago != pedido.metodo_pago or data.moneda_pago != pedido.moneda_pago:
+            raise HTTPException(
+                status_code=409,
+                detail="El método y la moneda deben coincidir con los indicados al cliente y al repartidor.",
+            )
+        if data.propina is not None and round(float(data.propina), 2) != round(float(pedido.propina or 0), 2):
+            raise HTTPException(
+                status_code=409,
+                detail="La propina del delivery ya fue confirmada por el cliente y no puede modificarse al conciliar el pago.",
+            )
     if pedido.estado_pago == "PAGADO" and pedido.factura_numero:
         same_payment = (
             pedido.metodo_pago == data.metodo_pago
@@ -807,7 +828,12 @@ async def cobrar_pedido(
     needs_bcv = data.moneda_pago == "VES" or any(
         leg.moneda == "VES" for leg in (data.pagos_mixtos or [])
     )
-    rate_status = get_bcv_rate(db) if needs_bcv else None
+    use_saved_delivery_rate = bool(
+        is_delivery_payment_on_delivery
+        and data.moneda_pago == "VES"
+        and pedido.tasa_cambio_pago
+    )
+    rate_status = get_bcv_rate(db) if needs_bcv and not use_saved_delivery_rate else None
     turno_activo = db.query(Turno).filter(Turno.activo == True).with_for_update().first()
     if not turno_activo:
         raise HTTPException(status_code=409, detail="Debe abrir un turno de caja antes de cobrar.")
@@ -820,10 +846,18 @@ async def cobrar_pedido(
 
     ped_total = float(pedido.total or 0.0)
     recibido = float(data.monto_recibido or 0.0)
-    exchange_rate = rate_status["tasa_cambio_bs"] if rate_status else None
+    exchange_rate = (
+        float(pedido.tasa_cambio_pago)
+        if use_saved_delivery_rate
+        else rate_status["tasa_cambio_bs"] if rate_status else None
+    )
     if needs_bcv and exchange_rate is None:
         raise HTTPException(status_code=503, detail="No hay una tasa BCV válida disponible para cobrar en bolívares.")
-    total_exigible = round(ped_total * exchange_rate, 2) if (data.moneda_pago == "VES" and exchange_rate) else ped_total
+    total_exigible = (
+        round(float(pedido.monto_pago), 2)
+        if is_delivery_payment_on_delivery and pedido.monto_pago is not None
+        else round(ped_total * exchange_rate, 2) if (data.moneda_pago == "VES" and exchange_rate) else ped_total
+    )
 
     pagos_mixtos_str = None
     metodo_final = data.metodo_pago

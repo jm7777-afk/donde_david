@@ -433,6 +433,34 @@ def test_shared_notifications_use_delegated_events_and_no_inline_styles():
     assert "icon.dataset.lucide = iconName" in source
 
 
+def test_delivery_payment_visibility_and_cart_upsell_categories():
+    client_script = (STATIC_DIR / "js" / "cliente-toon.js").read_text(encoding="utf-8")
+    client_css = (STATIC_DIR / "css" / "global.css").read_text(encoding="utf-8")
+    courier_script = (STATIC_DIR / "js" / "delivery.js").read_text(encoding="utf-8")
+    courier_html = (STATIC_DIR / "delivery" / "panel.html").read_text(encoding="utf-8")
+    cashier_script = (STATIC_DIR / "js" / "caja.js").read_text(encoding="utf-8")
+    waiter_script = (STATIC_DIR / "js" / "mesero.js").read_text(encoding="utf-8")
+    cashier_html = (STATIC_DIR / "caja" / "panel.html").read_text(encoding="utf-8")
+
+    upsell = client_script.split("function renderCartUpsell() {", 1)[1].split("\n}\n", 1)[0]
+    assert '["acompan", "helado", "postre", "bebida"]' in upsell
+    assert "complementCatIds.has(Number(p.categoria_id))" in upsell
+    assert "candidates.length ? candidates" not in upsell
+    assert 'PAGO AL RECIBIR CON EL REPARTIDOR' in client_script
+    assert "Paga ${formattedDeliveryAmount}" in client_script
+    assert "deliveryPaymentAmount" in courier_script
+    assert "/api/v1/delivery/nuevos-pedidos" in courier_script
+    assert "courier-unassigned-orders" in courier_html
+    assert "renderUnassignedOrderCard" in courier_script
+    assert "deliveryCashDelivered" in cashier_script
+    assert "pay-delivery-reconciliation-note" in cashier_script + cashier_html
+    assert "/api/v1/mesero/pedidos-delivery" in waiter_script
+    assert 'event !== "PEDIDO_PENDIENTE_COBRO"' in waiter_script
+    assert "-webkit-text-fill-color: currentColor" in client_css
+    assert "body.toon-theme .form-control:not([class*=\"u-color-\"])" in client_css
+    assert "caret-color: var(--dd-color-yellow)" in client_css
+
+
 def test_static_html_nesting_and_css_braces_are_valid():
     void_tags = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
@@ -525,7 +553,7 @@ def test_admin_uses_lucide_and_delegated_events_without_inline_code():
     assert declared_actions - {"adminLogout", "adminPrint"} <= allowed_actions
     assert 'data-admin-action="${p.activo ? "deleteProducto" : "restoreProducto"}"' in script_source
     assert 'data-admin-action="toggleUserActive"' in script_source
-    assert 'CACHE_NAME = "donde-david-pwa-v88"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    assert 'CACHE_NAME = "donde-david-pwa-v89"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
 
     for source in (page_source, script_source):
         assert not any(

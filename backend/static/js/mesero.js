@@ -2,6 +2,7 @@ let meseroMesas = [];
 let meseroPedidos = [];
 let meseroSolicitudes = [];
 let meseroProducts = [];
+let meseroDeliveryOrders = [];
 let selectedPedidoForSwap = null;
 let selectedMesaForWaiterOrder = null;
 let waiterProductQuantities = {};
@@ -17,7 +18,7 @@ function escapeMeseroHtml(value) {
 
 const meseroIconNames = new Set([
   "bell", "utensils", "clipboard-list", "refresh-cw", "log-out", "globe-2", "map-pin",
-  "sun", "cup-soda", "check", "notebook-pen", "flame", "user-round", "sparkles", "package-check",
+  "sun", "cup-soda", "check", "notebook-pen", "flame", "user-round", "sparkles", "package-check", "bike",
   "clock-3", "circle-check", "circle-alert", "plus", "minus", "banknote", "menu"
 ]);
 
@@ -68,6 +69,7 @@ function renderMeseroShellIcons() {
 const meseroActions = {
   loadMeseroData,
   loadPickupOrders,
+  loadDeliveryOrders,
   confirmMeseroPickup,
   setMeseroZoneFilter,
   openWaiterOrderModal,
@@ -130,11 +132,26 @@ document.addEventListener("DOMContentLoaded", () => {
   loadMeseroData();
 
   new WSClient((event, data) => {
-    if (event === "NUEVO_PEDIDO" || event === "CAMBIO_ESTADO_PEDIDO" || event === "PAGO_CONFIRMADO"
+    if (event === "NUEVO_PEDIDO" || event === "PEDIDO_PENDIENTE_COBRO"
+        || event === "PAGO_MOVIL_PENDIENTE" || event === "DELIVERY_ACTUALIZADO"
+        || event === "CAMBIO_ESTADO_PEDIDO" || event === "PAGO_CONFIRMADO"
         || event === "SOLICITUD_MESA" || event === "SOLICITUD_MESA_ACTUALIZADA"
         || event === "MESA_ACTUALIZADA") {
       loadMeseroData();
-      if (event === "SOLICITUD_MESA") {
+      if (event !== "PEDIDO_PENDIENTE_COBRO"
+          && ["NUEVO_PEDIDO", "PAGO_MOVIL_PENDIENTE"].includes(event)
+          && data.tipo === "delivery") {
+        const amount = data.moneda_pago === "VES"
+          ? `Bs. ${Number(data.monto_pago || 0).toFixed(2)}`
+          : `$${Number(data.monto_pago || data.total || 0).toFixed(2)}`;
+        notifyHighPriority({
+          area: "DELIVERY",
+          title: "Nuevo pedido delivery",
+          message: `Pedido #${data.id || ""} · ${data.metodo_pago || "Pago pendiente"} · ${amount}.`,
+          level: "high",
+          tag: `mesero-delivery-${data.id || ""}`,
+        });
+      } else if (event === "SOLICITUD_MESA") {
         notifyHighPriority({
           area: "SALÓN",
           title: data.tipo === "SOLICITAR_CUENTA" ? "Mesa solicita la cuenta" : "Llamado urgente de mesa",
@@ -190,7 +207,13 @@ function formatPriceDual(usdAmount) {
 }
 
 async function loadMeseroData() {
-  await Promise.all([loadMesas(), loadPedidosActivos(), loadSolicitudesMesa(), loadPickupOrders()]);
+  await Promise.all([
+    loadMesas(),
+    loadPedidosActivos(),
+    loadSolicitudesMesa(),
+    loadPickupOrders(),
+    loadDeliveryOrders()
+  ]);
 }
 
 async function loadPickupOrders() {
@@ -260,6 +283,50 @@ async function confirmMeseroPickup(orderId) {
     showToast(error.message || "No se pudo confirmar la entrega.", "danger");
   } finally {
     meseroInFlightActions.delete(actionKey);
+  }
+}
+
+async function loadDeliveryOrders() {
+  const container = document.getElementById("mesero-delivery-orders-list");
+  if (!container) return;
+  try {
+    const response = await fetch("/api/v1/mesero/pedidos-delivery", { headers: Auth.getHeaders() });
+    const orders = await response.json();
+    if (!response.ok) throw new Error(orders.detail || "No se pudieron cargar los pedidos delivery.");
+    if (!Array.isArray(orders)) throw new Error("La respuesta de pedidos delivery tiene un formato inesperado.");
+    meseroDeliveryOrders = orders;
+    if (!orders.length) {
+      container.innerHTML = '<div class="mesero-pickup-empty">No hay pedidos delivery activos.</div>';
+      return;
+    }
+    container.innerHTML = orders.map(order => {
+      const amount = order.moneda_pago === "VES"
+        ? `Bs. ${Number(order.monto_pago || 0).toFixed(2)}`
+        : `$${Number(order.monto_pago || order.total || 0).toFixed(2)}`;
+      const paymentStatus = order.estado_pago === "PAGADO"
+        ? "Pago confirmado por Caja"
+        : order.estado_pago === "PENDIENTE_VALIDACION"
+          ? "Pago digital pendiente de Caja"
+          : ["Efectivo", "Punto de Venta"].includes(order.metodo_pago)
+            ? "Cobro al cliente por el repartidor"
+            : "Pendiente de confirmación en Caja";
+      const lines = (order.detalles || []).map(detail =>
+        `${Number(detail.cantidad) || 0} × ${escapeMeseroHtml(detail.producto?.nombre || "Producto")}`
+      ).join(", ");
+      return `<article class="mesero-pickup-card">
+        <div class="mesero-pickup-details">
+          <strong>Pedido #${Number(order.id)} · ${escapeMeseroHtml(order.nombre_cliente_delivery || "Cliente")}</strong>
+          <span>${escapeMeseroHtml(order.estado_delivery || "Pendiente de asignación")} · ${escapeMeseroHtml(order.estado || "PENDIENTE")}</span>
+          <span>${escapeMeseroHtml(order.metodo_pago || "Método pendiente")} · ${escapeMeseroHtml(amount)}</span>
+          <span>${escapeMeseroHtml(paymentStatus)}</span>
+          ${lines ? `<small>${lines}</small>` : ""}
+        </div>
+      </article>`;
+    }).join("");
+    renderMeseroIcons(container);
+  } catch (error) {
+    console.error("Error al cargar pedidos delivery:", error);
+    container.innerHTML = `<div class="mesero-pickup-empty" role="alert">${escapeMeseroHtml(error.message || "No se pudieron cargar los pedidos delivery.")}</div>`;
   }
 }
 

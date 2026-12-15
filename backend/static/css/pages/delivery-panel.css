@@ -26,6 +26,16 @@
 }
 .delivery-card p { overflow-wrap: anywhere; }
 .delivery-state { display: inline-flex; align-items: center; padding: .35rem .65rem; border-radius: 20px; background: rgba(0,245,212,.12); color: var(--cyan-accent); font-size: .78rem; font-weight: 900; }
+.delivery-payment-summary {
+  display: grid;
+  gap: .3rem;
+  padding: .75rem;
+  border: 1px solid rgba(245, 196, 81, .35);
+  border-radius: 12px;
+  background: rgba(245, 196, 81, .08);
+}
+.delivery-payment-summary strong { color: #ffe08a; }
+.delivery-payment-summary span { color: #f8fafc; font-size: .88rem; }
 .delivery-progress { display: flex; gap: .25rem; margin: .75rem 0; }
 .delivery-progress span { height: 5px; flex: 1; background: var(--toon-border); border-radius: 5px; }
 .delivery-progress span.active { background: var(--cyan-accent); }

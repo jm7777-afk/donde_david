@@ -7,10 +7,10 @@
   <title>Delivery</title>
   <link rel="icon" type="image/png" href="/static/images/logo-donde.png">
   <script defer src="/static/vendor/lucide-0.468.0.min.js"></script>
-  <link rel="stylesheet" href="/static/css/global.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/global.css?v=7.1">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
-  <link rel="stylesheet" href="/static/css/pages/delivery-panel.css?v=7.1">
+  <link rel="stylesheet" href="/static/css/pages/delivery-panel.css?v=7.2">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
 </head>
@@ -19,7 +19,7 @@
   <main class="delivery-shell">
     <section class="delivery-hero">
       <h1 class="u-margin-0p2rem-0"><i data-lucide="bike" aria-hidden="true"></i> Panel del repartidor</h1>
-      <p class="u-color-token-text-muted u-margin-0p5rem-0">Tus entregas asignadas, rutas y confirmación de entrega en un solo lugar.</p>
+      <p class="u-color-token-text-muted u-margin-0p5rem-0">Solicitudes nuevas, entregas asignadas, rutas y confirmación de entrega en un solo lugar.</p>
       <div class="u-display-flex u-gap-0-5rem u-flex-wrap-wrap">
         <button class="btn btn-outline" type="button" data-delivery-action="refresh"><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar pedidos</button>
         <button class="btn btn-outline" type="button" data-delivery-action="logout"><i data-lucide="log-out" aria-hidden="true"></i> Salir</button>
@@ -31,6 +31,10 @@
         <div class="delivery-summary-card"><small>Por entregar</small><div id="courier-count-open" class="u-font-size-1-35rem u-font-weight-900">0</div></div>
       </div>
     </section>
+    <section aria-labelledby="courier-unassigned-title">
+      <h2 id="courier-unassigned-title">Nuevos pedidos para despacho <span id="courier-count-unassigned">0</span></h2>
+      <div id="courier-unassigned-orders" aria-live="polite"></div>
+    </section>
     <section aria-labelledby="courier-list-title">
       <h2 id="courier-list-title">Mis entregas</h2>
       <div id="courier-orders" aria-live="polite"></div>
@@ -39,6 +43,6 @@
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/appShell.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/delivery.js?v=7.0"></script>
+  <script src="/static/js/delivery.js?v=7.3"></script>
 </body>
 </html>

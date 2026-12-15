@@ -1,4 +1,4 @@
-const CACHE_NAME = "donde-david-pwa-v88";
+const CACHE_NAME = "donde-david-pwa-v89";
 const ASSETS_TO_CACHE = [
   "/static/index.html",
   "/static/login.html",

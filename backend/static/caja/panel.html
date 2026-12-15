@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
-  <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=7.3">
+  <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=7.4">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
   <script defer src="/static/vendor/lucide-0.468.0.min.js"></script>
@@ -465,12 +465,13 @@
           <span>UBICACIÓN / MESA:</span>
           <strong id="pay-order-mesa" class="u-color-hex-fff">Mesa 1</strong>
         </div>
-        <small class="u-color-token-text-muted u-font-weight-800 u-text-transform-uppercase">TOTAL NETO A COBRAR EN PASARELA:</small>
+        <small id="pay-order-total-label" class="u-color-token-text-muted u-font-weight-800 u-text-transform-uppercase">TOTAL NETO A COBRAR EN PASARELA:</small>
         <div id="pay-order-total" class="u-font-size-2rem u-font-weight-900 u-color-token-gold-accent u-margin-top-0-2rem">$0.00</div>
+          <small id="pay-delivery-reconciliation-note" class="caja-delivery-reconciliation-note" hidden>Verifica que el efectivo entregado por el repartidor coincida con el importe registrado para el cliente.</small>
       </div>
 
       <div class="form-group u-margin-bottom-0-75rem">
-        <label class="u-font-size-0-82rem u-color-hex-fff">MÉTODO DE PAGO RECIBIDO</label>
+        <label id="pay-method-label" class="u-font-size-0-82rem u-color-hex-fff">MÉTODO DE PAGO RECIBIDO</label>
         <select id="pay-method-select" class="form-control u-font-size-0-95rem u-font-weight-800" data-caja-change="calculateChange">
           <option value="Efectivo">Efectivo</option>
           <option value="Punto de Venta">Punto de venta físico</option>
@@ -614,6 +615,6 @@
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/appShell.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/caja.js?v=7.2"></script>
+  <script src="/static/js/caja.js?v=7.3"></script>
 </body>
 </html>

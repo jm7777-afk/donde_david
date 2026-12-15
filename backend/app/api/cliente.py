@@ -728,7 +728,12 @@ async def crear_pedido(
             "alertas": stock_alerts,
         })
 
-    if deferred_payment:
+    physical_delivery_payment = (
+        nuevo_pedido.tipo == "delivery"
+        and nuevo_pedido.metodo_pago in {"Efectivo", "Punto de Venta"}
+        and nuevo_pedido.estado_pago == "PENDIENTE"
+    )
+    if deferred_payment or physical_delivery_payment:
         await ws_manager.broadcast("NUEVO_PEDIDO", {
             "id": nuevo_pedido.id,
             "numero_mesa": nuevo_pedido.numero_mesa,
@@ -736,24 +741,31 @@ async def crear_pedido(
             "modo_pago": nuevo_pedido.modo_pago,
             "total": nuevo_pedido.total,
             "tipo": nuevo_pedido.tipo,
+            "metodo_pago": nuevo_pedido.metodo_pago,
+            "moneda_pago": nuevo_pedido.moneda_pago,
+            "monto_pago": float(nuevo_pedido.monto_pago or nuevo_pedido.total or 0),
             "detalles_count": len(nuevo_pedido.detalles),
             "fecha": str(nuevo_pedido.fecha_creacion)
         })
-    elif is_mobile_payment:
+    if is_mobile_payment:
         await ws_manager.broadcast("PAGO_MOVIL_PENDIENTE", {
             "id": nuevo_pedido.id,
             "numero_mesa": nuevo_pedido.numero_mesa,
             "total": float(nuevo_pedido.total or 0),
             "monto_pago": float(nuevo_pedido.monto_pago or 0),
             "tipo": nuevo_pedido.tipo,
+            "metodo_pago": nuevo_pedido.metodo_pago,
+            "moneda_pago": nuevo_pedido.moneda_pago,
             "fecha": str(nuevo_pedido.fecha_creacion),
         })
-    else:
+    elif not deferred_payment:
         await ws_manager.broadcast("PEDIDO_PENDIENTE_COBRO", {
             "id": nuevo_pedido.id,
             "numero_mesa": nuevo_pedido.numero_mesa,
             "total": float(nuevo_pedido.total or 0),
             "metodo_pago": nuevo_pedido.metodo_pago,
+            "moneda_pago": nuevo_pedido.moneda_pago,
+            "monto_pago": float(nuevo_pedido.monto_pago or nuevo_pedido.total or 0),
             "tipo": nuevo_pedido.tipo,
             "fecha": str(nuevo_pedido.fecha_creacion),
         })

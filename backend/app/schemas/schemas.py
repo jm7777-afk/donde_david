@@ -427,6 +427,38 @@ class PedidoRetiroOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PedidoDeliveryMeseroOut(BaseModel):
+    id: int
+    numero_mesa: str
+    tipo: str
+    estado: str
+    total: float
+    metodo_pago: Optional[str] = None
+    estado_pago: str
+    moneda_pago: str
+    monto_pago: Optional[float] = None
+    estado_delivery: Optional[str] = None
+    nombre_cliente_delivery: Optional[str] = None
+    fecha_creacion: Optional[datetime] = None
+    detalles: List[DetallePedidoOut] = Field(default_factory=list)
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PedidoDeliveryDisponibleOut(BaseModel):
+    id: int
+    estado: str
+    total: float
+    metodo_pago: Optional[str] = None
+    estado_pago: str
+    moneda_pago: str
+    monto_pago: Optional[float] = None
+    estado_delivery: Optional[str] = None
+    fecha_creacion: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class PedidoCreadoOut(PedidoOut):
     codigo_retiro: Optional[str] = None
     token_seguimiento: Optional[str] = None

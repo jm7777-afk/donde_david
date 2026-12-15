@@ -19,8 +19,11 @@ let courierLocationWarningShown = false;
 document.addEventListener("DOMContentLoaded", () => {
   if (!Auth.requireRole("repartidor")) return;
   loadCourierOrders();
-  new WSClient((event) => {
-    if (event === "DELIVERY_ACTUALIZADO" || event === "CAMBIO_ESTADO_PEDIDO") loadCourierOrders();
+  new WSClient((event, data) => {
+    if (["DELIVERY_ACTUALIZADO", "CAMBIO_ESTADO_PEDIDO", "PAGO_CONFIRMADO"].includes(event)
+        || (["NUEVO_PEDIDO", "PAGO_MOVIL_PENDIENTE"].includes(event) && data.tipo === "delivery")) {
+      loadCourierOrders();
+    }
   });
 });
 
@@ -54,14 +57,24 @@ document.addEventListener("click", event => {
 
 async function loadCourierOrders() {
   const container = document.getElementById("courier-orders");
+  const unassignedContainer = document.getElementById("courier-unassigned-orders");
   container.innerHTML = '<div class="delivery-empty">Cargando tus pedidos…</div>';
   try {
-    const response = await fetch("/api/v1/delivery/mis-pedidos", { headers: Auth.getHeaders() });
-    if (!response.ok) {
-      const error = await response.json();
+    const [response, unassignedResponse] = await Promise.all([
+      fetch("/api/v1/delivery/mis-pedidos", { headers: Auth.getHeaders() }),
+      fetch("/api/v1/delivery/nuevos-pedidos", { headers: Auth.getHeaders() })
+    ]);
+    if (!response.ok || !unassignedResponse.ok) {
+      const failedResponse = !response.ok ? response : unassignedResponse;
+      const error = await failedResponse.json();
       throw new Error(error.detail || "No se pudieron cargar los pedidos.");
     }
     const orders = await response.json();
+    const unassignedOrders = await unassignedResponse.json();
+    document.getElementById("courier-count-unassigned").textContent = String(unassignedOrders.length);
+    unassignedContainer.innerHTML = unassignedOrders.length
+      ? unassignedOrders.map(renderUnassignedOrderCard).join("")
+      : '<div class="delivery-empty">No hay pedidos nuevos por asignar.</div>';
     const activeRoute = orders.find(order => order.estado_delivery === "EN_CAMINO");
     if (activeRoute) {
       startCourierLocationSharing(activeRoute.id);
@@ -104,6 +117,18 @@ async function loadCourierOrders() {
       const canPickup = order.estado_delivery === "ASIGNADO" && order.estado === "LISTO";
       const canStartRoute = order.estado_delivery === "RECOGIDO";
       const canDeliver = order.estado_delivery === "EN_CAMINO";
+      const deliveryPaymentAmount = order.moneda_pago === "VES"
+        ? `Bs. ${Number(order.monto_pago || 0).toFixed(2)}`
+        : `$${Number(order.monto_pago || order.total || 0).toFixed(2)}`;
+      const physicalPaymentAtDoor = order.estado_pago === "PENDIENTE"
+        && ["Efectivo", "Punto de Venta"].includes(order.metodo_pago);
+      const deliveryPaymentMessage = order.estado_pago === "PAGADO"
+        ? "Pago confirmado por Caja"
+        : physicalPaymentAtDoor
+          ? `Cobrar ${deliveryPaymentAmount} al cliente al entregar y llevar el pago a Caja`
+          : order.estado_pago === "PENDIENTE_VALIDACION"
+            ? "Pago digital pendiente de validación por Caja"
+            : `Pendiente de confirmación por Caja · ${deliveryPaymentAmount}`;
       const currentStage = getDeliveryStage(order.estado_delivery);
       const details = (order.detalles || []).map(item => {
         let extras = [];
@@ -128,6 +153,10 @@ async function loadCourierOrders() {
         <p><strong>Cliente:</strong> ${escapeDeliveryText(order.nombre_cliente_delivery || "Cliente")}</p>
         <p><strong>Teléfono:</strong> ${order.telefono_delivery ? `<a href="tel:${escapeDeliveryText(order.telefono_delivery)}">${escapeDeliveryText(order.telefono_delivery)}</a>` : "No indicado"}</p>
         <p><strong>Dirección:</strong> ${escapeDeliveryText(order.direccion_delivery || "Sin dirección")}</p>
+        <div class="delivery-payment-summary" role="status">
+          <strong>Pago: ${escapeDeliveryText(order.metodo_pago || "Por definir")} · ${escapeDeliveryText(deliveryPaymentAmount)}</strong>
+          <span>${escapeDeliveryText(deliveryPaymentMessage)}. El código de 6 dígitos confirma la entrega; Caja confirma el pago.</span>
+        </div>
         ${(hasCoords || cleanAddr) ? `
           <div class="delivery-route-actions">
             <a class="btn btn-outline" href="${mapsUrl}" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" aria-hidden="true"></i> Ver punto en Google Maps</a>
@@ -152,7 +181,33 @@ async function loadCourierOrders() {
     if (typeof window.renderAppIcons === "function") window.renderAppIcons(container);
   } catch (error) {
     container.innerHTML = `<div class="delivery-empty" role="alert">${escapeDeliveryText(error.message)}</div>`;
+    if (unassignedContainer) {
+      unassignedContainer.innerHTML = `<div class="delivery-empty" role="alert">${escapeDeliveryText(error.message)}</div>`;
+    }
   }
+}
+
+function renderUnassignedOrderCard(order) {
+  const amount = order.moneda_pago === "VES"
+    ? `Bs. ${Number(order.monto_pago || 0).toFixed(2)}`
+    : `$${Number(order.monto_pago || order.total || 0).toFixed(2)}`;
+  const paymentMessage = order.estado_pago === "PENDIENTE_VALIDACION"
+    ? "Pago digital pendiente de validación por Caja."
+    : order.estado_pago === "PAGADO"
+      ? "Pago validado por Caja; espera la asignación del reparto."
+      : ["Efectivo", "Punto de Venta"].includes(order.metodo_pago)
+        ? "El cliente paga al recibir; lleva el importe a Caja después de la entrega."
+        : "Pedido pendiente de confirmación por Caja.";
+  return `<article class="delivery-card delivery-unassigned-card">
+    <div class="delivery-card-header">
+      <h3>Pedido #${escapeDeliveryText(order.id)}</h3>
+      <strong class="delivery-state">Pendiente de asignación</strong>
+    </div>
+    <div class="delivery-payment-summary" role="status">
+      <strong>${escapeDeliveryText(order.metodo_pago || "Método por definir")} · ${escapeDeliveryText(amount)}</strong>
+      <span>${escapeDeliveryText(paymentMessage)} Caja asigna el repartidor. La dirección y los datos del cliente aparecerán después de la asignación.</span>
+    </div>
+  </article>`;
 }
 
 function stopCourierLocationSharing() {

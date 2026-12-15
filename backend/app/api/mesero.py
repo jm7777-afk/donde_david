@@ -19,6 +19,7 @@ from backend.app.schemas.schemas import (
     MesaLimpiezaRequest,
     ConfirmarRetiroRequest,
     PedidoRetiroOut,
+    PedidoDeliveryMeseroOut,
 )
 from backend.app.services.orders import (
     get_pricing_config,
@@ -195,6 +196,18 @@ def get_pedidos_retiro_mesero(
         Pedido.tipo == "llevar",
         Pedido.estado_retiro == "LISTO_PARA_RETIRAR",
         Pedido.estado != "ENTREGADO",
+    ).order_by(Pedido.fecha_creacion.asc()).all()
+
+
+@router.get("/pedidos-delivery", response_model=List[PedidoDeliveryMeseroOut])
+def get_pedidos_delivery_mesero(
+    db: Session = Depends(get_db),
+    user=Depends(require_roles(["admin", "supervisor", "mesero", "caja"])),
+):
+    return db.query(Pedido).filter(
+        Pedido.tipo == "delivery",
+        Pedido.estado != "CANCELADO",
+        or_(Pedido.estado_delivery != "ENTREGADO", Pedido.estado_pago != "PAGADO"),
     ).order_by(Pedido.fecha_creacion.asc()).all()
 
 

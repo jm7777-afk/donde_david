@@ -2425,18 +2425,24 @@ function renderCartUpsell() {
     return;
   }
   const inCartIds = new Set(toonCart.map(i => Number(i.producto_id)));
-  const complementKeywords = ["bebida", "refresco", "papa", "postre", "malteada", "teque", "jugo"];
+  const complementCategoryKeywords = ["acompan", "helado", "postre", "bebida"];
+  const normalizeCategoryName = value => String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
   const complementCatIds = new Set(
     (toonCategories || [])
-      .filter(c => complementKeywords.some(k => String(c.nombre || "").toLowerCase().includes(k)))
+      .filter(category => complementCategoryKeywords.some(keyword =>
+        normalizeCategoryName(category.nombre).includes(keyword)
+      ))
       .map(c => Number(c.id))
   );
   const candidates = toonProducts.filter(p =>
     p && p.activo !== false && p.disponible !== false && Number(p.stock || 0) > 0
     && !inCartIds.has(Number(p.id))
-    && (complementCatIds.has(Number(p.categoria_id)) || complementKeywords.some(k => String(p.nombre || "").toLowerCase().includes(k)))
+    && complementCatIds.has(Number(p.categoria_id))
   );
-  const picks = (candidates.length ? candidates : toonProducts.filter(p => !inCartIds.has(Number(p.id)) && Number(p.stock || 0) > 0)).slice(0, 4);
+  const picks = candidates.slice(0, 4);
   if (!picks.length) {
     section.hidden = true;
     grid.innerHTML = "";
@@ -2646,6 +2652,7 @@ function updateCheckoutPaymentFields({ updateSummary = true } = {}) {
   const selectedMode = document.querySelector('input[name="modo_pago"]:checked')?.value || selectedMesaPaymentMode || "PAGAR_ANTES";
   selectedMesaPaymentMode = selectedMode;
   const orderType = document.getElementById("checkout-type")?.value;
+  const isDelivery = orderType === "delivery";
   const deferredPayment = orderType === "mesa" && selectedMode === "PAGAR_DESPUES";
   const currencyGroup = document.getElementById("checkout-currency-group");
   const referenceGroup = document.getElementById("checkout-payment-reference-group");
@@ -2657,6 +2664,7 @@ function updateCheckoutPaymentFields({ updateSummary = true } = {}) {
   const paymentSection = document.querySelector("#screen-checkout .checkout-pay-section");
   const deferredNote = document.getElementById("checkout-deferred-payment-note");
   const paymentTitle = document.querySelector("#screen-checkout .checkout-heading h2");
+  const paymentSubtitle = document.querySelector("#screen-checkout .checkout-pay-section .checkout-step-title small");
   if (!currencyGroup || !referenceGroup || !currencySelect || !referenceInput) return;
 
   const isMobilePay = method === "Pago Móvil";
@@ -2664,6 +2672,22 @@ function updateCheckoutPaymentFields({ updateSummary = true } = {}) {
   if (paymentTitle) paymentTitle.textContent = deferredPayment
     ? "Confirma tu cuenta abierta"
     : "Revisa y confirma tu pedido";
+  if (paymentSubtitle) {
+    paymentSubtitle.textContent = isDelivery
+      ? "Elige cómo pagarás. Efectivo o punto de venta se pagan al repartidor; Caja concilia el pago al regresar. Pago Móvil requiere validación de Caja."
+      : "Elige una opción. Si pagas en Caja, el pedido pasa a cocina cuando el personal confirme el cobro.";
+  }
+  const paymentOptions = {
+    "Efectivo": isDelivery ? "Efectivo al recibir (USD o Bs.)" : "Efectivo (USD o Bs.)",
+    "Punto de Venta": isDelivery ? "Punto de venta con repartidor (USD)" : "Punto de venta en Caja",
+    "Pago Móvil": "Pago Móvil (verificación manual de Caja)"
+  };
+  const methodSelect = document.getElementById("checkout-payment");
+  if (methodSelect) {
+    Array.from(methodSelect.options).forEach(option => {
+      if (paymentOptions[option.value]) option.textContent = paymentOptions[option.value];
+    });
+  }
   if (paymentSection) paymentSection.style.display = deferredPayment ? "none" : "block";
   if (deferredNote) deferredNote.hidden = !deferredPayment;
   referenceGroup.style.display = !deferredPayment && isMobilePay ? "block" : "none";
@@ -2678,7 +2702,6 @@ function updateCheckoutPaymentFields({ updateSummary = true } = {}) {
   if (method === "Punto de Venta") currencySelect.value = "USD";
   currencySelect.disabled = deferredPayment || isMobilePay || method === "Punto de Venta";
   referenceInput.required = !deferredPayment && isMobilePay;
-  const methodSelect = document.getElementById("checkout-payment");
   if (methodSelect) methodSelect.disabled = deferredPayment;
   if (methodGroup) methodGroup.style.display = deferredPayment ? "none" : "block";
   if (instructions) instructions.hidden = deferredPayment;
@@ -2702,6 +2725,8 @@ function updateCheckoutSubmitButton() {
   const method = document.getElementById("checkout-payment")?.value || "Efectivo";
   button.textContent = deferredPayment
     ? "CONFIRMAR CUENTA ABIERTA · ENVIAR A COCINA →"
+    : orderType === "delivery" && ["Efectivo", "Punto de Venta"].includes(method)
+      ? "CONFIRMAR PEDIDO · PAGAR AL RECIBIR →"
     : method === "Pago Móvil"
       ? "ENVIAR COMPROBANTE · CONFIRMAR PEDIDO →"
       : "CONFIRMAR PEDIDO · PAGAR EN CAJA →";
@@ -2730,6 +2755,15 @@ function updateCheckoutAmountHint(updateSummary = true) {
     return;
   }
   renderMobilePaymentInstructions(null);
+  if (document.getElementById("checkout-type")?.value === "delivery") {
+    const formattedAmount = currency === "VES"
+      ? Number.isFinite(tasaCambioBs) ? `Bs. ${(total * tasaCambioBs).toFixed(2)}` : "Bs. —"
+      : `$${total.toFixed(2)}`;
+    hint.textContent = method === "Punto de Venta"
+      ? `El repartidor cobrará ${formattedAmount} en el terminal al entregar. Caja conciliará el pago cuando regrese el repartidor.`
+      : `Paga ${formattedAmount} en efectivo al repartidor al recibir el pedido. Caja conciliará el monto cuando el repartidor regrese.`;
+    return;
+  }
   if (method === "Punto de Venta") {
     hint.textContent = "Paga en el punto de venta de Caja. El pedido solo pasará a cocina después de que el personal confirme el cobro.";
     return;
@@ -3178,9 +3212,19 @@ async function submitFinalOrder() {
     renderToonCart();
 
     document.getElementById("track-order-num").innerText = `PEDIDO #${order.id}`;
-    const waitingForCashier = order.estado_pago === "PENDIENTE" && order.modo_pago !== "PAGAR_DESPUES";
+    const deliveryPhysicalPayment = order.tipo === "delivery"
+      && order.estado_pago === "PENDIENTE"
+      && ["Efectivo", "Punto de Venta"].includes(order.metodo_pago);
+    const paymentAmount = order.moneda_pago === "VES"
+      ? `Bs. ${Number(order.monto_pago || 0).toFixed(2)}`
+      : `$${Number(order.monto_pago || order.total || 0).toFixed(2)}`;
+    const waitingForCashier = order.estado_pago === "PENDIENTE"
+      && order.modo_pago !== "PAGAR_DESPUES"
+      && !deliveryPhysicalPayment;
     document.getElementById("track-order-status").innerText = order.estado_pago === "PENDIENTE_VALIDACION"
       ? "PAGO MÓVIL PENDIENTE DE VALIDACIÓN"
+      : deliveryPhysicalPayment
+        ? "PAGO AL RECIBIR CON EL REPARTIDOR"
       : waitingForCashier
         ? "PENDIENTE DE COBRO EN CAJA"
         : (order.modo_pago === "PAGAR_DESPUES" ? "CUENTA ABIERTA EN MESA" : "RECIBIDO EN COCINA");
@@ -3189,12 +3233,22 @@ async function submitFinalOrder() {
       : "";
     document.getElementById("track-order-info").innerText = order.estado_pago === "PENDIENTE_VALIDACION"
       ? `Referencia ${order.referencia_pago} recibida. Caja validará el pago antes de liberar el pedido. Total: Bs. ${Number(order.monto_pago).toFixed(2)}.${preparationNotice}`
+      : deliveryPhysicalPayment
+        ? `Paga ${paymentAmount} en ${order.metodo_pago === "Punto de Venta" ? "el terminal del repartidor" : "efectivo al repartidor"} al recibir. Caja conciliará el pago cuando el repartidor regrese.${preparationNotice}`
       : waitingForCashier
         ? `Tu pedido está en la cola de Caja. Cocina lo recibirá después de confirmar el pago${order.metodo_pago === "Punto de Venta" ? " en el terminal" : " en efectivo"}.${preparationNotice}`
       : order.tipo === "llevar"
         ? `Pedido para retirar en mostrador. Código de seguridad: ${order.codigo_retiro}. Muéstralo en caja al recibirlo.${preparationNotice}`
         : `${order.tipo === "delivery" ? `Entrega solicitada en: ${order.direccion_delivery}` : `Procesando para ${order.numero_mesa}`}.${preparationNotice}`;
-    updateAsyncPaymentStatus(order.estado_pago, order.metodo_pago, order.modo_pago);
+    updateAsyncPaymentStatus(
+      order.estado_pago,
+      order.metodo_pago,
+      order.modo_pago,
+      order.tipo,
+      order.moneda_pago,
+      order.monto_pago,
+      order.estado_delivery
+    );
 
     showClientToast("¡Pedido emitido! Sigue el estado y el pago desde esta pantalla.", "success");
     showScreen("screen-tracking");
@@ -3359,11 +3413,35 @@ function startTrackingRefresh() {
   }, 15000);
 }
 
-function updateAsyncPaymentStatus(paymentStatus, paymentMethod, paymentMode) {
+function updateAsyncPaymentStatus(
+  paymentStatus,
+  paymentMethod,
+  paymentMode,
+  orderType = null,
+  currency = "USD",
+  paymentAmount = null,
+  deliveryStatus = null
+) {
   const statusElement = document.getElementById("track-async-payment-status");
   if (!statusElement) return;
 
-  const pendingText = paymentStatus === "PENDIENTE_VALIDACION"
+  const isPhysicalDeliveryPayment = orderType === "delivery"
+    && paymentStatus === "PENDIENTE"
+    && ["Efectivo", "Punto de Venta"].includes(paymentMethod);
+  const formattedDeliveryAmount = currency === "VES"
+    ? `Bs. ${Number(paymentAmount || 0).toFixed(2)}`
+    : `$${Number(paymentAmount || 0).toFixed(2)}`;
+  const pendingText = isPhysicalDeliveryPayment
+    ? {
+      state: deliveryStatus === "ENTREGADO" ? "pending" : "open",
+      title: deliveryStatus === "ENTREGADO"
+        ? "Entrega completada · pago pendiente de conciliación"
+        : "Pago al recibir · entrega en curso",
+      detail: deliveryStatus === "ENTREGADO"
+        ? `Caja conciliará ${formattedDeliveryAmount} cuando el repartidor regrese.`
+        : `Paga ${formattedDeliveryAmount} en ${paymentMethod === "Punto de Venta" ? "el terminal del repartidor" : "efectivo al repartidor"} al recibir el pedido.`
+    }
+    : paymentStatus === "PENDIENTE_VALIDACION"
     ? {
       state: "pending",
       title: "Pago Móvil enviado · esperando validación",
@@ -3606,9 +3684,19 @@ async function refreshTrackedOrder() {
       EN_CAMINO: "Repartidor en camino",
       ENTREGADO: "Pedido entregado"
     };
+    const isPhysicalDeliveryPayment = result.tipo === "delivery"
+      && result.estado_pago === "PENDIENTE"
+      && ["Efectivo", "Punto de Venta"].includes(result.metodo_pago);
+    const deliveryAmount = result.moneda_pago === "VES"
+      ? `Bs. ${Number(result.monto_pago || 0).toFixed(2)}`
+      : `$${Number(result.monto_pago || result.total || 0).toFixed(2)}`;
     const state = result.tipo === "delivery" && result.estado_delivery
       && result.estado_pago === "PAGADO"
       ? deliveryLabels[result.estado_delivery] || result.estado_delivery
+      : isPhysicalDeliveryPayment
+        ? result.estado_delivery === "ENTREGADO"
+          ? "Entregado · pago pendiente de Caja"
+          : "Pago al recibir · repartidor en camino"
       : result.tipo === "delivery" && ["PENDIENTE_VALIDACION", "RECHAZADO"].includes(result.estado_pago)
         ? (result.estado_pago === "RECHAZADO" ? "Pago rechazado" : "Pago pendiente de validación")
       : result.estado_pago === "PENDIENTE_VALIDACION"
@@ -3619,14 +3707,26 @@ async function refreshTrackedOrder() {
         ? "Cuenta abierta · pedido en cocina"
       : statusLabels[result.estado] || result.estado;
     document.getElementById("track-order-status").textContent = state;
-    updateAsyncPaymentStatus(result.estado_pago, result.metodo_pago, result.modo_pago);
-    const paymentStatus = result.estado_pago === "PENDIENTE"
+    updateAsyncPaymentStatus(
+      result.estado_pago,
+      result.metodo_pago,
+      result.modo_pago,
+      result.tipo,
+      result.moneda_pago,
+      result.monto_pago,
+      result.estado_delivery
+    );
+    const paymentStatus = isPhysicalDeliveryPayment
+      ? result.estado_delivery === "ENTREGADO"
+        ? `pendiente de conciliación en Caja (${deliveryAmount})`
+        : `se paga al repartidor al recibir (${deliveryAmount})`
+      : result.estado_pago === "PENDIENTE"
       ? "pendiente de confirmación en Caja"
       : result.estado_pago === "PENDIENTE_VALIDACION"
         ? "en verificación manual por Caja"
         : result.estado_pago;
     document.getElementById("track-order-info").textContent = result.tipo === "delivery"
-      ? `Entrega a: ${result.direccion_delivery || "dirección registrada"}. Pago ${paymentStatus}. Repartidor: ${result.repartidor_nombre || "pendiente de asignación"}${result.repartidor_telefono ? ` · ${result.repartidor_telefono}` : ""}.`
+      ? `Entrega a: ${result.direccion_delivery || "dirección registrada"}. ${result.metodo_pago || "Pago"} · ${paymentStatus}. Repartidor: ${result.repartidor_nombre || "pendiente de asignación"}${result.repartidor_telefono ? ` · ${result.repartidor_telefono}` : ""}.`
       : `Modalidad: ${result.tipo === "mesa" ? result.numero_mesa : result.tipo}. Pago ${paymentStatus}.`;
 
     const deliveryCode = document.getElementById("track-delivery-code");

@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DONDE DAVID - Panel de Meseros & Atención al Salón</title>
-  <link rel="stylesheet" href="/static/css/global.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/global.css?v=7.1">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
-  <link rel="stylesheet" href="/static/css/pages/mesero-panel.css?v=7.1">
+  <link rel="stylesheet" href="/static/css/pages/mesero-panel.css?v=7.2">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
   <script defer src="/static/vendor/lucide-0.468.0.min.js"></script>
@@ -33,6 +33,16 @@
         </button>
       </div>
       <div id="mesero-pickup-orders-list" aria-live="polite" class="mesero-pickup-orders-list"></div>
+    </section>
+
+    <section class="mesero-pickup-section" aria-labelledby="mesero-delivery-title">
+      <div class="mesero-section-heading">
+        <h2 id="mesero-delivery-title"><i data-lucide="bike" aria-hidden="true"></i> PEDIDOS DELIVERY</h2>
+        <button type="button" class="btn btn-outline" data-mesero-action="loadDeliveryOrders">
+          <i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar delivery
+        </button>
+      </div>
+      <div id="mesero-delivery-orders-list" aria-live="polite" class="mesero-pickup-orders-list"></div>
     </section>
 
     <!-- Distribución de Mesas en Vivo -->
@@ -120,6 +130,6 @@
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/appShell.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/mesero.js?v=7.2"></script>
+  <script src="/static/js/mesero.js?v=7.3"></script>
 </body>
 </html>

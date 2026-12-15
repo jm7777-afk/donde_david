@@ -714,7 +714,7 @@ def test_delivery_courier_location_is_private_and_available_during_route(client)
     if active_shift.status_code == 404:
         opened = client.post("/api/v1/caja/abrir-turno", headers=cashier_headers, json={"monto_apertura": 0})
         assert opened.status_code == 200, opened.text
-    paid = client.post(
+    early_payment = client.post(
         f"/api/v1/caja/pedidos/{order['id']}/cobrar",
         headers=cashier_headers,
         json={
@@ -723,24 +723,56 @@ def test_delivery_courier_location_is_private_and_available_during_route(client)
             "moneda_pago": "USD",
         },
     )
-    assert paid.status_code == 200, paid.text
-    before_route_tracking = client.get(tracking_url, headers={
-        **customer_headers,
-        "X-Order-Tracking-Token": order["token_seguimiento"],
-    })
-    assert before_route_tracking.status_code == 200, before_route_tracking.text
-    assert before_route_tracking.json()["factura"]["factura_numero"] == paid.json()["factura_numero"]
-    assert before_route_tracking.json()["codigo_otp"] is None
+    assert early_payment.status_code == 409
+    available_to_delivery = client.get(
+        "/api/v1/delivery/nuevos-pedidos",
+        headers=courier_headers,
+    )
+    assert available_to_delivery.status_code == 200, available_to_delivery.text
+    available_order = next(item for item in available_to_delivery.json() if item["id"] == order["id"])
+    assert available_order["metodo_pago"] == "Efectivo"
+    assert available_order["monto_pago"] == order["monto_pago"]
+    assert "direccion_delivery" not in available_order
+    assert "telefono_delivery" not in available_order
+    assert "codigo_otp" not in available_order
+    mesero_queue = client.get("/api/v1/mesero/pedidos-delivery", headers=admin_headers)
+    assert mesero_queue.status_code == 200, mesero_queue.text
+    mesero_order = next(item for item in mesero_queue.json() if item["id"] == order["id"])
+    assert mesero_order["metodo_pago"] == "Efectivo"
+    assert mesero_order["moneda_pago"] == "USD"
+    assert mesero_order["monto_pago"] == order["monto_pago"]
+    assert "codigo_otp" not in mesero_order
+
+    dispatched = client.get("/api/v1/delivery/despacho/pedidos", headers=admin_headers)
+    assert dispatched.status_code == 200, dispatched.text
+    dispatch_order = next(item for item in dispatched.json() if item["id"] == order["id"])
+    assert dispatch_order["metodo_pago"] == "Efectivo"
+    assert dispatch_order["monto_pago"] == order["monto_pago"]
+    assert "codigo_otp" not in dispatch_order
+
     assigned = client.post(
         f"/api/v1/delivery/despacho/pedidos/{order['id']}/asignar",
         headers=admin_headers,
         json={"repartidor_id": courier_login.json()["usuario"]["id"]},
     )
     assert assigned.status_code == 200, assigned.text
+    assert all(
+        item["id"] != order["id"]
+        for item in client.get("/api/v1/delivery/nuevos-pedidos", headers=courier_headers).json()
+    )
+    before_route_tracking = client.get(tracking_url, headers={
+        **customer_headers,
+        "X-Order-Tracking-Token": order["token_seguimiento"],
+    })
+    assert before_route_tracking.status_code == 200, before_route_tracking.text
+    assert before_route_tracking.json()["factura"] is None
+    assert before_route_tracking.json()["codigo_otp"] is None
     courier_orders = client.get("/api/v1/delivery/mis-pedidos", headers=courier_headers)
     assert courier_orders.status_code == 200, courier_orders.text
     courier_order = next(item for item in courier_orders.json() if item["id"] == order["id"])
     assert "codigo_otp" not in courier_order, "Courier order lists must not expose the delivery OTP."
+    assert courier_order["metodo_pago"] == "Efectivo"
+    assert courier_order["monto_pago"] == order["monto_pago"]
     assert client.post(
         f"/api/v1/delivery/pedidos/{order['id']}/ubicacion",
         headers=courier_headers,
@@ -779,9 +811,165 @@ def test_delivery_courier_location_is_private_and_available_during_route(client)
     assert result["repartidor_lat"] == 10.49
     assert result["repartidor_lng"] == -66.91
     assert result["repartidor_nombre"]
-    assert result["factura"]["factura_numero"] == paid.json()["factura_numero"]
+    assert result["factura"] is None
     assert order["codigo_otp"] is None
     assert len(result["codigo_otp"]) == 6
+    delivered = client.post(
+        f"/api/v1/delivery/pedidos/{order['id']}/entregar",
+        headers=courier_headers,
+        json={"codigo_otp": result["codigo_otp"]},
+    )
+    assert delivered.status_code == 200, delivered.text
+    courier_after_delivery = client.get(
+        "/api/v1/delivery/mis-pedidos",
+        headers=courier_headers,
+    )
+    assert courier_after_delivery.status_code == 200, courier_after_delivery.text
+    delivered_order = next(item for item in courier_after_delivery.json() if item["id"] == order["id"])
+    assert delivered_order["estado_delivery"] == "ENTREGADO"
+    assert delivered_order["estado_pago"] == "PENDIENTE"
+    reassigned = client.post(
+        f"/api/v1/delivery/despacho/pedidos/{order['id']}/asignar",
+        headers=admin_headers,
+        json={"repartidor_id": courier_login.json()["usuario"]["id"]},
+    )
+    assert reassigned.status_code == 409
+    payment_after_delivery = client.get(tracking_url, headers={
+        **customer_headers,
+        "X-Order-Tracking-Token": order["token_seguimiento"],
+    }).json()
+    assert payment_after_delivery["estado_pago"] == "PENDIENTE"
+    paid = client.post(
+        f"/api/v1/caja/pedidos/{order['id']}/cobrar",
+        headers=cashier_headers,
+        json={
+            "metodo_pago": "Efectivo",
+            "monto_recibido": order["monto_pago"],
+            "moneda_pago": "USD",
+        },
+    )
+    assert paid.status_code == 200, paid.text
+    final_tracking = client.get(tracking_url, headers={
+        **customer_headers,
+        "X-Order-Tracking-Token": order["token_seguimiento"],
+    }).json()
+    assert final_tracking["factura"]["factura_numero"] == paid.json()["factura_numero"]
+    assert final_tracking["estado_pago"] == "PAGADO"
+    assert all(
+        item["id"] != order["id"]
+        for item in client.get("/api/v1/delivery/mis-pedidos", headers=courier_headers).json()
+    )
+
+
+def test_delivery_cash_in_ves_keeps_rate_snapshot_until_cashier_reconciles(client, monkeypatch):
+    from backend.app.api import caja as caja_api
+    from backend.app.api import cliente as cliente_api
+
+    monkeypatch.setattr(cliente_api, "get_bcv_rate", lambda db: {"tasa_cambio_bs": 50.0})
+    monkeypatch.setattr(caja_api, "get_bcv_rate", lambda db: {"tasa_cambio_bs": 100.0})
+    admin_headers = _login(client, "admin", "admin123")
+    customer_headers = _login(client, "javier", "javier123")
+    cashier_headers = _login(client, "caja", "caja123")
+    courier_login = client.post("/api/v1/auth/login", json={
+        "nombre_usuario": "delivery1",
+        "password": "delivery123",
+    })
+    assert courier_login.status_code == 200, courier_login.text
+    courier_headers = {"Authorization": f"Bearer {courier_login.json()['access_token']}"}
+
+    active_shift = client.get("/api/v1/caja/turno-activo", headers=cashier_headers)
+    if active_shift.status_code == 404:
+        opened = client.post(
+            "/api/v1/caja/abrir-turno",
+            headers=cashier_headers,
+            json={"monto_apertura": 0},
+        )
+        assert opened.status_code == 200, opened.text
+
+    product = next(item for item in client.get("/api/v1/cliente/productos").json() if item["stock"] > 0)
+    created = client.post("/api/v1/cliente/pedidos", headers=customer_headers, json={
+        "numero_mesa": "Delivery",
+        "tipo": "delivery",
+        "metodo_pago": "Efectivo",
+        "moneda_pago": "VES",
+        "nombre_cliente_delivery": "Cliente QA Bs",
+        "telefono_delivery": "04120000001",
+        "direccion_delivery": "Av. de prueba",
+        "detalles": [{"producto_id": product["id"], "cantidad": 1}],
+    })
+    assert created.status_code == 201, created.text
+    order = created.json()
+    expected_ves = round(order["total"] * 50, 2)
+    assert order["moneda_pago"] == "VES"
+    assert order["monto_pago"] == expected_ves
+
+    assigned = client.post(
+        f"/api/v1/delivery/despacho/pedidos/{order['id']}/asignar",
+        headers=admin_headers,
+        json={"repartidor_id": courier_login.json()["usuario"]["id"]},
+    )
+    assert assigned.status_code == 200, assigned.text
+    ready = client.put(
+        f"/api/v1/cocina/pedidos/{order['id']}/estado?estado=LISTO",
+        headers=admin_headers,
+    )
+    assert ready.status_code == 200, ready.text
+    assert client.post(
+        f"/api/v1/delivery/pedidos/{order['id']}/estado",
+        headers=courier_headers,
+        json={"estado": "RECOGIDO"},
+    ).status_code == 200
+    assert client.post(
+        f"/api/v1/delivery/pedidos/{order['id']}/estado",
+        headers=courier_headers,
+        json={"estado": "EN_CAMINO"},
+    ).status_code == 200
+    tracking_url = f"/api/v1/cliente/pedidos/{order['id']}/seguimiento"
+    tracking = client.get(tracking_url, headers={
+        **customer_headers,
+        "X-Order-Tracking-Token": order["token_seguimiento"],
+    })
+    assert tracking.status_code == 200, tracking.text
+    code = tracking.json()["codigo_otp"]
+    delivered = client.post(
+        f"/api/v1/delivery/pedidos/{order['id']}/entregar",
+        headers=courier_headers,
+        json={"codigo_otp": code},
+    )
+    assert delivered.status_code == 200, delivered.text
+
+    mismatched_payment = client.post(
+        f"/api/v1/caja/pedidos/{order['id']}/cobrar",
+        headers=cashier_headers,
+        json={
+            "metodo_pago": "Punto de Venta",
+            "monto_recibido": expected_ves,
+            "moneda_pago": "VES",
+        },
+    )
+    assert mismatched_payment.status_code == 409
+    underpaid = client.post(
+        f"/api/v1/caja/pedidos/{order['id']}/cobrar",
+        headers=cashier_headers,
+        json={
+            "metodo_pago": "Efectivo",
+            "monto_recibido": expected_ves - 1,
+            "moneda_pago": "VES",
+        },
+    )
+    assert underpaid.status_code == 400
+    paid = client.post(
+        f"/api/v1/caja/pedidos/{order['id']}/cobrar",
+        headers=cashier_headers,
+        json={
+            "metodo_pago": "Efectivo",
+            "monto_recibido": expected_ves,
+            "moneda_pago": "VES",
+        },
+    )
+    assert paid.status_code == 200, paid.text
+    assert paid.json()["monto_pago"] == expected_ves
+    assert paid.json()["tasa_cambio_pago"] == 50.0
 
 
 def test_pos_uses_server_configured_extra_prices_fees_and_currency(client, monkeypatch):
