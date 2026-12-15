@@ -103,8 +103,8 @@ class TestRestauranteAPI(unittest.TestCase):
         product = client.get("/api/v1/cliente/productos").json()
         stock_before = next(item["stock"] for item in product if item["id"] == TestRestauranteAPI.producto_id)
         order = client.post("/api/v1/cliente/pedidos", json={
-            "numero_mesa": "Mesa 5",
-            "tipo": "mesa",
+            "numero_mesa": "Mostrador",
+            "tipo": "llevar",
             "detalles": [{"producto_id": TestRestauranteAPI.producto_id, "cantidad": 1}]
         })
         self.assertEqual(order.status_code, 201)

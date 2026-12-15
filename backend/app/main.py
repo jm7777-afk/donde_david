@@ -185,7 +185,16 @@ async def websocket_endpoint(websocket: WebSocket):
         finally:
             db.close()
 
-        await ws_manager.connect(websocket, accepted=True)
+        await ws_manager.connect(
+            websocket,
+            accepted=True,
+            user={
+                "id": user.id,
+                "nombre": f"{user.nombre} {user.apellido}".strip(),
+                "nombre_usuario": user.nombre_usuario,
+                "rol": user.rol,
+            },
+        )
         while True:
             await websocket.receive_text()
     except asyncio.TimeoutError:

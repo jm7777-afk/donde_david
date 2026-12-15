@@ -8,6 +8,7 @@ import secrets
 import hmac
 import uuid
 from typing import List, Optional
+from decimal import Decimal, InvalidOperation
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, Response, UploadFile, status, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -48,7 +49,7 @@ from backend.app.schemas.schemas import (
 )
 from backend.app.models.solicitud_mesa import SolicitudMesa
 from backend.app.websockets.manager import ws_manager
-from backend.app.services.tables import parse_table_number, refresh_table_state
+from backend.app.services.tables import has_active_table_orders, parse_table_number, refresh_table_state
 from backend.app.services.orders import (
     get_pricing_config,
     prepare_order_items,
@@ -62,6 +63,41 @@ from backend.app.services.orders import (
 
 router = APIRouter(prefix="/cliente", tags=["Cliente QR / App"])
 logger = logging.getLogger(__name__)
+
+
+def _parse_ocr_amount(value: object) -> Optional[Decimal]:
+    raw = re.sub(r"[^0-9.,]", "", str(value or "")).strip()
+    if not raw:
+        return None
+    if "," in raw and "." in raw:
+        decimal_separator = "," if raw.rfind(",") > raw.rfind(".") else "."
+        grouping_separator = "." if decimal_separator == "," else ","
+        raw = raw.replace(grouping_separator, "").replace(decimal_separator, ".")
+    elif "," in raw or "." in raw:
+        separator = "," if "," in raw else "."
+        whole, _, fraction = raw.rpartition(separator)
+        raw = f"{whole.replace(separator, '')}.{fraction}" if len(fraction) in (1, 2) else raw.replace(separator, "")
+    try:
+        amount = Decimal(raw)
+    except InvalidOperation:
+        return None
+    return amount if amount.is_finite() and amount >= 0 else None
+
+
+def _normalize_payment_identity(value: object) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
+
+
+def _normalize_payment_phone(value: object) -> str:
+    digits = re.sub(r"\D", "", str(value or ""))
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if digits.startswith("58"):
+        digits = digits[2:]
+    if len(digits) == 10 and digits.startswith(("2", "4")):
+        digits = f"0{digits}"
+    return digits
+
 
 @router.get("/configuraciones-publicas")
 async def get_configuraciones_publicas(db: Session = Depends(get_db)):
@@ -485,9 +521,7 @@ async def crear_pedido(
                 status_code=422,
                 detail="Ingresa exactamente los últimos 4 dígitos numéricos de la referencia.",
             )
-        if not cleaned_captura_url or not (
-            cleaned_captura_url.startswith("/api/v1/cliente/media/") or cleaned_captura_url.startswith("https://")
-        ):
+        if not cleaned_captura_url.startswith("/api/v1/cliente/media/"):
             raise HTTPException(
                 status_code=422,
                 detail="Debes adjuntar la captura de pantalla del Pago Móvil.",
@@ -518,27 +552,24 @@ async def crear_pedido(
         if len(required_bank_config) != 4 or any(not item.valor.strip() for item in required_bank_config):
             raise HTTPException(status_code=409, detail="El restaurante todavía no configuró los datos de Pago Móvil.")
 
-        ocr_payload: Optional[dict] = None
-        if pedido_in.pago_movil_ocr_json:
-            try:
-                parsed_ocr = json.loads(pedido_in.pago_movil_ocr_json)
-                if isinstance(parsed_ocr, dict):
-                    ocr_payload = parsed_ocr
-            except json.JSONDecodeError:
-                ocr_payload = None
-        if ocr_payload is None and cleaned_captura_url.startswith("/api/v1/cliente/media/"):
-            media_id = cleaned_captura_url.rsplit("/", 1)[-1].split("?")[0]
-            media_row = db.query(ArchivoMedia).filter(ArchivoMedia.id == media_id).first()
-            if media_row:
-                ocr_payload = await extract_pago_movil_ocr(
-                    bytes(media_row.contenido),
-                    media_row.nombre_archivo,
-                    media_row.content_type,
-                )
-        if isinstance(ocr_payload, dict):
-            ocr_ref = str(ocr_payload.get("referencia_4_digitos") or "").strip()
-            ocr_payload["coincidencia_referencia"] = bool(ocr_ref and ocr_ref == cleaned_ref)
-            mobile_pay_ocr_str = json.dumps(ocr_payload, ensure_ascii=False)
+        media_id = cleaned_captura_url.rsplit("/", 1)[-1].split("?")[0]
+        media_row = db.query(ArchivoMedia).filter(
+            ArchivoMedia.id == media_id,
+            ArchivoMedia.tipo_uso == "pago_movil",
+        ).first()
+        if not media_row:
+            raise HTTPException(status_code=422, detail="La captura de Pago Móvil no existe o no es válida.")
+        ocr_payload = await extract_pago_movil_ocr(
+            bytes(media_row.contenido),
+            media_row.nombre_archivo,
+            media_row.content_type,
+        )
+        if not isinstance(ocr_payload, dict):
+            raise HTTPException(status_code=422, detail="No se pudieron verificar los datos de la captura.")
+        ocr_ref = str(ocr_payload.get("referencia_4_digitos") or "").strip()
+        if ocr_ref and ocr_ref != cleaned_ref:
+            raise HTTPException(status_code=422, detail="La referencia ingresada no coincide con la captura.")
+        mobile_pay_ocr_str = json.dumps(ocr_payload, ensure_ascii=False)
     elif not deferred_payment and (pedido_in.referencia_pago or pedido_in.banco_origen or pedido_in.captura_pago_url):
         raise HTTPException(status_code=422, detail="Los datos de Pago Móvil solo aplican al seleccionar Pago Móvil.")
 
@@ -560,6 +591,33 @@ async def crear_pedido(
         mesa_obj = db.query(Mesa).filter(Mesa.numero_mesa == mesa_num_val).with_for_update().first()
         if not mesa_obj:
             raise HTTPException(status_code=404, detail=f"La Mesa #{mesa_num_val} no existe.")
+        if mesa_obj.estado in {"OCUPADA", "RESERVADA"} or has_active_table_orders(db, mesa_num_val):
+            waiter_request = db.query(SolicitudMesa).filter(
+                SolicitudMesa.mesa_id == mesa_obj.id,
+                SolicitudMesa.tipo == "LLAMAR_MESERO",
+                SolicitudMesa.estado == "PENDIENTE",
+            ).order_by(SolicitudMesa.id.desc()).first()
+            if not waiter_request:
+                waiter_request = SolicitudMesa(
+                    mesa_id=mesa_obj.id,
+                    usuario_id=current_user.id if current_user else None,
+                    tipo="LLAMAR_MESERO",
+                    nota="Intento de pedido bloqueado: esta mesa ya tiene un cliente activo.",
+                )
+                db.add(waiter_request)
+                db.commit()
+                db.refresh(waiter_request)
+            await ws_manager.broadcast("SOLICITUD_MESA", {
+                "id": waiter_request.id,
+                "mesa": mesa_obj.numero_mesa,
+                "tipo": "LLAMAR_MESERO",
+                "estado": waiter_request.estado,
+                "nota": "La mesa está ocupada y requiere atención del mesero.",
+            })
+            raise HTTPException(
+                status_code=409,
+                detail=f"La Mesa #{mesa_num_val} ya está ocupada. Se avisó al mesero; solicita ayuda antes de continuar.",
+            )
         if mesa_obj.estado in {"PENDIENTE_LIMPIEZA", "EN_LIMPIEZA"}:
             raise HTTPException(status_code=409, detail="La mesa debe quedar limpia antes de recibir otro pedido.")
         mesa_obj.estado = "OCUPADA"
@@ -577,6 +635,28 @@ async def crear_pedido(
     propina_val = round(float(pedido_in.propina or 0.0), 2)
     impuesto_monto = round(subtotal_final * (tax_rate / 100.0), 2)
     total_final = round(subtotal_final + impuesto_monto + delivery_fee + costo_empaque_val + propina_val, 2)
+
+    if not deferred_payment and metodo_pago == "Pago Móvil":
+        expected_amount = Decimal(str(round(total_final * rate_snapshot, 2)))
+        detected_amount = _parse_ocr_amount(ocr_payload.get("monto_detectado"))
+        if detected_amount is not None and abs(detected_amount - expected_amount) > Decimal("0.02"):
+            raise HTTPException(
+                status_code=422,
+                detail=f"El monto de la captura (Bs. {detected_amount:.2f}) no coincide con el total requerido (Bs. {expected_amount:.2f}).",
+            )
+        configured_values = {item.clave: item.valor.strip() for item in required_bank_config}
+        detected_phone = _normalize_payment_phone(ocr_payload.get("telefono_destino_detectado"))
+        configured_phone = _normalize_payment_phone(configured_values.get("pago_movil_telefono"))
+        if detected_phone and detected_phone != configured_phone:
+            raise HTTPException(status_code=422, detail="El teléfono destino de la captura no coincide con el registrado por el restaurante.")
+        detected_rif = _normalize_payment_identity(ocr_payload.get("rif_destino_detectado"))
+        configured_rif = _normalize_payment_identity(configured_values.get("pago_movil_rif"))
+        if detected_rif and detected_rif != configured_rif:
+            raise HTTPException(status_code=422, detail="El RIF destino de la captura no coincide con el registrado por el restaurante.")
+        ocr_payload["monto_esperado"] = f"{expected_amount:.2f}"
+        ocr_payload["coincidencia_monto"] = detected_amount is None or abs(detected_amount - expected_amount) <= Decimal("0.02")
+        ocr_payload["coincidencia_referencia"] = bool(ocr_ref and ocr_ref == cleaned_ref)
+        mobile_pay_ocr_str = json.dumps(ocr_payload, ensure_ascii=False)
 
     # Generar código OTP de 6 dígitos
     otp_code = f"{secrets.randbelow(900000) + 100000:06d}"
@@ -1033,6 +1113,12 @@ async def crear_solicitud_mesa(
         SolicitudMesa.estado == "PENDIENTE",
     ).order_by(SolicitudMesa.id.desc()).first()
     if existing:
+        await ws_manager.broadcast("SOLICITUD_MESA", {
+            "id": existing.id,
+            "mesa": mesa.numero_mesa,
+            "tipo": existing.tipo,
+            "estado": existing.estado,
+        })
         return {
             "id": existing.id,
             "mesa": mesa.numero_mesa,

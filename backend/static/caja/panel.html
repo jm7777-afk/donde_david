@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
-  <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/pages/caja-panel.css?v=7.2">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
   <script defer src="/static/vendor/lucide-0.468.0.min.js"></script>
@@ -28,6 +28,7 @@
       <button class="mc-mode-btn" id="view-btn-deliverys" data-caja-action="switchPosMainView" data-caja-args='["deliverys"]'><i data-lucide="bike" aria-hidden="true"></i> Deliverys</button>
       <button class="mc-mode-btn" id="view-btn-payment-records" data-caja-action="switchPosMainView" data-caja-args='["payment-records"]'><i data-lucide="file-text" aria-hidden="true"></i> Registro de pagos</button>
       <button class="mc-mode-btn" id="view-btn-history" data-caja-action="switchPosMainView" data-caja-args='["history"]'><i data-lucide="file-text" aria-hidden="true"></i> Facturas</button>
+      <button class="mc-mode-btn" id="view-btn-online-users" data-caja-action="switchPosMainView" data-caja-args='["online-users"]'><i data-lucide="users" aria-hidden="true"></i> En línea</button>
     </div>
 
     <div id="view-pickup-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem">
@@ -40,6 +41,17 @@
       </div>
       <div id="pickup-orders-list" class="u-display-grid u-grid-template-columns-repeat-auto-fit-minmax-min-100-320px-1fr u-gap-1rem"></div>
     </div>
+
+    <section id="view-online-users-container" class="u-display-none u-max-width-1200px u-margin-0-auto u-padding-1-5rem" aria-labelledby="online-users-heading">
+      <header class="online-users-header">
+        <div>
+          <h2 id="online-users-heading" class="u-margin-0 u-color-token-color-yellow">Usuarios conectados</h2>
+          <p>Personal con una sesión activa en el sistema en este momento.</p>
+        </div>
+        <button type="button" class="btn btn-outline" data-caja-action="loadOnlineUsers"><i data-lucide="refresh-cw" aria-hidden="true"></i> Actualizar</button>
+      </header>
+      <div id="online-users-list" class="online-users-list" aria-live="polite"></div>
+    </section>
 
     <div class="pos-shift-toolbar" id="pos-shift-toolbar">
       <div class="pos-shift-summary">
@@ -102,7 +114,7 @@
       <div class="pos-ticket-main">
         <header class="pos-ticket-header">
           <div>
-            <span class="pos-ticket-kicker">VENTA EN CAJA</span>
+            <span class="pos-ticket-kicker">PASO 1 · ARMA EL PEDIDO</span>
             <h3 class="pos-ticket-title"><i data-lucide="receipt" aria-hidden="true"></i> Ticket de venta</h3>
           </div>
           <button type="button" class="pos-products-menu-toggle" id="pos-products-menu-open" data-caja-action="togglePosProductsMenu" aria-controls="mc-products-area mc-cat-sidebar" aria-expanded="false" hidden>
@@ -168,7 +180,7 @@
 
         <section class="pos-ticket-items-section" aria-label="Productos del pedido">
           <div class="pos-ticket-items-heading">
-            <h4>Tu pedido</h4>
+            <h4>Paso 2 · Revisa los productos</h4>
             <span>Productos y cantidades</span>
           </div>
           <div class="mc-ticket-items" id="pos-ticket-items-list">
@@ -178,7 +190,7 @@
       </div>
 
       <div class="pos-ticket-footer">
-        <div class="pos-summary-card" aria-label="Resumen de importes">
+        <div class="pos-summary-card" aria-label="Paso 3: resumen de importes">
           <div class="pos-summary-row"><span>Subtotal</span><strong id="pos-subtotal">$0.00</strong></div>
           <div class="pos-summary-row"><span id="pos-tax-label">IVA (16%)</span><strong id="pos-tax">$0.00</strong></div>
           <div id="pos-extra-row" class="pos-summary-row"><span>Recargo de empaque o envío</span><strong id="pos-extra">$0.00</strong></div>
@@ -187,7 +199,7 @@
 
         <section class="pos-ticket-tip" aria-label="Propina opcional">
           <div class="pos-ticket-footer-heading">
-            <h4>Propina</h4>
+            <h4>Paso 3 · Propina</h4>
             <span>Opcional · monto fijo en USD</span>
           </div>
           <div class="pos-tip-row" aria-label="Propina rápida POS">
@@ -210,7 +222,7 @@
 
         <section class="pos-ticket-payment" aria-label="Método de pago">
           <div class="pos-ticket-footer-heading">
-            <h4>Forma de pago</h4>
+            <h4>Paso 4 · Forma de pago</h4>
           </div>
           <div class="mc-pay-btn-grid" role="group" aria-label="Método de pago">
             <button type="button" class="mc-pay-btn active" id="pay-btn-Efectivo" data-caja-action="setPosPaymentMethod" data-caja-args='["Efectivo"]'><i data-lucide="banknote" aria-hidden="true"></i> Efectivo</button>
@@ -602,6 +614,6 @@
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/appShell.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/caja.js?v=7.0"></script>
+  <script src="/static/js/caja.js?v=7.2"></script>
 </body>
 </html>

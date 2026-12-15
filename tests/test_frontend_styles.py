@@ -88,7 +88,7 @@ def test_client_login_modal_matches_employee_login_visual_system():
     css_source = (STATIC_DIR / "css" / "pages" / "cliente-app.css").read_text(encoding="utf-8")
     staff_login_css = (STATIC_DIR / "css" / "login.css").read_text(encoding="utf-8")
 
-    assert 'href="/static/css/pages/cliente-app.css?v=7.4"' in page_source
+    assert 'href="/static/css/pages/cliente-app.css?v=7.5"' in page_source
     assert 'href="/static/css/login.css?v=7.1"' in page_source
     assert 'class="product-modal-card auth-modal-card auth-client-login-card"' in page_source
     assert 'class="auth-client-login-story login-story"' in page_source
@@ -151,9 +151,9 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
     css_source = (STATIC_DIR / "css" / "pages" / "cliente-app.css").read_text(encoding="utf-8")
     theme_css_source = (STATIC_DIR / "css" / "toon-theme.css").read_text(encoding="utf-8")
 
-    assert 'src="/static/js/cliente-toon.js?v=7.8"' in page_source
+    assert 'src="/static/js/cliente-toon.js?v=8.0"' in page_source
     assert 'src="/static/js/appShell.js?v=7.2"' in page_source
-    assert 'href="/static/css/toon-theme.css?v=7.3"' in page_source
+    assert 'href="/static/css/toon-theme.css?v=7.4"' in page_source
     assert 'id="checkout-step4-mesa-mode"' not in page_source
     assert page_source.count('name="modo_pago"') == 2  # two radio choices, one step
     assert 'id="mesa-payment-option-modal"' not in page_source
@@ -171,6 +171,8 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
     assert 'updateCheckoutProgress(screenId)' in script_source
     assert 'if (screenId === "screen-checkout-summary") screenId = "screen-checkout";' in script_source
     assert "function startCheckoutFlow()" in script_source
+    assert "function updateCheckoutModalityVisibility()" in script_source
+    assert "section.hidden = isQrMesa" in script_source
     assert 'enterCheckout(isTableQrSession && currentDetectedMesa ? "mesa" : "llevar")' in script_source
     assert "startCheckoutFlow();" in script_source
     assert 'showScreen("screen-checkout");' in script_source
@@ -193,6 +195,25 @@ def test_checkout_flow_uses_qr_home_and_single_table_payment_choice():
     assert "function selectOrderModality(" not in script_source
     assert "window.loadSharedPublicRestaurantConfig = loadSharedPublicRestaurantConfig" in (STATIC_DIR / "js" / "appShell.js").read_text(encoding="utf-8")
     assert "window.loadSharedPublicRestaurantConfig()" in script_source
+    assert 'function setClientProductSort(sortMode)' in script_source
+    assert 'clientProductSort === "precio_asc"' in script_source
+    assert 'clientProductSort === "categoria_precio"' in script_source
+    assert 'data-client-action="setRatingComment"' in page_source
+    assert "function setRatingComment(" in script_source
+    assert "function getMobilePaymentOcrMismatch(" in script_source
+    load_categories_function = script_source.split(
+        "async function loadToonCategories() {", 1
+    )[1].split("\n}\n", 1)[0]
+    assert "renderToonProducts();" in load_categories_function
+    assert "checkout-payment-reference" in page_source
+    assert "color: #f8fafc" in css_source
+    assert "caret-color" in css_source
+    assert "body: JSON.stringify({" in script_source
+    table_request_function = script_source.split(
+        "async function sendTableServiceRequest(type) {", 1
+    )[1].split("\n}\n", 1)[0]
+    assert "numero_mesa: Number(currentDetectedMesa)" in table_request_function
+    assert "pedido_id" not in table_request_function
 
 
 def test_client_ui_uses_delegated_events_and_no_inline_styles():
@@ -308,6 +329,11 @@ def test_caja_uses_lucide_icons_and_editable_usd_tip_amounts():
     assert "posTipPct" not in script_source
     assert "let posTipAmount = 0" in script_source
     assert "propina: tipAmount" in script_source
+    assert 'data-caja-action="switchPosMainView" data-caja-args=\'["online-users"]\'' in page_source
+    assert 'id="view-online-users-container"' in page_source
+    assert 'data-caja-action="loadOnlineUsers"' in page_source
+    assert "setInterval(loadOnlineUsers, 15000)" in script_source
+    assert ".pos-ticket-payment" in css_source
     assert 'data-lucide="search"' in page_source
     assert "window.lucide.createIcons()" in script_source
     assert 'id="pos-mesa-select"' in page_source
@@ -482,7 +508,7 @@ def test_admin_uses_lucide_and_delegated_events_without_inline_code():
     assert declared_actions - {"adminLogout", "adminPrint"} <= allowed_actions
     assert 'data-admin-action="${p.activo ? "deleteProducto" : "restoreProducto"}"' in script_source
     assert 'data-admin-action="toggleUserActive"' in script_source
-    assert 'CACHE_NAME = "donde-david-pwa-v85"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
+    assert 'CACHE_NAME = "donde-david-pwa-v87"' in (STATIC_DIR / "sw.js").read_text(encoding="utf-8")
 
     for source in (page_source, script_source):
         assert not any(

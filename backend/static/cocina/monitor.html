@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
   <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.0">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
-  <link rel="stylesheet" href="/static/css/app-modules.css?v=7.0">
+  <link rel="stylesheet" href="/static/css/app-modules.css?v=7.1">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.0">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
   <script defer src="/static/vendor/lucide-0.468.0.min.js"></script>
@@ -34,6 +34,7 @@
       </div>
       <div class="kds-toolbar-controls">
         <span class="badge badge-PENDIENTE u-font-size-0-88rem u-padding-0-4rem-0-9rem" id="kds-order-count">Pendientes: 0 · Cocina: 0 · Listos: 0</span>
+        <button type="button" id="kds-history-btn" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" aria-pressed="false" data-kds-action="toggleKDSHistory"><i data-lucide="archive" aria-hidden="true"></i> Historial listos</button>
         <button type="button" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" aria-expanded="false" aria-controls="kds-options-panel" data-kds-action="toggleKDSOptionsPanel" data-kds-pass-trigger="true"><i data-lucide="settings-2" aria-hidden="true"></i> Vista</button>
         <button type="button" class="btn btn-outline u-padding-0-25rem-0-55rem u-font-size-0-75rem" data-kds-action="logout"><i data-lucide="log-out" aria-hidden="true"></i> Salir</button>
       </div>
@@ -76,6 +77,6 @@
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/appShell.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/cocina.js?v=7.0"></script>
+  <script src="/static/js/cocina.js?v=7.2"></script>
 </body>
 </html>

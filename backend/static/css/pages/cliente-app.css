@@ -1545,6 +1545,83 @@
   color: #FDBA74;
 }
 
+.client-catalog-sort {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  max-width: 520px;
+  margin: 0 0 0.85rem auto;
+  color: var(--dd-color-text-secondary, #b6c2d2);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.client-catalog-sort .form-control {
+  min-width: 0;
+  color: var(--dd-color-text-primary, #f8fafc) !important;
+  -webkit-text-fill-color: var(--dd-color-text-primary, #f8fafc) !important;
+}
+
+.client-category-product-group {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.client-category-product-group > h4 {
+  margin: 0.75rem 0;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  color: var(--dd-color-yellow, #f5c451);
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.client-category-product-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  margin-bottom: 1rem;
+}
+
+.rating-quick-comments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.65rem;
+}
+
+.rating-comment-chip {
+  min-height: 40px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
+  background: #0d1525;
+  color: var(--dd-color-text-secondary, #b6c2d2);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rating-comment-chip.is-active {
+  border-color: var(--dd-color-cyan, #35d0c0);
+  background: rgba(53, 208, 192, 0.12);
+  color: var(--dd-color-cyan, #35d0c0);
+}
+
+body.toon-theme #screen-checkout input.form-control,
+body.toon-theme #screen-checkout textarea.form-control {
+  color: var(--dd-color-text-primary, #f8fafc) !important;
+  -webkit-text-fill-color: var(--dd-color-text-primary, #f8fafc) !important;
+  caret-color: var(--dd-color-yellow, #f5c451);
+}
+
+body.toon-theme #screen-checkout input.form-control::placeholder,
+body.toon-theme #screen-checkout textarea.form-control::placeholder {
+  color: var(--dd-color-text-muted, #a8b4c4) !important;
+  -webkit-text-fill-color: var(--dd-color-text-muted, #a8b4c4) !important;
+  opacity: 1;
+}
+
 @media (max-width: 639px) {
   .app-container {
     border-inline: 0;
@@ -1564,6 +1641,11 @@
 
   .client-home-filter-pills {
     width: 100%;
+  }
+
+  .client-catalog-sort {
+    grid-template-columns: 1fr;
+    max-width: none;
   }
 
   .product-toon-grid {

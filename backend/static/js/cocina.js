@@ -3,6 +3,7 @@ let timerInterval = null;
 let kdsModeFilter = "todos";
 let kdsSearchTerm = "";
 let kdsLayoutMode = "kanban";
+let kdsHistoryMode = false;
 let kdsSoundEnabled = true;
 let kdsWakeLockSentinel = null;
 const updatingKdsOrderIds = new Set();
@@ -18,7 +19,7 @@ const kdsIconNames = new Set([
   "utensils", "settings-2", "log-out", "search", "scale", "zoom-in", "layout-grid",
   "volume-2", "volume-x", "monitor", "check", "circle-check", "clock-3", "circle-alert",
   "truck", "shopping-bag", "printer", "flame", "package", "sparkles", "clipboard-list",
-  "banknote", "menu"
+  "archive", "banknote", "menu"
 ]);
 
 function kdsIcon(name) {
@@ -67,6 +68,7 @@ function renderKdsShellIcons() {
 
 const kdsActions = {
   toggleKDSOptionsPanel: trigger => toggleKDSOptionsPanel(trigger),
+  toggleKDSHistory,
   setKDSGridScale,
   toggleKDSLayout,
   toggleKDSSound,
@@ -158,14 +160,22 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Start live timers update every 5 seconds
-  timerInterval = setInterval(renderKDSOrders, 5000);
+  timerInterval = setInterval(() => {
+    if (kdsHistoryMode) loadKDSOrders();
+    else renderKDSOrders();
+  }, 15000);
 });
 
 async function loadKDSOrders() {
   try {
     const params = new URLSearchParams();
     if (kdsModeFilter !== "todos") params.set("tipo", kdsModeFilter);
-    const res = await fetch(`/api/v1/cocina/pedidos?${params}`, {
+    if (kdsHistoryMode) {
+      params.set("dias", "14");
+      params.set("limite", "100");
+    }
+    const endpoint = kdsHistoryMode ? "pedidos/historial" : "pedidos";
+    const res = await fetch(`/api/v1/cocina/${endpoint}?${params}`, {
       headers: Auth.getHeaders()
     });
     if (!res.ok) throw new Error("Error al cargar pedidos de cocina");
@@ -188,6 +198,10 @@ function renderKDSOrders() {
       || String(order.numero_mesa || "").toLocaleLowerCase().includes(searchTerm)
       || order.detalles.some(detail => String(detail.producto?.nombre || "").toLocaleLowerCase().includes(searchTerm));
   });
+  if (kdsHistoryMode) {
+    renderKDSHistory(visibleOrders);
+    return;
+  }
   const countEl = document.getElementById("kds-order-count");
   if (countEl) {
     const pendCount = visibleOrders.filter(o => o.estado === "PENDIENTE" || o.estado === "COBRADO").length;
@@ -386,6 +400,55 @@ function renderKDSOrders() {
   `;
 
   container.innerHTML = htmlHtml;
+}
+
+function renderKDSHistory(orders) {
+  const container = document.getElementById("kds-grid");
+  if (!container) return;
+  const countEl = document.getElementById("kds-order-count");
+  if (countEl) countEl.textContent = `Historial · ${orders.length} pedido(s)`;
+  if (!orders.length) {
+    container.innerHTML = `
+      <div class="kds-empty-state">
+        <span class="kds-empty-icon">${kdsIcon("archive")}</span>
+        <h2>No hay pedidos listos en el historial</h2>
+        <p>Se muestran pedidos listos o entregados de los últimos 14 días.</p>
+      </div>
+    `;
+    return;
+  }
+  container.innerHTML = `<section class="kds-history-list" aria-label="Pedidos listos recientes">${
+    orders.map(order => {
+      const completedAt = order.fecha_entrega || order.fecha_creacion;
+      const completedLabel = completedAt && Number.isFinite(Date.parse(completedAt))
+        ? new Date(completedAt).toLocaleString()
+        : "Fecha no disponible";
+      const items = (order.detalles || []).map(detail =>
+        `<li>${Number(detail.cantidad) || 0}× ${escapeKdsHtml(detail.producto?.nombre || "Producto")}</li>`
+      ).join("");
+      return `
+        <article class="kds-history-card">
+          <div class="kds-history-heading">
+            <strong>#${Number(order.id)} · ${escapeKdsHtml(order.numero_mesa || "Pedido")}</strong>
+            <span class="badge badge-${escapeKdsHtml(order.estado)}">${escapeKdsHtml(order.estado === "ENTREGADO" ? "Entregado" : "Listo")}</span>
+          </div>
+          <small>${escapeKdsHtml(completedLabel)} · ${escapeKdsHtml(order.tipo || "")}</small>
+          <ul>${items}</ul>
+        </article>
+      `;
+    }).join("")
+  }</section>`;
+  renderKdsIcons(container);
+}
+
+function toggleKDSHistory() {
+  kdsHistoryMode = !kdsHistoryMode;
+  const button = document.getElementById("kds-history-btn");
+  if (button) {
+    button.setAttribute("aria-pressed", String(kdsHistoryMode));
+    button.innerHTML = `${kdsIcon(kdsHistoryMode ? "clipboard-list" : "archive")} ${kdsHistoryMode ? "Volver a activos" : "Historial listos"}`;
+  }
+  loadKDSOrders();
 }
 
 function setKDSModeFilter(value) {

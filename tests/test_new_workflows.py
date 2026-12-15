@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sys
 from uuid import uuid4
@@ -11,6 +12,8 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from backend.app.core.database import SessionLocal
 from backend.app.main import app
 from backend.app.models.puntos_log import Auditoria
+from backend.app.websockets.manager import ws_manager
+from backend.app.api.cliente import _normalize_payment_phone
 
 
 @pytest.fixture
@@ -53,6 +56,41 @@ def test_table_requests_are_idempotent_and_staff_can_resolve(client):
         json={"estado": "ATENDIDA"},
     )
     assert resolved.status_code == 200
+
+
+def test_cashier_can_view_connected_staff_and_customer_cannot(client):
+    cashier_headers = _login(client, "caja", "caja123")
+    customer_headers = _login(client, "javier", "javier123")
+    socket = object()
+    asyncio.run(ws_manager.connect(
+        socket,
+        accepted=True,
+        user={
+            "id": 987654,
+            "nombre": "Mesero QA",
+            "nombre_usuario": "mesero_qa",
+            "rol": "mesero",
+        },
+    ))
+    try:
+        response = client.get("/api/v1/caja/usuarios-en-linea", headers=cashier_headers)
+        assert response.status_code == 200, response.text
+        assert any(
+            user["id"] == 987654 and user["rol"] == "mesero"
+            for user in response.json()
+        )
+        assert client.get(
+            "/api/v1/caja/usuarios-en-linea",
+            headers=customer_headers,
+        ).status_code == 403
+    finally:
+        ws_manager.disconnect(socket)
+
+
+def test_pago_movil_phone_normalization_accepts_venezuela_country_code():
+    assert _normalize_payment_phone("0414-1234567") == "04141234567"
+    assert _normalize_payment_phone("+58 414 123 4567") == "04141234567"
+    assert _normalize_payment_phone("0058 414 123 4567") == "04141234567"
 
 
 def test_customer_personalization_is_authenticated_and_returns_real_data(client):
@@ -828,6 +866,23 @@ def test_table_is_not_released_until_cleaning_after_payment(client):
     })
     assert created.status_code == 201, created.text
     order = created.json()
+    duplicate_table_order = client.post("/api/v1/cliente/pedidos", headers=customer_headers, json={
+        "numero_mesa": f"Mesa {available_table['numero_mesa']}",
+        "tipo": "mesa",
+        "modo_pago": "PAGAR_DESPUES",
+        "detalles": [{"producto_id": product["id"], "cantidad": 1}],
+    })
+    assert duplicate_table_order.status_code == 409
+    pending_table_requests = client.get(
+        "/api/v1/mesero/solicitudes",
+        headers=admin_headers,
+    )
+    assert pending_table_requests.status_code == 200
+    assert any(
+        request["mesa"] == available_table["numero_mesa"]
+        and request["tipo"] == "LLAMAR_MESERO"
+        for request in pending_table_requests.json()
+    )
     table_status = client.get("/api/v1/mesero/mesas", headers=cashier_headers)
     assert table_status.status_code == 200, table_status.text
     assert next(
@@ -845,6 +900,9 @@ def test_table_is_not_released_until_cleaning_after_payment(client):
         headers=admin_headers,
     )
     assert delivered.status_code == 200, delivered.text
+    history = client.get("/api/v1/cocina/pedidos/historial", headers=admin_headers)
+    assert history.status_code == 200, history.text
+    assert any(item["id"] == order["id"] for item in history.json())
     cleaning_url = f"/api/v1/mesero/mesas/{available_table['id']}/limpieza"
     blocked = client.put(cleaning_url, headers=admin_headers, json={"accion": "INICIAR"})
     assert blocked.status_code == 409

@@ -37,6 +37,8 @@ let posTaxRate = 16;
 let posDeliveryFee = 5;
 let posPackageFee = 3;
 let resumePaymentAfterShiftOpen = false;
+let onlineUsersRefreshTimer = null;
+let onlineUsersRequestInFlight = false;
 
 let currentOrderType = 'llevar'; // llevar, mesa, delivery
 let currentPaymentMethod = 'Efectivo';
@@ -51,12 +53,13 @@ const CAJA_LUCIDE_ICONS = new Set([
   "map", "map-pin", "menu", "monitor", "notebook-pen", "package", "package-check",
   "printer", "receipt", "refresh-cw", "scale", "scan-line", "search",
   "settings-2", "shield-check", "shopping-bag", "shopping-cart", "smartphone",
-  "sparkles", "trophy", "truck", "user-round", "utensils", "wallet", "zap",
+  "sparkles", "trophy", "truck", "user-round", "users", "utensils", "wallet", "zap",
   "trash-2", "plus", "minus", "clipboard-check", "maximize-2", "minimize-2"
 ]);
 
 const CAJA_ACTIONS = Object.freeze({
   switchPosMainView,
+  loadOnlineUsers,
   filterCategoryPos,
   setPosOrderType,
   setPosTipAmount,
@@ -430,6 +433,9 @@ function switchPosMainView(viewName) {
   document.getElementById("view-queue-container").style.display = viewName === 'queue' ? 'block' : 'none';
   document.getElementById("view-history-container").style.display = viewName === 'history' ? 'block' : 'none';
   document.getElementById("view-payment-records-container").style.display = viewName === 'payment-records' ? 'block' : 'none';
+  if (document.getElementById("view-online-users-container")) {
+    document.getElementById("view-online-users-container").style.display = viewName === "online-users" ? "block" : "none";
+  }
   
   if (document.getElementById("view-postres-container")) {
     document.getElementById("view-postres-container").style.display = viewName === 'postres' ? 'block' : 'none';
@@ -452,7 +458,10 @@ function switchPosMainView(viewName) {
   if (document.getElementById("view-btn-queue")) document.getElementById("view-btn-queue").classList.toggle("active", viewName === 'queue');
   if (document.getElementById("view-btn-history")) document.getElementById("view-btn-history").classList.toggle("active", viewName === 'history');
   if (document.getElementById("view-btn-payment-records")) document.getElementById("view-btn-payment-records").classList.toggle("active", viewName === 'payment-records');
+  if (document.getElementById("view-btn-online-users")) document.getElementById("view-btn-online-users").classList.toggle("active", viewName === "online-users");
 
+  clearInterval(onlineUsersRefreshTimer);
+  onlineUsersRefreshTimer = null;
   if (viewName === 'postres') {
     renderDessertPrepQueue();
   } else if (viewName === 'app-payments') {
@@ -463,6 +472,49 @@ function switchPosMainView(viewName) {
     renderDeliverysQueue();
   } else if (viewName === 'pickup') {
     loadPickupOrders();
+  } else if (viewName === "online-users") {
+    loadOnlineUsers();
+    onlineUsersRefreshTimer = setInterval(loadOnlineUsers, 15000);
+  }
+}
+
+async function loadOnlineUsers() {
+  const container = document.getElementById("online-users-list");
+  if (!container || onlineUsersRequestInFlight) return;
+  onlineUsersRequestInFlight = true;
+  try {
+    const response = await fetch("/api/v1/caja/usuarios-en-linea", { headers: Auth.getHeaders() });
+    const users = await response.json();
+    if (!response.ok) throw new Error(users.detail || "No se pudieron consultar las sesiones activas.");
+    if (!Array.isArray(users)) throw new Error("La respuesta de usuarios conectados no tiene el formato esperado.");
+    if (!users.length) {
+      container.innerHTML = '<div class="caja-empty-state">No hay otras sesiones de personal conectadas.</div>';
+      return;
+    }
+    const roleLabels = {
+      admin: "Administrador",
+      supervisor: "Supervisor",
+      gerente: "Gerencia",
+      caja: "Caja",
+      cocina: "Cocina",
+      mesero: "Mesero",
+      repartidor: "Reparto"
+    };
+    container.innerHTML = users.map(user => `
+      <article class="online-user-card">
+        <span class="online-user-avatar">${cajaIcon("user-round")}</span>
+        <div class="online-user-details">
+          <strong>${escapeCajaHtml(user.nombre || user.nombre_usuario || "Personal")}</strong>
+          <small>${escapeCajaHtml(roleLabels[user.rol] || user.rol || "Personal")} · ${Number(user.conexiones) || 1} sesión(es)</small>
+        </div>
+        <span class="online-user-status"><i aria-hidden="true"></i> En línea</span>
+      </article>
+    `).join("");
+    scheduleCajaIconRender();
+  } catch (error) {
+    container.innerHTML = `<div class="caja-empty-state">${escapeCajaHtml(error.message || "No se pudieron consultar las sesiones activas.")}</div>`;
+  } finally {
+    onlineUsersRequestInFlight = false;
   }
 }
 

@@ -599,3 +599,43 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.kds-history-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.kds-history-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 12px;
+  background: #111827;
+}
+
+.kds-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.kds-history-heading strong {
+  color: #f8fafc;
+}
+
+.kds-history-card > small {
+  color: #a8b4c4;
+}
+
+.kds-history-card ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.7rem 0 0;
+  padding-left: 1.15rem;
+  color: #dbe3ee;
+  font-size: 0.84rem;
+}

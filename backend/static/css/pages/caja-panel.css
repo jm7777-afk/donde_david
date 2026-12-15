@@ -1758,6 +1758,88 @@ body.pos-body {
   font-size: 0.72rem;
 }
 
+.pos-ticket-footer-heading h4 {
+  color: var(--dd-color-orange, #ff7a00);
+  letter-spacing: 0.02em;
+}
+
+.online-users-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.online-users-header p {
+  margin: 0.35rem 0 0;
+  color: var(--dd-color-text-muted, #a8b4c4);
+}
+
+.online-users-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0.75rem;
+}
+
+.online-user-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: var(--dd-radius-md, 12px);
+  background: var(--dd-color-surface, #111c2d);
+}
+
+.online-user-avatar {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(53, 208, 192, 0.12);
+  color: var(--dd-color-cyan, #35d0c0);
+}
+
+.online-user-details {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.online-user-details strong {
+  overflow: hidden;
+  color: var(--dd-color-text-primary, #f8fafc);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.online-user-details small {
+  color: var(--dd-color-text-muted, #a8b4c4);
+}
+
+.online-user-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--dd-color-success, #22c55e);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.online-user-status i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+
 .pos-ticket-field-label {
   display: block;
   margin-bottom: 0.35rem;
@@ -1866,6 +1948,29 @@ body.pos-body {
   padding: 0.75rem 0 0;
   border-top: 1px solid rgba(148, 163, 184, 0.18);
   background: var(--dd-color-canvas, #0b1220);
+}
+
+.mc-ticket-panel.pos-ticket-panel .pos-summary-card,
+.mc-ticket-panel.pos-ticket-panel .pos-ticket-tip {
+  align-self: start;
+}
+
+.mc-ticket-panel.pos-ticket-panel .pos-ticket-footer-heading {
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.mc-ticket-panel.pos-ticket-panel .pos-ticket-payment {
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 122, 0, 0.24);
+  border-radius: var(--dd-radius-md, 12px);
+  background: rgba(255, 122, 0, 0.04);
+}
+
+.mc-ticket-panel.pos-ticket-panel .pos-ticket-actions .btn-cta {
+  min-height: 52px;
+  font-size: 0.9rem;
+  font-weight: 900;
 }
 
 .mc-ticket-panel.pos-ticket-panel .pos-summary-card {
@@ -2076,6 +2181,11 @@ body.pos-body {
 }
 
 @media (max-width: 480px) {
+  .online-users-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
   .mc-ticket-panel.pos-ticket-panel {
     padding: 0.75rem;
   }

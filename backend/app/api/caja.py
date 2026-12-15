@@ -58,6 +58,12 @@ router = APIRouter(
     dependencies=[Depends(require_roles(["admin", "supervisor", "caja"]))]
 )
 
+
+@router.get("/usuarios-en-linea")
+def get_usuarios_en_linea():
+    return ws_manager.online_staff()
+
+
 class PedidoRapidoPOSCreate(BaseModel):
     numero_mesa: str = Field(min_length=1, max_length=50)
     tipo: Literal["mesa", "llevar", "delivery"] = "llevar"

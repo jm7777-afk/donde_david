@@ -34,6 +34,31 @@ def get_pedidos_cocina(
         query = query.filter(Pedido.tipo == tipo)
     return query.order_by(Pedido.fecha_creacion.asc()).all()
 
+
+@router.get("/pedidos/historial", response_model=List[PedidoOut])
+def get_historial_pedidos_cocina(
+    tipo: Optional[str] = Query(default=None),
+    dias: int = Query(default=14, ge=1, le=90),
+    limite: int = Query(default=100, ge=1, le=250),
+    db: Session = Depends(get_db),
+    user=Depends(require_roles(["admin", "supervisor", "cocina"])),
+):
+    if tipo is not None and tipo not in {"mesa", "llevar", "delivery"}:
+        raise HTTPException(status_code=422, detail="Modalidad de pedido inválida.")
+    cutoff = datetime.now(timezone.utc) - timedelta(days=dias)
+    query = db.query(Pedido).filter(
+        Pedido.estado.in_(["LISTO", "ENTREGADO"]),
+        Pedido.fecha_creacion >= cutoff,
+        or_(
+            Pedido.estado_pago == "PAGADO",
+            and_(Pedido.tipo == "mesa", Pedido.modo_pago == "PAGAR_DESPUES"),
+        ),
+    )
+    if tipo:
+        query = query.filter(Pedido.tipo == tipo)
+    return query.order_by(Pedido.fecha_entrega.desc(), Pedido.fecha_creacion.desc()).limit(limite).all()
+
+
 @router.put("/pedidos/{pedido_id}/estado")
 async def actualizar_estado_pedido(
     pedido_id: int, 

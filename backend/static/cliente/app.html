@@ -8,7 +8,7 @@
   <link rel="manifest" href="/static/manifest.json">
   <meta name="theme-color" content="#FFBC0D">
   <link rel="stylesheet" href="/static/css/global.css?v=7.0">
-  <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.3">
+  <link rel="stylesheet" href="/static/css/toon-theme.css?v=7.4">
   <link rel="stylesheet" href="/static/css/index.css?v=7.0">
   
   <!-- Leaflet Maps CSS & JS para Ubicación Exacta de Delivery -->
@@ -20,7 +20,7 @@
   <script src="/static/vendor/html5-qrcode-2.3.8.min.js"></script>
 
   <link rel="stylesheet" href="/static/css/login.css?v=7.1">
-  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.4">
+  <link rel="stylesheet" href="/static/css/pages/cliente-app.css?v=7.5">
   <link rel="stylesheet" href="/static/css/responsive-devices.css?v=7.1">
   <link rel="stylesheet" href="/static/css/utilities.css?v=7.0">
 </head>
@@ -85,6 +85,13 @@
 
       <!-- Catálogo principal visible de inmediato -->
       <h3 class="u-font-size-1-1rem u-font-weight-800 u-margin-1-75rem-0-1rem-0 u-color-hex-fff"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> NUESTRO MENÚ</h3>
+      <label class="client-catalog-sort">
+        <span>Ordenar platos</span>
+        <select class="form-control" data-client-change="setClientProductSort">
+          <option value="categoria_precio">Por categoría · menor precio primero</option>
+          <option value="precio_asc">Precio · menor a mayor</option>
+        </select>
+      </label>
       <div class="product-toon-grid" id="home-featured-grid">
         <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
         <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
@@ -138,6 +145,13 @@
         <button type="button" class="menu-filter-pill" data-menu-filter="promo" data-client-action="setMenuModeFilter" data-client-arg-1="promo"><i data-lucide="flame" class="client-icon" aria-hidden="true"></i> En Promoción</button>
         <button type="button" class="menu-filter-pill" data-menu-filter="favoritos" data-client-action="setMenuModeFilter" data-client-arg-1="favoritos"><i data-lucide="heart" class="client-icon" aria-hidden="true"></i> Favoritos</button>
       </div>
+      <label class="client-catalog-sort">
+        <span>Ordenar platos</span>
+        <select class="form-control" data-client-change="setClientProductSort">
+          <option value="categoria_precio">Por categoría · menor precio primero</option>
+          <option value="precio_asc">Precio · menor a mayor</option>
+        </select>
+      </label>
       <div class="product-toon-grid" id="menu-products-grid">
         <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
         <div class="dd-skeleton-card"><div class="dd-skeleton-box"></div><div class="dd-skeleton-line"></div></div>
@@ -218,7 +232,7 @@
       </header>
 
       <section class="checkout-step-card">
-        <div class="form-group">
+        <div id="checkout-modality-section" class="form-group">
           <label>MODALIDAD DEL PEDIDO</label>
           <div class="checkout-mode-pills" id="checkout-mode-pills" role="group" aria-label="Elegir modalidad de entrega">
             <button type="button" class="checkout-mode-pill is-active" data-mode="mesa" data-client-action="setCheckoutModalityQuick" data-client-arg-1="mesa"><i data-lucide="utensils" class="client-icon" aria-hidden="true"></i> En mesa</button>
@@ -690,6 +704,13 @@
       </div>
 
       <div class="form-group u-margin-bottom-1rem">
+        <div class="rating-quick-comments" role="group" aria-label="Comentarios rápidos">
+          <button type="button" class="rating-comment-chip" data-client-action="setRatingComment" data-client-arg-1="La comida estuvo deliciosa.">Comida deliciosa</button>
+          <button type="button" class="rating-comment-chip" data-client-action="setRatingComment" data-client-arg-1="La atención fue amable y rápida.">Atención amable</button>
+          <button type="button" class="rating-comment-chip" data-client-action="setRatingComment" data-client-arg-1="El pedido llegó a tiempo.">Llegó a tiempo</button>
+          <button type="button" class="rating-comment-chip" data-client-action="setRatingComment" data-client-arg-1="Todo estuvo excelente.">Todo excelente</button>
+          <button type="button" class="rating-comment-chip" data-client-action="setRatingComment" data-client-arg-1="Tengo una sugerencia para mejorar.">Tengo una sugerencia</button>
+        </div>
         <textarea id="rating-comment-input" class="form-control" rows="2" placeholder="Déjanos un comentario o sugerencia..."></textarea>
       </div>
 
@@ -820,11 +841,11 @@
 
   <script src="/static/js/auth.js?v=7.0"></script>
   <script src="/static/js/websocket.js?v=7.0"></script>
-  <script src="/static/js/cliente-toon.js?v=7.8"></script>
+  <script src="/static/js/cliente-toon.js?v=8.0"></script>
   <script src="/static/js/appShell.js?v=7.2"></script>
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      navigator.serviceWorker.register("/static/sw.js?v=7.5", { scope: "/static/" })
+      navigator.serviceWorker.register("/static/sw.js?v=7.6", { scope: "/static/" })
         .then(reg => {
           reg.update();
         })

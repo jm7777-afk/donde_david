@@ -1255,9 +1255,9 @@ def test_pago_movil_ocr_dedup_caja_no_iva_currencies_30d_report_and_combos(clien
             "proveedor": "ocr_test",
             "banco_detectado": "0102 - Banco de Venezuela",
             "referencia_4_digitos": "4821",
-            "monto_detectado": "Bs. 998.00",
+            "monto_detectado": "Bs. 1,000.66",
             "telefono_detectado": "04141234567",
-            "texto_crudo": "Pago Movil Banesco a Venezuela Ref 00004821 Monto Bs. 998.00",
+            "texto_crudo": "Pago Movil Banesco a Venezuela Ref 00004821 Monto Bs. 1,000.66",
         }
 
     monkeypatch.setattr(ocr_service, "extract_pago_movil_ocr", _fake_ocr)
@@ -1289,6 +1289,34 @@ def test_pago_movil_ocr_dedup_caja_no_iva_currencies_30d_report_and_combos(clien
         "detalles": [{"producto_id": p1["id"], "cantidad": 1}],
     })
     assert bad_ref.status_code == 422
+
+    async def _mismatched_amount_ocr(content: bytes, filename: str = "captura.png", content_type: str = "image/png"):
+        return {
+            "estado_ocr": "ok",
+            "proveedor": "ocr_test",
+            "banco_detectado": "0102 - Banco de Venezuela",
+            "referencia_4_digitos": "4820",
+            "monto_detectado": "Bs. 1.00",
+            "telefono_detectado": "04141234567",
+            "texto_crudo": "Pago Movil Ref 00004820 Monto Bs. 1.00",
+        }
+
+    monkeypatch.setattr(ocr_service, "extract_pago_movil_ocr", _mismatched_amount_ocr)
+    monkeypatch.setattr(cliente_api_mod, "extract_pago_movil_ocr", _mismatched_amount_ocr)
+    mismatched_payment = client.post("/api/v1/cliente/pedidos", json={
+        "numero_mesa": "Mostrador",
+        "tipo": "llevar",
+        "metodo_pago": "Pago Móvil",
+        "moneda_pago": "VES",
+        "banco_origen": "0102 - Banco de Venezuela",
+        "referencia_pago": "4820",
+        "captura_pago_url": cap_json["url"],
+        "detalles": [{"producto_id": p1["id"], "cantidad": 1}],
+    })
+    assert mismatched_payment.status_code == 422
+
+    monkeypatch.setattr(ocr_service, "extract_pago_movil_ocr", _fake_ocr)
+    monkeypatch.setattr(cliente_api_mod, "extract_pago_movil_ocr", _fake_ocr)
 
     # Valid Pago Móvil using subset selector combo
     ok_pm = client.post("/api/v1/cliente/pedidos", json={

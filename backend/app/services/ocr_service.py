@@ -112,11 +112,32 @@ def parse_pago_movil_text(raw_text: str) -> Dict[str, Any]:
     if monto_match:
         monto_detectado = monto_match.group(1)
 
+    telefono_destino_match = re.search(
+        r"(?:tel[eé]fono|m[oó]vil|celular)\s+(?:de\s+)?(?:destino|beneficiario|receptor)"
+        r"\s*[:#\-]?\s*([+]?[0-9][0-9\s\-().]{7,20}[0-9])",
+        text,
+        flags=re.IGNORECASE,
+    )
+    rif_destino_match = re.search(
+        r"(?:rif|r\.i\.f\.)\s+(?:de\s+)?(?:destino|beneficiario|receptor)"
+        r"\s*[:#\-]?\s*([JVEG]\s*[-.]?\s*[0-9][0-9.\-]{7,15})",
+        text,
+        flags=re.IGNORECASE,
+    )
+
     return {
         "banco_detectado": banco_detectado,
         "referencia_completa": referencia_completa,
         "referencia_4_digitos": referencia_ultimos_4,
         "monto_detectado": monto_detectado,
+        "telefono_destino_detectado": (
+            re.sub(r"\D", "", telefono_destino_match.group(1))
+            if telefono_destino_match else None
+        ),
+        "rif_destino_detectado": (
+            re.sub(r"[^A-Za-z0-9]", "", rif_destino_match.group(1)).upper()
+            if rif_destino_match else None
+        ),
         "texto_extraido": text[:1500],
     }
 
